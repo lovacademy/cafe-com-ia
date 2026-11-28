@@ -32,3 +32,6 @@ use the editor.
 
 ## LovAcademy Notícias — reset
 Development exclusively in GitHub. Never send code changes to the Lovable agent. Lovable is only for synchronization, preview and publication. Preserve git history and generated route tree. Current product: short AI editorial, Google News-inspired navigation and mobile feed; no chat, social controls or bento. Keep articles server-rendered, use real links, optional image URLs and ordinary paginated links; noindex until verified real content is published.
+
+## Current visual refinement
+Use the supplied mobile news-app references: rounded editorial cover carousel, compact left-image feed rows, circular topic shortcuts, neutral background, dark headline typography and immersive reading sheet. Use LovAcademy pink, not reference blue. No accounts, social reactions or faux timestamps; no forced carousel animation. Preserve the original short articles, topic routes and progressive pagination.
