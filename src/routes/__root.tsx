@@ -12,6 +12,8 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import editorialCss from "../styles/news.css?url";
+import liquidCss from "../styles/liquid-glass.css?url";
+import { EditorialDock } from "@/components/editorial-dock";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
@@ -27,7 +29,7 @@ function NotFoundComponent() {
           <Link
             to="/"
             search={{page:1,q:""}}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            className="nimbus-pill inline-flex items-center justify-center px-4 py-2 text-sm font-medium"
           >
             Voltar ao início
           </Link>
@@ -59,13 +61,13 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
               router.invalidate();
               reset();
             }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            className="nimbus-pill inline-flex items-center justify-center px-4 py-2 text-sm font-medium"
           >
             Tentar novamente
           </button>
           <a
             href="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+            className="nimbus-pill inline-flex items-center justify-center px-4 py-2 text-sm font-medium"
           >
             Voltar ao início
           </a>
@@ -99,10 +101,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: appCss,
       },
       { rel: "stylesheet", href: editorialCss },
+      { rel: "stylesheet", href: liquidCss },
       { rel: "icon", href: "/lovacademy-mark.svg", type: "image/svg+xml" },
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" },
     ],
   }),
   shellComponent: RootShell,
@@ -132,6 +132,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
+      <EditorialDock />
     </QueryClientProvider>
   );
 }
