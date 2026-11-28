@@ -164,3 +164,17 @@ html,body{background:var(--cf-bg);color:var(--cf-ink);font-family:var(--cf-font)
  .cafe-search button{width:44px;height:44px}
  .cafe-search button .cafe-icon-slot{width:18px;height:18px}
 }
+
+/* Keep the sidebar anchors fixed; compress only the centered navigation rhythm.
+   Seven 52px rows + six 6px gaps originally reserve 400px.
+   Compress both the explicit gaps and the distributed free spacing by 20%,
+   retaining row heights and the outer nav's original flex allocation. */
+.cafe-menu-stack{display:contents}
+@media(min-width:701px){
+ .cafe-left nav{flex:1 0 400px;min-height:400px;justify-content:center;gap:0}
+ .cafe-menu-stack{display:flex;flex:none;flex-direction:column;align-items:flex-start;justify-content:space-evenly;width:100%;height:calc(80% + 72.8px);gap:4.8px}
+}
+@media(min-width:701px) and (max-height:760px){
+ .cafe-left nav{flex-basis:326px;min-height:326px}
+ .cafe-menu-stack{height:calc(80% + 61.6px);gap:2.4px}
+}
