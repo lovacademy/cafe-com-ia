@@ -13,6 +13,8 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import editorialCss from "../styles/news.css?url";
 import liquidCss from "../styles/liquid-glass.css?url";
+import tokensCss from "../styles/design-tokens.css?url";
+import { GlassTooltipProvider } from "@/components/ui/glass-controls";
 import { EditorialDock } from "@/components/editorial-dock";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
@@ -100,6 +102,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
+      { rel: "stylesheet", href: tokensCss },
       { rel: "stylesheet", href: editorialCss },
       { rel: "stylesheet", href: liquidCss },
       { rel: "icon", href: "/lovacademy-mark.svg", type: "image/svg+xml" },
@@ -131,8 +134,10 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
-      <EditorialDock />
+      <GlassTooltipProvider>
+        <Outlet />
+        <EditorialDock />
+      </GlassTooltipProvider>
     </QueryClientProvider>
   );
 }

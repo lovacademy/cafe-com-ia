@@ -38,3 +38,7 @@ Use the supplied mobile news-app references: rounded editorial cover carousel, c
 
 ## Nimbus Liquid Glass — global design system
 The user-supplied Nimbus UI Liquid Navbar ("Waterline", by guglielmogiannattasio.it) is the canonical reference. Preserve the supplied WebGL physics, ripple, icon animations, CSS fallback and attribution in src/components/ui/liquid-glass-navbar.tsx. The adapted navbar uses a pink-tinted drop rather than blue, persistent TanStack navigation, silent taps, reduced-motion and visibility support. Shared CSS in src/styles/liquid-glass.css defines the glass rim, inner highlights, pill radius, optical shadows, system font and lightweight non-WebGL control styles. Use nimbus-pill, nimbus-control, nimbus-badge, nimbus-field and nimbus-surface for future controls. All pages, including news, topics, article reader, menus, search, filters and errors, use this system. Preserve white/opaque reading surfaces and the existing editorial content and routes. No WebGL per article or badge. No Lovable agent; GitHub-only development.
+
+
+## Current authoritative visual direction
+Follow docs/design-system.md (v3); supersedes prior pink tint/system-font instructions. White #FFFFFF, text #080808, TwitterChirp-first with licensed asset requirement, sparse gradient text #F79EF3 / #FD2683 / #F79EF3, 4px rhythm, HeroUI and assistant-ui patterns, Nimbus glass retained.
