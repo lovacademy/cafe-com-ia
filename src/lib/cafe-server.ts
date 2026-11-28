@@ -1,3 +1,4 @@
+import {normalizeUsername} from "./cafe-username";
 // Server only: no credentials in VITE_* or client modules.
 type Env=Record<string,string|undefined>;
 type User={id:string;email:string;email_confirmed_at?:string};
@@ -45,7 +46,8 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
   const rest=<T>(table:string,method="GET",data?:unknown,prefer?:string)=>call<T>("/rest/v1/"+table,method,data,{prefer});
   const auth=<T>(path:string,method="GET",data?:unknown,token?:string)=>call<T>("/auth/v1/"+path,method,data,{key:env.SUPABASE_ANON_KEY,token});
   const isAdmin=(u:User)=>Boolean(u.email_confirmed_at&&env.CAFE_ADMIN_EMAILS?.split(",").map(e=>e.trim().toLowerCase()).includes(u.email.toLowerCase()));
-  const session=(u:User)=>({email:u.email,admin:isAdmin(u)});
+  async function profile(u:User){const rows=await rest<{username:string}[]>("cafe_reader_profiles?select=username&user_id=eq."+u.id+"&limit=1");return rows[0]?.username??null;}
+  const session=async(u:User)=>({email:u.email,admin:isAdmin(u),username:await profile(u)});
   async function user(required=true):Promise<User|null>{
    const t=cookie(request,"cafe_session");if(!t){if(required)throw new ApiError(401,"Entre com seu e-mail.");return null;}
    try{const u=await auth<User>("user","GET",undefined,t);if(!u.email_confirmed_at)throw new ApiError(401,"Confirme seu e-mail.");return u;}catch(e){if(e instanceof ApiError&&e.status===401&&!required)return null;throw e;}
@@ -53,9 +55,9 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
   async function admin(){const u=await user();if(!u||!isAdmin(u))throw new ApiError(403,"Acesso restrito à equipe editorial.");return u;}
   async function limit(scope:string,bucket:string,max:number){const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(bucket+"|"+(env.CAFE_RATE_SECRET??env.SUPABASE_SERVICE_ROLE_KEY))))).map(x=>x.toString(16).padStart(2,"0")).join("");if(!await rest<boolean>("rpc/cafe_limit","POST",{p_scope:scope,p_bucket:hash,p_max:max}))throw new ApiError(429,"Muitas tentativas. Tente mais tarde.");}
   const ip=request.headers.get("cf-connecting-ip")??"unknown";
-  if(action==="session"){const u=await user(false);return json(u?session(u):null);}
+  if(action==="session"){const u=await user(false);return json(u?await session(u):null);}
   if(action==="otp"){const email=mail(body.email);await limit("otp-ip",ip,20);await limit("otp-email",email,5);await auth("otp","POST",{email,create_user:true});return json({ok:true});}
-  if(action==="verify"){const email=mail(body.email),token=str(body.code,10);if(!/^\d{6,10}$/.test(token))bad("Código inválido.");await limit("verify-ip",ip,30);await limit("verify-email",email,10);let result:AuthToken;try{result=await auth<AuthToken>("verify","POST",{email,token,type:"email"});}catch{throw new ApiError(400,"Código inválido ou expirado.");}if(!result.user.email_confirmed_at)throw new ApiError(400,"E-mail não confirmado.");cookies.push(setCookie("cafe_session",result.access_token,Math.min(result.expires_in,3600),secure));return json(session(result.user),200,cookies);}
+  if(action==="verify"){const email=mail(body.email),token=str(body.code,10);if(!/^\d{6,10}$/.test(token))bad("Código inválido.");await limit("verify-ip",ip,30);await limit("verify-email",email,10);let result:AuthToken;try{result=await auth<AuthToken>("verify","POST",{email,token,type:"email"});}catch{throw new ApiError(400,"Código inválido ou expirado.");}if(!result.user.email_confirmed_at)throw new ApiError(400,"E-mail não confirmado.");cookies.push(setCookie("cafe_session",result.access_token,Math.min(result.expires_in,3600),secure));return json(await session(result.user),200,cookies);}
   if(action==="logout"){const t=cookie(request,"cafe_session");if(t)try{await auth("logout?scope=local","POST",undefined,t);}catch{}return json({ok:true},200,[setCookie("cafe_session","",0,secure)]);}
   if(action==="read"){let visitor=cookie(request,"cafe_visitor");if(!uuid.test(visitor)){visitor=crypto.randomUUID();cookies.push(setCookie("cafe_visitor",visitor,86400*30,secure));}await limit("read-ip",ip,160);await rest("rpc/cafe_record_read","POST",{p_post:id(body.id),p_visitor:visitor});return json({ok:true},200,cookies);}
   if(action==="contact"){if(body.website)bad("Solicitação inválida.");await limit("contact-ip",ip,6);await rest("cafe_contacts","POST",{name:str(body.name,120),email:mail(body.email),subject:str(body.subject,160),message:str(body.message,3000)});return json({ok:true});}
@@ -77,6 +79,14 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
    if(action==="admin-settings"){const hour=str(body.send_hour,5);if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(hour))bad("Horário inválido.");if(body.enabled===true&&env.CAFE_SMTP_READY!=="true")bad("Configure o SMTP antes de ativar.");await rest("cafe_settings?id=eq.1","PATCH",{sender_name:str(body.sender_name,120),sender_email:mail(body.sender_email),send_hour:hour,enabled:body.enabled===true});return json({ok:true});}
   }
   const u=await user();if(!u)throw new ApiError(401,"Entre com seu e-mail.");
+  if(action==="complete-profile"){
+   const current=await profile(u);if(current)return json({email:u.email,admin:isAdmin(u),username:current});
+   const username=normalizeUsername(body.username);if(!username)bad("Escolha um usuário válido e não reservado, com 3 a 24 caracteres.");
+   await limit("profile",u.id,20);
+   try{await rest("cafe_reader_profiles","POST",{user_id:u.id,username});}catch(e){if(e instanceof ApiError&&e.status===409){const saved=await profile(u);if(saved)return json({email:u.email,admin:isAdmin(u),username:saved});throw new ApiError(409,"Esse usuário já está em uso. Escolha outro.");}throw e;}
+   return json(await session(u));
+  }
+  if(["reactions","react","saved"].includes(action)&&!await profile(u))throw new ApiError(403,"Conclua seu cadastro com um nome de usuário.");
   if(action==="subscribe"){await rest("cafe_subscribers?on_conflict=user_id","POST",{user_id:u.id,email:u.email,active:true,consented_at:new Date().toISOString()},"resolution=merge-duplicates,return=minimal");return json({ok:true});}
   if(action==="unsubscribe"){await rest("cafe_subscribers?user_id=eq."+u.id,"PATCH",{active:false});return json({ok:true});}
   if(action==="reactions"){const rows=await rest<{kind:string}[]>("cafe_reactions?select=kind&user_id=eq."+u.id+"&post_id=eq."+id(body.id));return json({liked:rows.some(r=>r.kind==="like"),saved:rows.some(r=>r.kind==="save")});}

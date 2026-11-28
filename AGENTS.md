@@ -51,3 +51,6 @@ Use the owner-supplied originals from public/cafe and the shared CafeIcon/CafeLo
 
 ## Café com IA — dark default and shared glass (current)
 Default theme is black #080808, honoring explicit stored light/dark preference. Use the Cafe glass tokens in cafe.css for interactive surfaces and selected menu pills. HeroUI button variant/state/press principles and assistant-ui tooltip icon-action composition are adapted locally using native and existing Radix primitives, not importing either full library. Keep original SVGs; recent updates show three title-only links and compact desktop layout. Share uses accessible Radix dialog and confirms clipboard success only after a successful write. Keep /noticia/{slug}, /topico/{slug}; generate lowercase hyphenated descriptive slugs and preserve them after publication. Do not remove preview noindex until real content, domain, canonical and sitemap are ready.
+
+## Reader access and fixed side columns
+Keep viewport-height sticky desktop sidebars with the central document feed scrolling. Preserve mobile dock. Shared glass authentication dialog for Enter, Para depois, like and save. Confirm email via OTP before reserving a unique username; no public reader profile. Apply the reader username migration before enabling authentication. Never treat username as an admin role.

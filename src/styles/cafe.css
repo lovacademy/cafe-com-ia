@@ -210,3 +210,28 @@ html,body{background:var(--cf-bg);color:var(--cf-ink);font-family:var(--cf-font)
 @keyframes cafe-search-fade{from{opacity:0}to{opacity:1}}
 @media(max-width:700px){.cafe-search-trigger-text{font-size:16px}.cafe-search-icon{width:44px;height:44px}.cafe-search-icon .cafe-icon-slot{width:18px;height:18px}.cafe-search-popup .cafe-search-dismiss{width:32px;height:32px}.cafe-search-results{border-radius:20px}}
 @media(prefers-reduced-motion:reduce){.cafe-search-overlay,.cafe-search-popup{animation:none}}
+
+/* Desktop: sticky side columns are anchored from the first pixel of the viewport.
+   Keep the document's native scroll for the center, SEO, history and feed sentinel. */
+@media(min-width:701px){
+ .cafe-shell{align-items:start}
+ .cafe-left,.cafe-right{position:sticky;top:0;height:100dvh;min-height:0;align-self:start;overflow:hidden}
+ .cafe-left-sticky,.cafe-right-sticky{position:static;height:100%;max-height:100%;min-height:0;overflow-y:auto;overscroll-behavior-y:contain}
+ .cafe-center{align-self:start;min-height:100dvh}
+}
+/* Shared access dialog uses the existing glass surfaces in either theme. */
+.cafe-auth-overlay{background:rgba(0,0,0,.68);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px)}
+.cafe-auth-dialog{gap:16px}
+.cafe-auth-symbol{display:grid;place-items:center;width:50px;height:50px;border-radius:50%;background:var(--cf-glass-bg);border:1px solid var(--cf-glass-edge);box-shadow:var(--cf-glass-shadow)}
+.cafe-auth-dialog .cafe-form{gap:14px}
+.cafe-auth-dialog .cafe-form input{min-height:48px}
+.cafe-auth-dialog .cafe-form input[readonly]{opacity:.72}
+.cafe-auth-dialog .cafe-primary{width:100%}
+.cafe-auth-dialog .cafe-auth-secondary{font-size:13px;text-align:center;color:var(--cf-pink);min-height:36px}
+.cafe-username-field{display:flex;align-items:center;gap:0;border-radius:999px;background:var(--cf-glass-bg);border:1px solid var(--cf-glass-edge);box-shadow:var(--cf-glass-shadow);padding-left:16px}
+.cafe-username-field>span{opacity:.7;font-size:16px}
+.cafe-auth-dialog .cafe-form .cafe-username-field input{border:0;box-shadow:none;background:transparent;backdrop-filter:none;padding-left:4px;min-width:0;flex:1}
+.cafe-auth-dialog .cafe-form small,.cafe-auth-privacy,.cafe-auth-notice{font-size:12px;opacity:.72}
+.cafe-auth-error{color:var(--cf-pink)}
+.cafe-auth-privacy{text-align:center;text-decoration:underline;text-underline-offset:3px}
+.cafe-session-user{max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
