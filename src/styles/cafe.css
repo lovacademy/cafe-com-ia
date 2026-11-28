@@ -455,3 +455,6 @@ html:has(.cafe-app),body:has(.cafe-app){overflow-x:clip}
 /* Article category link uses the reading theme foreground. */
 .cafe-app .cafe-article .cafe-article-topic{color:var(--cf-ink)}
 .cafe-app .cafe-article .cafe-article-topic:hover{color:var(--cf-ink);text-decoration:underline;text-underline-offset:3px}
+
+/* Consistent editorial author names across themes and public views. */
+.cafe-app .cafe-author .cafe-author-name{color:#575757;-webkit-text-fill-color:currentColor}
