@@ -69,7 +69,7 @@ export function SearchBox({query=""}:{query?:string}){
     </form>
     <section className="cafe-search-results" aria-label={term?"Resultados da pesquisa":"Últimas publicações"} aria-busy={loading}>
      <div className="cafe-search-results-label">{term?"Resultados da pesquisa":"Últimas publicações"}</div>
-     {loading?<p role="status">Buscando...</p>:result.status==="error"?<p role="status">Não foi possível pesquisar. Tente novamente ou pressione Enter.</p>:!result.posts.length?<p role="status">Nenhuma publicação encontrada.</p>:<ul>{result.posts.map(post=><li key={post.id}><a href={postHref(post)}><span><small>#{topicName(post.topic)}{post.demo?" · Prévia editorial":""}</small><strong>{post.title}</strong></span><ArrowUpRight size={16} aria-hidden="true"/></a></li>)}</ul>}
+     {loading?<p role="status">Buscando...</p>:result.status==="error"?<p role="status">Não foi possível pesquisar. Tente novamente ou pressione Enter.</p>:!result.posts.length?<p role="status">Nenhuma publicação encontrada.</p>:<ul>{result.posts.map(post=><li key={post.id}><a href={postHref(post)}><span><small>#{topicName(post.topic)}</small><strong>{post.title}</strong></span><ArrowUpRight size={16} aria-hidden="true"/></a></li>)}</ul>}
      {term&&<a className="cafe-search-all" href={"/explorar?q="+encodeURIComponent(term)}>Ver todos os resultados <ArrowUpRight size={15} aria-hidden="true"/></a>}
     </section>
    </Dialog.Content>

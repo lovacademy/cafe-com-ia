@@ -37,7 +37,7 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
   if(!callback&&action!=="automation-post"&&action!=="automation-edition"&&request.headers.get("origin")!==new URL(request.url).origin)throw new ApiError(403,"Origem inválida.");
   if(!env.SUPABASE_URL||!env.SUPABASE_ANON_KEY||!env.SUPABASE_SERVICE_ROLE_KEY)throw new ApiError(503,"Serviço ainda não configurado.");
   if(!callback&&!request.headers.get("content-type")?.startsWith("application/json"))throw new ApiError(415,"Formato inválido.");
-  const raw=callback?"{}":await request.text();if(raw.length>20000)throw new ApiError(413,"Solicitação muito grande.");
+  const raw=callback?"{}":await request.text();if(raw.length>(action==="admin-avatar"?40000:20000))throw new ApiError(413,"Solicitação muito grande.");
   let body:Record<string,unknown>;try{body=JSON.parse(raw);if(!body||typeof body!=="object"||Array.isArray(body))bad("Dados inválidos.");}catch{throw new ApiError(400,"Dados inválidos.");}
   const base=env.SUPABASE_URL.replace(/\/$/,"");
   async function call<T>(path:string,method="GET",data?:unknown,options:{key?:string;token?:string;prefer?:string}={}):Promise<T>{
@@ -88,6 +88,13 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
   }
   if(action.startsWith("admin-")){
    await admin();
+   if(action==="admin-avatar"){
+    if(body.author!=="manual"&&body.author!=="automatic")bad("Perfil editorial inválido.");
+    const avatar=str(body.avatar,36000);const prefix="data:image/webp;base64,";if(!/^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/.test(avatar))bad("Envie uma imagem WebP válida.");
+    let bytes="";try{bytes=atob(avatar.slice(prefix.length));}catch{bad("Imagem inválida.");}
+    if(bytes.length<20||bytes.length>27000||bytes.slice(0,4)!=="RIFF"||bytes.slice(8,12)!=="WEBP"||!["VP8 ","VP8L","VP8X"].includes(bytes.slice(12,16)))bad("Imagem WebP inválida.");
+    await rest("cafe_editorial_profiles?on_conflict=author","POST",{author:body.author,avatar,updated_at:new Date().toISOString()},"resolution=merge-duplicates,return=minimal");return json({ok:true});
+   }
    if(action==="admin-list"){const [posts,settings]=await Promise.all([rest<unknown[]>("cafe_posts?select=*&order=published_at.desc&limit=100"),rest<Record<string,unknown>[]>("cafe_settings?id=eq.1")]);return json({posts,settings:{...settings[0],send_hour:String(settings[0]?.send_hour??"07:00").slice(0,5),smtp_ready:env.CAFE_SMTP_READY==="true"}});}
    if(action==="admin-post"){const post=parsePost(body,"manual");if(body.id){const original=await rest<{author:string;slug:string}[]>("cafe_posts?select=author,slug&id=eq."+id(body.id));if(!original.length)bad("Publicação não encontrada.");await rest("cafe_posts?id=eq."+id(body.id),"PATCH",{...post,slug:original[0].slug,author:original[0].author,updated_at:new Date().toISOString()});}else await rest("cafe_posts","POST",post);return json({ok:true});}
    if(action==="admin-unpublish"){await rest("cafe_posts?id=eq."+id(body.id),"PATCH",{status:"withdrawn",updated_at:new Date().toISOString()});return json({ok:true});}
