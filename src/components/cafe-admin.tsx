@@ -1,9 +1,9 @@
-import {useEffect,useState,type FormEvent} from "react";
+import {useEffect,useRef,useState,type FormEvent} from "react";
 import {useAuth} from "./cafe";
 import {CafeEditorialAdmin} from "./cafe-editorial-admin";
 import {api,topics,slugFromTitle,type Post} from "@/lib/cafe";
 export function CafeAdmin(){
- const auth=useAuth();const [tab,setTab]=useState<"posts"|"profiles">("posts");const [rows,setRows]=useState<Post[]>([]),[status,setStatus]=useState(""),[busy,setBusy]=useState(false),[editing,setEditing]=useState<Post|null>(null),[format,setFormat]=useState("quick"),[settings,setSettings]=useState({enabled:false,send_hour:"07:00",sender_name:"Café com IA",sender_email:"",smtp_ready:false});
+ const auth=useAuth();const prompted=useRef(false);useEffect(()=>{if(auth.ready&&!auth.session?.username&&!prompted.current){prompted.current=true;auth.open();}},[auth.ready,auth.session?.username,auth.open]);const [tab,setTab]=useState<"posts"|"profiles">("posts");const [rows,setRows]=useState<Post[]>([]),[status,setStatus]=useState(""),[busy,setBusy]=useState(false),[editing,setEditing]=useState<Post|null>(null),[format,setFormat]=useState("quick"),[settings,setSettings]=useState({enabled:false,send_hour:"07:00",sender_name:"Café com IA",sender_email:"",smtp_ready:false});
  async function refresh(){const data=await api<{posts:Post[];settings:typeof settings}>("admin-list");setRows(data.posts);setSettings(data.settings);}
  useEffect(()=>{if(auth.session?.admin)void refresh().catch(e=>setStatus(e.message));},[auth.session?.admin]);
  async function save(e:FormEvent<HTMLFormElement>){e.preventDefault();const f=e.currentTarget;const d=Object.fromEntries(new FormData(f));setBusy(true);try{await api("admin-post",{...d,id:editing?.id,format});setStatus("Publicação salva.");setEditing(null);f.reset();await refresh();}catch(e){setStatus(e instanceof Error?e.message:"Falha ao salvar.");}finally{setBusy(false);}}

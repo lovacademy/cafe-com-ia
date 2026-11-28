@@ -63,3 +63,6 @@ Use original inline SVG assets via cafe-inline-icons.ts and preload default avat
 
 ## Quiet editorial interaction
 No filled background on post hover. Use the transparent 1px outline and scale only the inner content to .98; keep navigation glass and fixed sidebars. Headline hover uses the whole text's radial gradient (#FD2683 center, #F79EF3 edges), not individual moving letters. Search result highlight has separation from horizontal rules. Explore and trending headings visually hidden but retained for accessibility. Dose do dia displays the same edition data as the newsletter with editorial header, timestamp, numbered entries and optional categories. No invented metadata.
+
+## Performance and access cancellation
+Use critical first cover eager/high; later covers native lazy; preserve image geometry on errors and no fade. Keep desktop avatar preloads scoped, inline SVG icons, and parallel public loaders. Protected page cancellation returns to prior same-site page or safe feed fallback; ordinary modal cancellation preserves current page. Maintain neutral keyboard focus, no bubble or browser title tooltip for latest sidebar, and theme-aware Read more ink. See docs/cafe-performance.md.
