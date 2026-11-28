@@ -25,4 +25,14 @@ describe("Editorial preview rules",()=>{
   expect(pageHref("/",2)).toBe("/?page=2");
   expect(getSearch({page:"2",q:" Claude "})).toEqual({page:2,q:"Claude"});
  });
+ it("understands Cloud as Claude and does not invent image articles",()=>{
+  expect(discover("Cloud").topic).toBe("claude");
+  const missing=discover("Como gerar imagens no Claude?");
+  expect(missing.related).toBe(true);
+  expect(missing.message).toContain("Ainda não encontrei");
+ });
+ it("rejects unknown topic context and keeps new canonical navigation",()=>{
+  expect(discover("qualquer coisa", "unknown").topic).toBe("");
+  expect(pageHref("/novidades",2,"Claude")).toBe("/novidades?page=2&q=Claude");
+ });
 });

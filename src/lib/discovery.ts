@@ -6,7 +6,7 @@ export function discover(question:string, previousTopic=""): {items:Story[];topi
  const tokens=words(question), normalized=clean(question);
  const explicit=topics.filter(t=>tokens.includes(t.slug)||tokens.includes(clean(t.name)));
  const isNews=/\b(noticias|novidades|atualizacoes|recentes|novo|novos|hoje)\b/.test(normalized);
- const context=explicit[0]?.slug ?? (isNews?"":previousTopic);
+ const context=explicit[0]?.slug ?? (isNews?"":topics.some(t=>t.slug===previousTopic)?previousTopic:"");
  const requested=new Set(explicit.map(t=>t.slug));
  const meaningful=tokens.filter(t=>t.length>2&&!stop.has(t)&&!topics.some(p=>p.slug===t||clean(p.name)===t)&&!["noticias","novidades","atualizacoes","recentes","novo","novos","hoje","ultimas","ultimos"].includes(t));
  const pool=stories.filter(s=>explicit.length?s.topics.some(t=>requested.has(t)):context?s.topics.some(t=>t===context):true);
