@@ -6,4 +6,4 @@ export const Route=createFileRoute("/noticia/$slug")({
   head:({loaderData:s})=>({meta:[{title:(s?.title??"Publicação")+" | LovAcademy"},{name:"description",content:s?.summary??"Editorial LovAcademy"},{property:"og:title",content:s?.title??"LovAcademy"},{property:"og:description",content:s?.summary??""},{property:"og:type",content:"article"},...(s?.image?[{property:"og:image",content:s.image.url}]:[])]}),
   component:ArticlePage,
 });
-function ArticlePage(){const story=Route.useLoaderData();return <EditorialLayout><Article story={story}/></EditorialLayout>;}
+function ArticlePage(){const story=Route.useLoaderData();return <EditorialLayout active="artigo"><Article story={story}/></EditorialLayout>;}

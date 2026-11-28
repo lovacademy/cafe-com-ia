@@ -35,7 +35,7 @@ export const topicHref = (slug: string) => "/topico/" + slug;
 export const storyHref = (slug: string) => "/noticia/" + slug;
 export function getSearch(search: Record<string, unknown>) {
   const n = Number(search.page ?? 1);
-  return { page: Number.isSafeInteger(n) && n > 0 ? Math.min(n, 10000) : 1, q: typeof search.q === "string" ? search.q.trim().slice(0, 120) : "" };
+  return { page: Number.isSafeInteger(n) && n > 0 ? Math.min(n, 10000) : 1, q: typeof search.q === "string" ? search.q.trim().slice(0, 400) : "" };
 }
 const normalize = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 export function filterStories(topic?: string, query = "") {
