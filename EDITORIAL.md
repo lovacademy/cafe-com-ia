@@ -1,7 +1,0 @@
-# LovAcademy editorial — current preview
-
-Public editorial with optional conversational discovery. Home uses a four-module asymmetric bento: discovery, featured article, hand gallery, expandable selection stack. Header, typography (Inter Tight and Bricolage Grotesque), white surfaces and brand pink follow the supplied Oriel template's visual language, not its full-screen scene navigation. The 21st.dev references inform custom implementations; no claim of importing exact component source. No fake progress loader for synchronous search. No social controls or public authentication.
-
-Routes: /, /novidades, /assuntos, /topico/:slug, /noticia/:slug, /sobre; legacy /?view=noticias continues to work. Ordinary article and topic links are present in rendered HTML. Feed starts server-rendered, continues via observer and conventional pagination. Article composer preserves topic context in place; native GET fallback includes context. Conversation state is transient and local; no paid model or external API. All articles are fixtures and noindex remains enabled. Before production, connect editorial database, add verified dates/author/sources, absolute canonical URLs, sitemap and article schema, Search Console, protected publishing, newsletter and semantic retrieval. Optional covers use authorized URL or typographic fallback. Newsletter is explicitly coming soon.
-
-Development exclusively via GitHub commits; Lovable for sync, preview and publishing only. Run npm run build and npm run test before promotion. Do not edit generated route tree or rewrite branch history.

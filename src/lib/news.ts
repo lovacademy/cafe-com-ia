@@ -1,0 +1,35 @@
+export const topics = [
+ {slug:"chatgpt",name:"ChatGPT"},{slug:"claude",name:"Claude"},{slug:"lovable",name:"Lovable"},{slug:"codex",name:"Codex"},{slug:"gemini",name:"Gemini"},{slug:"desenvolvimento",name:"Desenvolvimento"},{slug:"automacao",name:"Automação"},{slug:"ferramentas",name:"Ferramentas"}
+] as const;
+export type Topic=typeof topics[number]["slug"];
+export type News={slug:string;title:string;topic:Topic;body:string[];source:{name:string;url:string};image?:string;imageAlt?:string};
+const item=(slug:string,title:string,topic:Topic,body:string[],source:{name:string;url:string},image?:string):News=>({slug,title,topic,body,source,...(image?{image,imageAlt:"Ilustração editorial sobre "+topicName(topic)}:{})});
+export function topicName(slug:string){return topics.find(t=>t.slug===slug)?.name??slug;}
+const openai={name:"Central de ajuda da OpenAI",url:"https://help.openai.com/"};
+const claude={name:"Central de ajuda do Claude",url:"https://support.claude.com/"};
+const lovable={name:"Documentação da Lovable",url:"https://docs.lovable.dev/"};
+const codex={name:"Documentação do Codex",url:"https://developers.openai.com/codex/"};
+const gemini={name:"Ajuda do Gemini",url:"https://support.google.com/gemini/"};
+const git={name:"Documentação do GitHub",url:"https://docs.github.com/"};
+// Fresh editorial examples, not current news or verified launch announcements.
+export const news:News[]=[
+ item("chatgpt-projetos-organizacao","Como organizar conversas e arquivos em projetos do ChatGPT","chatgpt",["Projetos ajudam a reunir conversas e materiais de um mesmo trabalho em um único espaço. Em vez de iniciar cada tarefa sem contexto, organize os documentos e as instruções que pertencem ao mesmo objetivo.","Separe um projeto por cliente, estudo ou atividade. Mantenha as instruções atualizadas e revise os arquivos antes de compartilhá-los."],openai,"/news/projects.svg"),
+ item("claude-contexto-documentos","O que fazer antes de enviar um documento ao Claude","claude",["Antes de anexar um documento, explique o que deseja encontrar: um resumo, inconsistências, dados específicos ou uma comparação. Uma pergunta clara facilita a análise.","Confira as respostas diretamente nas páginas originais. Evite enviar dados confidenciais sem avaliar as configurações de privacidade da sua conta."],claude,"/news/document.svg"),
+ item("lovable-prototipo","Lovable: comece pelo fluxo do usuário, não pela aparência","lovable",["Defina quem vai usar seu aplicativo e qual problema a primeira tela deve resolver. Descreva o caminho que a pessoa percorre até completar uma tarefa.","Só depois estabeleça componentes, cores e detalhes visuais. Um fluxo simples e testável ajuda a evitar mudanças desnecessárias durante o desenvolvimento."],lovable,"/news/interface.svg"),
+ item("codex-revisar-diff","Por que revisar o diff de uma mudança feita com Codex","codex",["O diff mostra o que foi acrescentado, removido ou alterado no código. Ele permite identificar mudanças inesperadas antes de integrar uma versão.","Revise arquivos sensíveis e execute testes que reproduzam a tarefa solicitada. A aprovação do código deve considerar o comportamento do aplicativo, não apenas a aparência."],codex,"/news/code.svg"),
+ item("gemini-pesquisa-perguntas","Gemini: como estruturar uma pesquisa em etapas","gemini",["Divida uma pergunta ampla em questões menores. Comece pelo contexto, depois peça exemplos e finalize com uma comparação ou síntese.","Quando a resposta depender de informações recentes, abra as fontes e verifique datas e afirmações antes de tomar decisões."],gemini,"/news/search.svg"),
+ item("automacao-primeiro-fluxo","Como escolher a primeira tarefa que vale a pena automatizar","automacao",["Procure tarefas repetitivas, com entrada e resultado previsíveis. Organizar arquivos ou produzir um resumo periódico pode ser um ponto de partida.","Defina como tratar erros e mantenha uma etapa de revisão quando houver impacto financeiro ou dados importantes."],{name:"Documentação do GitHub Actions",url:"https://docs.github.com/actions"}),
+ item("desenvolvimento-branches","O que uma branch do GitHub muda no seu fluxo de trabalho","desenvolvimento",["Uma branch permite desenvolver uma alteração separadamente do código principal. Isso facilita testar ideias sem modificar imediatamente a versão publicada.","Use commits pequenos, compare as alterações e revise o resultado antes de integrar a branch."],git,"/news/branches.svg"),
+ item("chatgpt-respostas-fontes","Quando conferir as fontes de uma resposta do ChatGPT","chatgpt",["Preços, regras, datas e versões de software podem mudar. Ao consultar informações desse tipo, procure a documentação original e confira se a referência sustenta a resposta.","Não confunda uma citação com garantia de precisão: compare a fonte com a afirmação."],openai),
+ item("claude-instrucoes","Como escrever instruções reutilizáveis para o Claude","claude",["Registre o objetivo, o público e as restrições de uma tarefa recorrente. Inclua exemplos de resultados que considera bons.","Revise essas instruções quando o trabalho mudar e evite misturar regras contraditórias."],claude),
+ item("lovable-componentes-reutilizaveis","Componentes reutilizáveis ajudam a manter seu aplicativo consistente","lovable",["Botões, campos e cartões com regras consistentes reduzem a quantidade de ajustes necessários em cada página.","Documente espaçamentos, estados de erro e variações dos componentes antes de expandir a aplicação."],lovable,"/news/interface.svg"),
+ item("codex-testes","Como definir um teste antes de pedir código ao Codex","codex",["Descreva o resultado esperado de uma mudança em termos observáveis. Inclua o que acontece quando os dados são inválidos.","Use esses critérios para revisar o código e executar testes antes de publicar."],codex),
+ item("ferramentas-escolha","O que avaliar antes de escolher uma ferramenta de IA","ferramentas",["Compare o tipo de tarefa, os recursos disponíveis, o custo e o tratamento dos dados. Não escolha apenas pelo nome do modelo.","Teste a ferramenta com uma tarefa real e avalie se o resultado atende às suas necessidades."],{name:"Documentação do Google AI",url:"https://ai.google.dev/"})
+];
+export const pageSize=6;
+export function parseSearch(s:Record<string,unknown>){const p=Number(s["page"]??1);return {page:Number.isSafeInteger(p)&&p>0?Math.min(10000,p):1,q:typeof s["q"]==="string"?s["q"].trim().slice(0,120):""};}
+const norm=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\bcloud\b/g,"claude");
+export function filterNews(topic?:string,q=""){const query=norm(q.replace(/^#/,""));return news.filter(n=>(!topic||n.topic===topic)&&(!query||norm([n.title,topicName(n.topic),...n.body].join(" ")).includes(query)));}
+export function pageUrl(base:string,page=1,q=""){const p=new URLSearchParams();if(page>1)p.set("page",String(page));if(q)p.set("q",q);return base+(p.size?"?"+p.toString():"");}
+export const articleUrl=(slug:string)=>"/noticia/"+slug;
+export const topicUrl=(slug:string)=>"/topico/"+slug;

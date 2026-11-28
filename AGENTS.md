@@ -29,11 +29,6 @@ use the editor.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
 
-## Editorial architecture
-- Keep the editorial shell in EditorialLayout and the four-module home in a dedicated home component; this shares navigation across reading pages without coupling article content to discovery state.
-- Keep conversational discovery synchronous and local through discover(), with transient React state; this preview never requires paid AI, persistence or a simulated loader.
-- Keep /?view=noticias working alongside /novidades and use /assuntos for the topic index; existing published URLs and paginated links must remain usable.
-- Put editorial colors, gradients and shadows in src/styles.css and layout rules in src/styles/editorial.css; components must use semantic tokens and the shared Button.
 
-## Required development workflow
-All application code changes must be made directly in the GitHub repository. Do not use the Lovable chat/agent for implementation, fixes, design changes or other code edits. Lovable is used only for sync, preview and deployment. For managed schema/secrets integrations, request explicit user guidance before proceeding; do not silently launch the Lovable agent.
+## LovAcademy Notícias — reset
+Development exclusively in GitHub. Never send code changes to the Lovable agent. Lovable is only for synchronization, preview and publication. Preserve git history and generated route tree. Current product: short AI editorial, Google News-inspired navigation and mobile feed; no chat, social controls or bento. Keep articles server-rendered, use real links, optional image URLs and ordinary paginated links; noindex until verified real content is published.

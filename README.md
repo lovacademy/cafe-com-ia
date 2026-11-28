@@ -1,24 +1,3 @@
-# LovAcademy
+# LovAcademy Notícias
 
-LovAcademy
-
-This project was built with [Lovable](https://lovable.dev).
-
-## Build with Lovable
-
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/adf07191-6174-4278-bb85-7b5402e1c4b9).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
-
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
-
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
-```
+Mobile-first news reader for short original AI editorial articles. Google News is the UI reference; LovAcademy retains its own brand. This preview contains new evergreen demo texts and original schematic SVG illustrations, not current news. No login, chat or backend. Run npm run build and npm run test. Develop in GitHub; Lovable only syncs/previews/publishes. Production SEO, real content and editorial database follow design approval.

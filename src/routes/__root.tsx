@@ -11,7 +11,7 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
-import editorialCss from "../styles/editorial.css?url";
+import editorialCss from "../styles/news.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
@@ -26,7 +26,7 @@ function NotFoundComponent() {
         <div className="mt-6">
           <Link
             to="/"
-            search={{page:1,q:"",view:"descobrir",context:""}}
+            search={{page:1,q:""}}
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
             Voltar ao início
@@ -83,9 +83,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "LovAcademy" },
+      { title: "LovAcademy Notícias" },
       { name: "description", content: "Inteligência artificial em pequenas doses." },
-      { name: "author", content: "LovAcademy" },
+      { name: "author", content: "LovAcademy Notícias" },
       { name: "robots", content: "noindex, follow" },
       { property: "og:title", content: "LovAcademy" },
       { property: "og:description", content: "Inteligência artificial em pequenas doses." },
@@ -102,7 +102,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "icon", href: "/lovacademy-mark.svg", type: "image/svg+xml" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,450..600&family=Inter+Tight:wght@400..600&display=swap" },
+      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap" },
     ],
   }),
   shellComponent: RootShell,
