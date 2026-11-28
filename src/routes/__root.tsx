@@ -98,7 +98,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: appCss,
       },
       { rel: "stylesheet", href: editorialCss },
-      { rel: "icon", href: "/editorial.svg", type: "image/svg+xml" },
+      { rel: "icon", href: "/lovacademy-mark.svg", type: "image/svg+xml" },
     ],
   }),
   shellComponent: RootShell,

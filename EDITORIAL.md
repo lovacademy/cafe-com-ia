@@ -10,3 +10,6 @@ Run npm run build and npm run test after route generation. No new dependencies.
 
 ## Conversational preview
 The root is now a conversational discovery experience, with a deterministic local search (no model/API calls), in-session topic context and explicit missing-content behavior. News remains at /?view=noticias for this preview, with existing topic and article paths preserved. Article composer passes the current category into discovery. All examples are fixtures; no current news claims. Existing noindex remains. Logo symbol reused from LovAcademy Code. The final SEO architecture, content database, editorial publishing, semantic search and newsletter remain future work.
+
+## Reference fidelity pass
+Home now follows the Stratify workspace composition: white right-icon navigation, highlighted greeting, two taller editorial suggestion cards, compact second row, topic list, bottom pill composer. Reading surfaces use compact bordered panels from the other references. Original LovAcademy colors/logo retained; no social/account/wallet controls. Reference measurements inferred from raster screenshots, not original Figma tokens.
