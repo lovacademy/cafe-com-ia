@@ -30,8 +30,8 @@
  */
 
 @theme inline {
-  --font-sans: Roboto, Arial, sans-serif;
-  --font-display: Roboto, Arial, sans-serif;
+  --font-sans: "DM Sans", Arial, sans-serif;
+  --font-display: "DM Sans", Arial, sans-serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
