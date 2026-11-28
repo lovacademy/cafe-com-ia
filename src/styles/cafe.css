@@ -436,3 +436,12 @@ html:has(.cafe-app),body:has(.cafe-app){overflow-x:clip}
 .cafe-cover{animation:none;transition:none;opacity:1;aspect-ratio:597/337;object-fit:cover}
 .cafe-cover-fallback{display:grid;place-items:center;font-size:13px;color:var(--cf-ink)}
 .cafe-avatar img,.cafe-about-hero,.cafe-logo-assets img{animation:none;transition:none;opacity:1}
+
+/* Minimal neutral editorial hover: no color or fill change. */
+:root,:root[data-theme=dark]{--cf-post-hover-edge:#2C2C2C}
+.cafe-app .cafe-post-content::before,.cafe-app .cafe-daily-item::before{border-color:#2C2C2C;background:transparent;box-shadow:none}
+.cafe-app .cafe-post .cafe-title-hover,.cafe-app .cafe-daily-item .cafe-title-hover,
+.cafe-app .cafe-post-content:hover .cafe-title-hover,.cafe-app .cafe-post-content:focus-within .cafe-title-hover,
+.cafe-app .cafe-daily-item:hover .cafe-title-hover,.cafe-app .cafe-daily-item:focus-within .cafe-title-hover{
+ background:none;color:var(--cf-ink);-webkit-text-fill-color:currentColor;text-decoration:none;
+}

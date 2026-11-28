@@ -66,3 +66,6 @@ No filled background on post hover. Use the transparent 1px outline and scale on
 
 ## Performance and access cancellation
 Use critical first cover eager/high; later covers native lazy; preserve image geometry on errors and no fade. Keep desktop avatar preloads scoped, inline SVG icons, and parallel public loaders. Protected page cancellation returns to prior same-site page or safe feed fallback; ordinary modal cancellation preserves current page. Maintain neutral keyboard focus, no bubble or browser title tooltip for latest sidebar, and theme-aware Read more ink. See docs/cafe-performance.md.
+
+## Editorial hover final color
+Use #2C2C2C for the hover outline, no fill. Keep headline white in dark theme and normal dark ink in light theme, including hover/focus. Preserve subtle inner scale and spacing. Do not restore gradient text. For About cover, retain the user-provided optimized full-resolution image without lossy recompression when available.
