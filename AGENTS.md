@@ -45,3 +45,6 @@ Follow docs/design-system.md (v3); supersedes prior pink tint/system-font instru
 
 ## Café com IA — approved replacement design
 The six frames on Figma page 494:1157 supersede all prior layouts. Use src/styles/cafe.css and src/components/cafe.tsx; never reintroduce dashboard, chat, bento, or carousel. GitHub-only development; Lovable only preview/publish. Use docs/cafe-architecture.md. Do not claim pixel-perfect until original assets and licensed fonts and screenshot comparisons are completed.
+
+## Original Café com IA assets
+Use the owner-supplied originals from public/cafe and the shared CafeIcon/CafeLogo/CafeTopicIcon in src/components/ui/cafe-assets.tsx. Do not redraw or replace these with generic icon libraries, alter viewBox, edit the original artwork, or introduce remote temporary URLs. Black SVGs on light theme, supplied WHITE SVGs on dark theme; branded gradient icons stay unchanged in navigation. The automatic avatar uses a white CSS rendering of the supplied cup. Only missing icons may use a temporary fallback.
