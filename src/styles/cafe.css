@@ -447,3 +447,7 @@ html:has(.cafe-app),body:has(.cafe-app){overflow-x:clip}
 }
 
 .cafe-app .cafe-latest-hover:hover h3,.cafe-app .cafe-latest-hover:focus-visible h3{color:var(--cf-ink);background:none;-webkit-text-fill-color:currentColor}
+
+/* Dose do dia: brand gradient restricted to the edition number, not the headline. */
+.cafe-daily-item .cafe-daily-number{display:inline-block;color:#FD2683;background:radial-gradient(ellipse at center,#FD2683 0%,#FD2683 28%,#F79EF3 100%);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;font-variant-numeric:tabular-nums}
+@media(forced-colors:active){.cafe-daily-item .cafe-daily-number{background:none;color:LinkText;-webkit-text-fill-color:currentColor}}
