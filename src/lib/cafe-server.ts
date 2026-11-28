@@ -1,3 +1,4 @@
+import {safeReturnPath,newPkce} from "./cafe-oauth";
 import {normalizeUsername} from "./cafe-username";
 // Server only: no credentials in VITE_* or client modules.
 type Env=Record<string,string|undefined>;
@@ -29,12 +30,14 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
  const secure=new URL(request.url).protocol==="https:";
  const action=new URL(request.url).pathname.replace(/^\/api\/cafe\//,"");
  const cookies:string[]=[];
+ const callback=action==="google-callback";
+ function oauthRedirect(outcome:"google"|"error",extra:string[]=[]){let next="/";try{next=safeReturnPath(decodeURIComponent(cookie(request,"cafe_oauth_next")));}catch{}const target=new URL(next,new URL(request.url).origin);target.searchParams.set("cafe_auth",outcome);const h=new Headers({Location:target.href,"Cache-Control":"no-store","Referrer-Policy":"no-referrer"});[setCookie("cafe_oauth_verifier","",0,secure),setCookie("cafe_oauth_next","",0,secure),...extra].forEach(c=>h.append("Set-Cookie",c));return new Response(null,{status:303,headers:h});}
  try{
-  if(request.method!=="POST")return json({error:"Método inválido."},405);
-  if(action!=="automation-post"&&action!=="automation-edition"&&request.headers.get("origin")!==new URL(request.url).origin)throw new ApiError(403,"Origem inválida.");
+  if(callback?request.method!=="GET":request.method!=="POST")return json({error:"Método inválido."},405);
+  if(!callback&&action!=="automation-post"&&action!=="automation-edition"&&request.headers.get("origin")!==new URL(request.url).origin)throw new ApiError(403,"Origem inválida.");
   if(!env.SUPABASE_URL||!env.SUPABASE_ANON_KEY||!env.SUPABASE_SERVICE_ROLE_KEY)throw new ApiError(503,"Serviço ainda não configurado.");
-  if(!request.headers.get("content-type")?.startsWith("application/json"))throw new ApiError(415,"Formato inválido.");
-  const raw=await request.text();if(raw.length>20000)throw new ApiError(413,"Solicitação muito grande.");
+  if(!callback&&!request.headers.get("content-type")?.startsWith("application/json"))throw new ApiError(415,"Formato inválido.");
+  const raw=callback?"{}":await request.text();if(raw.length>20000)throw new ApiError(413,"Solicitação muito grande.");
   let body:Record<string,unknown>;try{body=JSON.parse(raw);if(!body||typeof body!=="object"||Array.isArray(body))bad("Dados inválidos.");}catch{throw new ApiError(400,"Dados inválidos.");}
   const base=env.SUPABASE_URL.replace(/\/$/,"");
   async function call<T>(path:string,method="GET",data?:unknown,options:{key?:string;token?:string;prefer?:string}={}):Promise<T>{
@@ -52,9 +55,21 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
    const t=cookie(request,"cafe_session");if(!t){if(required)throw new ApiError(401,"Entre com seu e-mail.");return null;}
    try{const u=await auth<User>("user","GET",undefined,t);if(!u.email_confirmed_at)throw new ApiError(401,"Confirme seu e-mail.");return u;}catch(e){if(e instanceof ApiError&&e.status===401&&!required)return null;throw e;}
   }
-  async function admin(){const u=await user();if(!u||!isAdmin(u))throw new ApiError(403,"Acesso restrito à equipe editorial.");return u;}
+  async function admin(){const u=await user();if(!u||!isAdmin(u))throw new ApiError(403,"Acesso restrito à equipe editorial.");if(!await profile(u))throw new ApiError(403,"Conclua seu cadastro com um nome de usuário.");return u;}
   async function limit(scope:string,bucket:string,max:number){const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(bucket+"|"+(env.CAFE_RATE_SECRET??env.SUPABASE_SERVICE_ROLE_KEY))))).map(x=>x.toString(16).padStart(2,"0")).join("");if(!await rest<boolean>("rpc/cafe_limit","POST",{p_scope:scope,p_bucket:hash,p_max:max}))throw new ApiError(429,"Muitas tentativas. Tente mais tarde.");}
   const ip=request.headers.get("cf-connecting-ip")??"unknown";
+  if(action==="google-start"){
+   if(env.CAFE_GOOGLE_AUTH_ENABLED!=="true")throw new ApiError(503,"O login com Google ainda está sendo configurado.");
+   await limit("google-start",ip,20);const {verifier,challenge}=await newPkce();const authorize=new URL(base+"/auth/v1/authorize");authorize.searchParams.set("provider","google");authorize.searchParams.set("scopes","openid email");authorize.searchParams.set("redirect_to",new URL("/api/cafe/google-callback",request.url).href);authorize.searchParams.set("code_challenge",challenge);authorize.searchParams.set("code_challenge_method","s256");
+   return json({url:authorize.href},200,[setCookie("cafe_oauth_verifier",verifier,600,secure),setCookie("cafe_oauth_next",encodeURIComponent(safeReturnPath(body.next)),600,secure)]);
+  }
+  if(callback){
+   if(env.CAFE_GOOGLE_AUTH_ENABLED!=="true")return oauthRedirect("error");
+   const code=new URL(request.url).searchParams.get("code"),verifier=cookie(request,"cafe_oauth_verifier");if(!code||code.length>2048||!/^[-_a-zA-Z0-9]{43}$/.test(verifier))return oauthRedirect("error");
+   const token=await auth<AuthToken>("token?grant_type=pkce","POST",{auth_code:code,code_verifier:verifier});
+   const verified=await auth<User>("user","GET",undefined,token.access_token);if(!verified.email_confirmed_at||!emailRegex.test(verified.email)||verified.id!==token.user.id)return oauthRedirect("error");
+   return oauthRedirect("google",[setCookie("cafe_session",token.access_token,Math.min(token.expires_in,3600),secure)]);
+  }
   if(action==="session"){const u=await user(false);return json(u?await session(u):null);}
   if(action==="otp"){const email=mail(body.email);await limit("otp-ip",ip,20);await limit("otp-email",email,5);await auth("otp","POST",{email,create_user:true});return json({ok:true});}
   if(action==="verify"){const email=mail(body.email),token=str(body.code,10);if(!/^\d{6,10}$/.test(token))bad("Código inválido.");await limit("verify-ip",ip,30);await limit("verify-email",email,10);let result:AuthToken;try{result=await auth<AuthToken>("verify","POST",{email,token,type:"email"});}catch{throw new ApiError(400,"Código inválido ou expirado.");}if(!result.user.email_confirmed_at)throw new ApiError(400,"E-mail não confirmado.");cookies.push(setCookie("cafe_session",result.access_token,Math.min(result.expires_in,3600),secure));return json(await session(result.user),200,cookies);}
@@ -93,5 +108,5 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
   if(action==="react"){if(body.kind!=="like"&&body.kind!=="save"||typeof body.enabled!=="boolean")bad("Reação inválida.");await limit("reaction",u.id,200);await rest("rpc/cafe_react","POST",{p_user:u.id,p_post:id(body.id),p_kind:body.kind,p_enabled:body.enabled});return json({ok:true});}
   if(action==="saved"){const rows=await rest<{cafe_posts:Record<string,unknown>|null}[]>("cafe_reactions?select=cafe_posts(*)&user_id=eq."+u.id+"&kind=eq.save&order=created_at.desc&limit=200");return json(rows.map(r=>r.cafe_posts).filter(p=>p&&p.status==="published"&&typeof p.published_at==="string"&&p.published_at<=new Date().toISOString()));}
   return json({error:"Operação não encontrada."},404);
- }catch(e){if(e instanceof ApiError)return json({error:e.message},e.status);return json({error:"Não foi possível concluir a operação."},500);}
+ }catch(e){if(callback)return oauthRedirect("error");if(e instanceof ApiError)return json({error:e.message},e.status);return json({error:"Não foi possível concluir a operação."},500);}
 }
