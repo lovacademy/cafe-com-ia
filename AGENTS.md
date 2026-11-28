@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Editorial architecture
+- Keep the editorial shell in EditorialLayout and the four-module home in a dedicated home component; this shares navigation across reading pages without coupling article content to discovery state.
+- Keep conversational discovery synchronous and local through discover(), with transient React state; this preview never requires paid AI, persistence or a simulated loader.
+- Keep /?view=noticias working alongside /novidades and use /assuntos for the topic index; existing published URLs and paginated links must remain usable.
+- Put editorial colors, gradients and shadows in src/styles.css and layout rules in src/styles/editorial.css; components must use semantic tokens and the shared Button.

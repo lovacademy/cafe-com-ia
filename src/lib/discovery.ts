@@ -1,7 +1,7 @@
 import { stories, topics, topicName, type Story } from "./editorial";
 export const clean = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\bcloud\b/g,"claude").replace(/\bchat gpt\b/g,"chatgpt");
 const stop = new Set("a o os as e de da do das dos no na nos nas em um uma uns umas para por com sem sobre qual quais que como quero gostaria saber mais me diga fale explica explique voce eu pode posso fazer usar utilizar ferramenta ia inteligencia artificial conteudo artigo artigos informacoes aprender conhecer buscar procurando isso essa esse ele ela dele dela".split(" "));
-const words = (s:string) => clean(s).match(/[a-z0-9]+/g) ?? [];
+const words = (s:string): string[] => clean(s).match(/[a-z0-9]+/g) ?? [];
 export function discover(question:string, previousTopic=""): {items:Story[];topic:string;message:string;related:boolean} {
  const tokens=words(question), normalized=clean(question);
  const explicit=topics.filter(t=>tokens.includes(t.slug)||tokens.includes(clean(t.name)));
