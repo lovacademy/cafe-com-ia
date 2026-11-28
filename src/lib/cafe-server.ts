@@ -1,7 +1,7 @@
 // Server only: no credentials in VITE_* or client modules.
 type Env=Record<string,string|undefined>;
 type User={id:string;email:string;email_confirmed_at?:string};
-type AuthToken={access_token:string;expires_in:number;user:User};
+type AuthToken={access_token:string;refresh_token:string;expires_in:number;user:User};
 type PostInput={slug:string;title:string;summary:string;paragraphs:string[];topic:string;author:"manual"|"automatic";source_url:string;source_name:string;image_url:string|null;image_alt:string|null;source_event_key?:string;status:"published"};
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const emailRegex=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -63,7 +63,7 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
    const expected=env.CAFE_AUTOMATION_TOKEN;const actual=request.headers.get("authorization")?.replace(/^Bearer /,"")??"";
    if(!expected||expected.length<32||actual!==expected)throw new ApiError(403,"Automação não autorizada.");
    if(action==="automation-post"){const post=parsePost(body,"automatic");await rest("cafe_posts?on_conflict=source_event_key","POST",post,"resolution=ignore-duplicates,return=minimal");return json({ok:true});}
-   const date=str(body.edition_date,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date!==new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()))bad("A edição deve corresponder à data local atual.");
+   const date=str(body.edition_date,10);const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const localDate=["year","month","day"].map(k=>parts.find(p=>p.type===k)?.value).join("-");if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date!==localDate)bad("A edição deve corresponder à data local atual.");
    if(!Array.isArray(body.slugs)||body.slugs.length<1||body.slugs.length>3)bad("Selecione de uma a três publicações.");
    const slugs=[...new Set((body.slugs as unknown[]).map(x=>str(x,180)))];if(slugs.length!==(body.slugs as unknown[]).length)bad("Publicações repetidas.");
    const items=[];for(const slug of slugs){const rows=await rest<{slug:string;title:string;summary:string}[]>("cafe_posts?select=slug,title,summary&status=eq.published&published_at=lte."+encodeURIComponent(new Date().toISOString())+"&slug=eq."+encodeURIComponent(slug)+"&limit=1");if(!rows.length)bad("Publicação indisponível.");items.push(rows[0]);}
