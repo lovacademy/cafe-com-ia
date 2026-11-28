@@ -313,3 +313,50 @@ html,body{background:var(--cf-bg);color:var(--cf-ink);font-family:var(--cf-font)
 .cafe-profile-editor-head h3,.cafe-profile-editor-head p{margin:0}
 .cafe-profile-editor-head p{font-size:13px;opacity:.7}
 @media(min-width:1001px) and (max-height:760px){.cafe-updates article>a{gap:7px}}
+
+/* Editorial refinement: keep sticky columns, no horizontal scrolling. */
+html:has(.cafe-app),body:has(.cafe-app){overflow-x:clip}
+.cafe-shell,.cafe-center,.cafe-timeline,.cafe-post-content{min-width:0;max-width:100%}
+.cafe-shell{max-width:1280px}
+:root:not([data-theme=dark]) .cafe-app{background:radial-gradient(ellipse 35vw 420px at -8vw -85px,rgba(253,38,131,.40),transparent 79%),radial-gradient(ellipse 33vw 350px at 108% -85px,rgba(247,158,243,.49),transparent 80%),var(--cf-bg)}
+.cafe-post-content{display:flex;flex-direction:column;gap:var(--cf-gap);position:relative;isolation:isolate}
+.cafe-post-content>.cafe-author{margin-bottom:4px}
+.cafe-post-content::before,.cafe-daily-item::before{content:"";position:absolute;inset:-12px -14px;z-index:-1;pointer-events:none;border-radius:28px;border:1px solid var(--cf-glass-edge);background:var(--cf-glass-selected);box-shadow:var(--cf-glass-selected-shadow);opacity:0;transition:opacity 180ms ease}
+.cafe-daily-item{position:relative;isolation:isolate}
+.cafe-daily-item::before{inset:0 -10px;border-radius:20px}
+.cafe-post .cafe-title-hover::before,.cafe-daily-item .cafe-title-hover::before{display:none}
+@media(hover:hover) and (pointer:fine){
+ .cafe-post-content:hover::before,.cafe-daily-item:hover::before{opacity:.8}
+ .cafe-post-content:hover .cafe-title-hover,.cafe-daily-item:hover .cafe-title-hover{color:var(--cf-title-hover-ink)}
+}
+.cafe-post-content:focus-within::before,.cafe-daily-item:focus-within::before{opacity:.8}
+.cafe-left-sticky,.cafe-right-sticky{overflow-x:hidden;min-width:0}
+.cafe-right-sticky{padding-inline:8px;margin-inline:-8px;width:calc(100% + 16px);max-width:none}
+.cafe-right-sticky>*{min-width:0;max-width:100%}
+.cafe-topics a{min-width:0;max-width:100%;padding:2px 0;transition:color 180ms ease}
+.cafe-topics a:hover .cafe-topic-icon{transform:none}
+.cafe-topics a:hover{color:var(--cf-pink)}
+.cafe-updates h2{white-space:normal;overflow-wrap:anywhere}
+.cafe-updates article>a{min-width:0}
+.cafe-latest-hover::before{inset:-3px 0}
+.cafe-dialog,.cafe-search-results,.cafe-left.is-open{overflow-x:hidden}
+.cafe-legal-footer{max-width:100%;white-space:normal;line-height:1.5}
+.cafe-auth-legal{font-size:12px;text-align:center;line-height:1.5}
+.cafe-auth-legal a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.cafe-legal-page{display:grid;gap:22px;min-width:0;overflow-wrap:anywhere}
+.cafe-legal-page h2{font-size:22px;letter-spacing:0;line-height:1.35;margin:0 0 8px}
+.cafe-legal-page p{margin:0 0 10px;line-height:1.7}
+.cafe-legal-page a,.cafe-cookie-notice a{color:var(--cf-pink);text-underline-offset:3px}
+.cafe-legal-links{display:grid;gap:8px}
+.cafe-legal-links a{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:18px;border:1px solid var(--cf-glass-edge);background:var(--cf-glass-bg);box-shadow:var(--cf-glass-shadow);color:var(--cf-ink)}
+.cafe-legal-links a[aria-current=page]{color:var(--cf-pink)}
+.cafe-legal-controls{display:grid;gap:8px;padding:16px;border-radius:20px;border:1px solid var(--cf-glass-edge);background:var(--cf-glass-bg);box-shadow:var(--cf-glass-shadow)}
+.cafe-cookie-notice{position:fixed;z-index:85;bottom:20px;left:50%;transform:translateX(-50%);width:min(520px,calc(100% - 32px));padding:16px 20px;border-radius:24px;border:1px solid var(--cf-glass-edge);background:var(--cf-glass-panel);box-shadow:var(--cf-glass-shadow),0 8px 32px #0004;backdrop-filter:blur(20px);font-family:var(--cf-font);color:var(--cf-ink);font-size:13px;line-height:1.5;display:grid;gap:10px}
+.cafe-cookie-notice strong{font-size:16px}
+.cafe-cookie-notice p{margin:0}
+.cafe-cookie-notice a{font-size:12px}
+.cafe-cookie-buttons{display:flex;gap:8px;flex-wrap:wrap}
+.cafe-cookie-buttons button{flex:1 1 165px;min-height:40px;padding:8px 12px;font-size:13px;white-space:normal}
+@media(max-width:700px){:root:not([data-theme=dark]) .cafe-app{background:radial-gradient(ellipse 70vw 220px at -15vw -20px,rgba(253,38,131,.20),transparent 80%),radial-gradient(ellipse 60vw 180px at 110% -20px,rgba(247,158,243,.25),transparent 80%),var(--cf-bg)}.cafe-cookie-notice{bottom:calc(76px + env(safe-area-inset-bottom));padding:14px}.cafe-post-content::before{inset:-8px -8px}.cafe-cookie-buttons button{flex-basis:120px}}
+@media(prefers-reduced-motion:reduce){.cafe-post-content::before,.cafe-daily-item::before{transition:none}}
+@media(forced-colors:active){.cafe-post-content::before,.cafe-daily-item::before{display:none}}

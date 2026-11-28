@@ -15,6 +15,7 @@ import cafeCss from "../styles/cafe.css?url";
 import tokensCss from "../styles/design-tokens.css?url";
 import { GlassTooltipProvider } from "@/components/ui/glass-controls";
 import { CafeProvider } from "@/components/cafe";
+import { CookieNotice } from "@/components/ui/cafe-cookie-notice";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
@@ -136,7 +137,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <GlassTooltipProvider><CafeProvider><Outlet /></CafeProvider></GlassTooltipProvider>
+      <GlassTooltipProvider><CafeProvider><Outlet /><CookieNotice /></CafeProvider></GlassTooltipProvider>
     </QueryClientProvider>
   );
 }

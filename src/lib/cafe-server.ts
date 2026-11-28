@@ -35,6 +35,7 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
  try{
   if(callback?request.method!=="GET":request.method!=="POST")return json({error:"Método inválido."},405);
   if(!callback&&action!=="automation-post"&&action!=="automation-edition"&&request.headers.get("origin")!==new URL(request.url).origin)throw new ApiError(403,"Origem inválida.");
+  if(action==="privacy-clear")return json({ok:true},200,[setCookie("cafe_visitor","",0,secure)]);
   if(!env.SUPABASE_URL||!env.SUPABASE_ANON_KEY||!env.SUPABASE_SERVICE_ROLE_KEY)throw new ApiError(503,"Serviço ainda não configurado.");
   if(!callback&&!request.headers.get("content-type")?.startsWith("application/json"))throw new ApiError(415,"Formato inválido.");
   const raw=callback?"{}":await request.text();if(raw.length>(action==="admin-avatar"?40000:20000))throw new ApiError(413,"Solicitação muito grande.");
@@ -74,7 +75,7 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
   if(action==="otp"){const email=mail(body.email);await limit("otp-ip",ip,20);await limit("otp-email",email,5);await auth("otp","POST",{email,create_user:true});return json({ok:true});}
   if(action==="verify"){const email=mail(body.email),token=str(body.code,10);if(!/^\d{6,10}$/.test(token))bad("Código inválido.");await limit("verify-ip",ip,30);await limit("verify-email",email,10);let result:AuthToken;try{result=await auth<AuthToken>("verify","POST",{email,token,type:"email"});}catch{throw new ApiError(400,"Código inválido ou expirado.");}if(!result.user.email_confirmed_at)throw new ApiError(400,"E-mail não confirmado.");cookies.push(setCookie("cafe_session",result.access_token,Math.min(result.expires_in,3600),secure));return json(await session(result.user),200,cookies);}
   if(action==="logout"){const t=cookie(request,"cafe_session");if(t)try{await auth("logout?scope=local","POST",undefined,t);}catch{}return json({ok:true},200,[setCookie("cafe_session","",0,secure)]);}
-  if(action==="read"){let visitor=cookie(request,"cafe_visitor");if(!uuid.test(visitor)){visitor=crypto.randomUUID();cookies.push(setCookie("cafe_visitor",visitor,86400*30,secure));}await limit("read-ip",ip,160);await rest("rpc/cafe_record_read","POST",{p_post:id(body.id),p_visitor:visitor});return json({ok:true},200,cookies);}
+  if(action==="read"){if(cookie(request,"cafe_cookie_choice")!=="v1-analytics")return json({ok:true,counted:false},200,[setCookie("cafe_visitor","",0,secure)]);let visitor=cookie(request,"cafe_visitor");if(!uuid.test(visitor)){visitor=crypto.randomUUID();cookies.push(setCookie("cafe_visitor",visitor,86400*30,secure));}await limit("read-ip",ip,160);await rest("rpc/cafe_record_read","POST",{p_post:id(body.id),p_visitor:visitor});return json({ok:true},200,cookies);}
   if(action==="contact"){if(body.website)bad("Solicitação inválida.");await limit("contact-ip",ip,6);await rest("cafe_contacts","POST",{name:str(body.name,120),email:mail(body.email),subject:str(body.subject,160),message:str(body.message,3000)});return json({ok:true});}
   if(action==="automation-post"||action==="automation-edition"){
    const expected=env.CAFE_AUTOMATION_TOKEN;const actual=request.headers.get("authorization")?.replace(/^Bearer /,"")??"";
