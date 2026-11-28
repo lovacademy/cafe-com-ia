@@ -366,7 +366,7 @@ html:has(.cafe-app),body:has(.cafe-app){overflow-x:clip}
 :root{--cf-headline-gradient:radial-gradient(ellipse at center,#FD2683 0%,#FD2683 28%,#F79EF3 100%);--cf-post-hover-edge:rgba(253,38,131,.38)}
 :root[data-theme=dark]{--cf-post-hover-edge:rgba(247,158,243,.44)}
 .cafe-post-content{display:block}
-.cafe-post-inner{display:flex;flex-direction:column;gap:var(--cf-gap);min-width:0;transform-origin:center;transition:transform 200ms cubic-bezier(.2,.7,.3,1)}
+.cafe-post-inner{display:flex;flex-direction:column;gap:var(--cf-gap);min-width:0;width:100%;transform-origin:50% 50%;transition:transform 200ms cubic-bezier(.2,.7,.3,1)}
 .cafe-post-inner>.cafe-author{margin-bottom:4px}
 .cafe-post-content::before,.cafe-daily-item::before,.cafe-latest-hover::before{
  background:transparent;box-shadow:none;border:1px solid var(--cf-post-hover-edge);opacity:0;transform:none;transition:opacity 180ms ease
@@ -379,7 +379,7 @@ html:has(.cafe-app),body:has(.cafe-app){overflow-x:clip}
 .cafe-post-content:focus-within .cafe-title-hover,.cafe-daily-item:focus-within .cafe-title-hover,.cafe-latest-hover:focus-visible h3{color:var(--cf-pink);background:var(--cf-headline-gradient);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent}
 @media(hover:hover) and (pointer:fine){
  .cafe-post-content:hover::before,.cafe-daily-item:hover::before,.cafe-latest-hover:hover::before{opacity:1}
- .cafe-post-content:hover .cafe-post-inner,.cafe-daily-item:hover .cafe-daily-inner{transform:scale(.98)}
+ .cafe-post-content:hover .cafe-post-inner,.cafe-daily-item:hover .cafe-daily-inner{transform:scale(.95)}
  .cafe-post-content:hover .cafe-title-hover,.cafe-daily-item:hover .cafe-title-hover,.cafe-app .cafe-latest-hover:hover h3{color:var(--cf-pink);background:var(--cf-headline-gradient);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent}
 }
 .cafe-close:not(:disabled){cursor:pointer}
