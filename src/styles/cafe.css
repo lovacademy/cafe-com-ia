@@ -445,3 +445,5 @@ html:has(.cafe-app),body:has(.cafe-app){overflow-x:clip}
 .cafe-app .cafe-daily-item:hover .cafe-title-hover,.cafe-app .cafe-daily-item:focus-within .cafe-title-hover{
  background:none;color:var(--cf-ink);-webkit-text-fill-color:currentColor;text-decoration:none;
 }
+
+.cafe-app .cafe-latest-hover:hover h3,.cafe-app .cafe-latest-hover:focus-visible h3{color:var(--cf-ink);background:none;-webkit-text-fill-color:currentColor}
