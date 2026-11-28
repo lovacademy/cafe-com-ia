@@ -4,4 +4,4 @@ import {feed,latest,getPost,getEdition,topics,topicName,pageSize} from "@/lib/ca
 import {parseSearch} from "@/lib/news";
 
 export const Route=createFileRoute("/em-alta")({validateSearch:parseSearch,loaderDeps:({search})=>search,loader:async({deps})=>({posts:await feed("trending","",deps.q,(deps.page-1)*pageSize),latest:await latest()}),head:()=>({meta:[{title:"Em alta | Café com IA"},{name:"description",content:"Inteligência artificial em pequenas doses."}]}),component:Page});
-function Page(){const data=Route.useLoaderData();const {page,q}=Route.useSearch();return <CafeLayout active="/em-alta" latest={data.latest}><Timeline key={page+":"+q} initial={data.posts} query={q} mode="trending" startOffset={(page-1)*pageSize} heading="Em alta"/></CafeLayout>;}
+function Page(){const data=Route.useLoaderData();const {page,q}=Route.useSearch();return <CafeLayout active="/em-alta" latest={data.latest}><Timeline key={page+":"+q} initial={data.posts} query={q} mode="trending" startOffset={(page-1)*pageSize}/></CafeLayout>;}

@@ -60,3 +60,6 @@ Desktop sidebar outer radius is 100px on all corners, but only the inner-facing 
 
 ## Editorial identities and initial assets
 Use original inline SVG assets via cafe-inline-icons.ts and preload default avatar WebPs. Do not replace owner-supplied art. Admin Perfis editoriais writes only to the two fixed roles, with optimized WebP and verified admin. Demo content is not inserted into the production database or sent via SMTP. Dose do dia uses today's cafe_editions record in America/Sao_Paulo; demo shows a clearly marked example. Preserve noindex until production.
+
+## Quiet editorial interaction
+No filled background on post hover. Use the transparent 1px outline and scale only the inner content to .98; keep navigation glass and fixed sidebars. Headline hover uses the whole text's radial gradient (#FD2683 center, #F79EF3 edges), not individual moving letters. Search result highlight has separation from horizontal rules. Explore and trending headings visually hidden but retained for accessibility. Dose do dia displays the same edition data as the newsletter with editorial header, timestamp, numbered entries and optional categories. No invented metadata.
