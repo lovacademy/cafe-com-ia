@@ -371,7 +371,7 @@ html:has(.cafe-app),body:has(.cafe-app){overflow-x:clip}
 .cafe-post-content::before,.cafe-daily-item::before,.cafe-latest-hover::before{
  background:transparent;box-shadow:none;border:1px solid var(--cf-post-hover-edge);opacity:0;transform:none;transition:opacity 180ms ease
 }
-.cafe-post-content::before{inset:-8px;border-radius:28px}
+.cafe-post-content::before{inset:-16px;border-radius:28px}
 .cafe-post-content:hover::before,.cafe-daily-item:hover::before{opacity:0}
 .cafe-post-content:focus-within::before,.cafe-daily-item:focus-within::before{opacity:1}
 .cafe-app .cafe-post .cafe-title-hover,.cafe-app .cafe-daily-item .cafe-title-hover{letter-spacing:0;text-decoration:none;cursor:pointer;overflow-wrap:anywhere}
@@ -417,7 +417,7 @@ html:has(.cafe-app),body:has(.cafe-app){overflow-x:clip}
 .cafe-daily-inner .cafe-read{display:inline-flex;align-items:center;gap:6px}
 .cafe-daily-arrow{transform:rotate(180deg)}
 .cafe-about-hero{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;border-radius:24px}
-@media(max-width:700px){.cafe-post-content::before{inset:-6px}.cafe-daily-edition{gap:18px}.cafe-daily-header{padding-top:6px}.cafe-daily-item h3{font-size:20px}.cafe-about-hero{border-radius:20px}}
+@media(max-width:700px){.cafe-post-content::before{inset:-12px}.cafe-daily-edition{gap:18px}.cafe-daily-header{padding-top:6px}.cafe-daily-item h3{font-size:20px}.cafe-about-hero{border-radius:20px}}
 @media(min-width:1001px) and (max-height:760px){.cafe-updates article{padding-block:8px}}
 @media(prefers-reduced-motion:reduce){.cafe-post-inner,.cafe-daily-inner{transform:none!important;transition:none!important}}
 @media(forced-colors:active){.cafe-app .cafe-title-hover,.cafe-app .cafe-latest-hover h3{background:none!important;-webkit-text-fill-color:currentColor!important;color:LinkText!important}}
