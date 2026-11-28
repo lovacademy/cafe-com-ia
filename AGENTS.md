@@ -54,3 +54,6 @@ Default theme is black #080808, honoring explicit stored light/dark preference. 
 
 ## Reader access and fixed side columns
 Keep viewport-height sticky desktop sidebars with the central document feed scrolling. Preserve mobile dock. Shared glass authentication dialog for Enter, Para depois, like and save. Confirm email via OTP before reserving a unique username; no public reader profile. Apply the reader username migration before enabling authentication. Never treat username as an admin role.
+
+## Editorial link hover and open sidebars
+Desktop sidebar outer radius is 100px on all corners, but only the inner-facing border is painted. Use shared `Text_03` from `src/components/ui/wave-text.tsx` for clickable feed and Dose do dia headlines: subtle editorial mode, inherited font, zero tracking, natural word wrapping, accessible full title and reduced motion. Keep latest-news title clamp; use the same glass hover surface and tint without per-letter animation in the compact sidebar. No underline on editorial title hover. The glass bubble is a pseudo-element, never affects layout. Framer Motion 12.43.0 pinned, dependency metadata and integrity from the Motion tagged manifests and HeroUI lockfile; run bun install --frozen-lockfile and build before final release.
