@@ -21,3 +21,6 @@ export function authorName(p:Post){return p.author==="manual"?"@lovacademy":"@ca
 export function timeLabel(p:Post){if(!p.published_at)return "Prévia editorial";return new Intl.DateTimeFormat("pt-BR",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"America/Sao_Paulo"}).format(new Date(p.published_at));}
 export type Session={email:string;admin:boolean};
 export async function api<T=unknown>(action:string,body:Record<string,unknown>={}):Promise<T>{const res=await fetch("/api/cafe/"+action,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const data=await res.json();if(!res.ok)throw Error(data.error??"Não foi possível concluir.");return data;}
+
+/** Human-readable, stable editorial URL. Editors may refine before initial publication. */
+export function slugFromTitle(title:string){return title.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,180).replace(/-+$/g,"");}
