@@ -37,7 +37,7 @@ export function PulseLayout({children,active="feed",query=""}:{children:ReactNod
  <footer className="pulse-footer"><a href="/sobre">Sobre</a><a href="/privacidade">Privacidade</a><a href="/termos">Termos</a><a href="/mais">Mais</a><span>© 2026 LovAcademy</span></footer></aside>
  </div><nav className="pulse-mobile-nav" aria-label="Menu móvel">{menu.filter(m=>["feed","explore","topics","profile","more"].includes(m.id)).map(m=><a key={m.id} className={active===m.id?"active":""} href={m.href} aria-label={m.label}><m.icon size={25}/></a>)}</nav></div>;
 }
-function PageHead({title,back=true,subtitle}:{title:string;back?:boolean;subtitle?:string}){
+function PageHead({title,back=true,subtitle}:{title:string;back?:boolean;subtitle?:string|undefined}){
  return <header className="pulse-page-head">{back&&<a href="/" aria-label="Voltar"><ArrowLeft size={21}/></a>}<div><h1>{title}</h1>{subtitle&&<small>{subtitle}</small>}</div></header>;
 }
 function Tabs({items}:{items:{label:string;href:string;active:boolean}[]}){
