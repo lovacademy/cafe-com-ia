@@ -11,11 +11,10 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
-import editorialCss from "../styles/news.css?url";
-import liquidCss from "../styles/liquid-glass.css?url";
+import cafeCss from "../styles/cafe.css?url";
 import tokensCss from "../styles/design-tokens.css?url";
 import { GlassTooltipProvider } from "@/components/ui/glass-controls";
-import { EditorialDock } from "@/components/editorial-dock";
+import { CafeProvider } from "@/components/cafe";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
@@ -87,9 +86,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "LovAcademy Notícias" },
+      { title: "Café com IA" },
       { name: "description", content: "Inteligência artificial em pequenas doses." },
-      { name: "author", content: "LovAcademy Notícias" },
+      { name: "author", content: "Café com IA" },
       { name: "robots", content: "noindex, follow" },
       { property: "og:title", content: "LovAcademy" },
       { property: "og:description", content: "Inteligência artificial em pequenas doses." },
@@ -103,8 +102,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: appCss,
       },
       { rel: "stylesheet", href: tokensCss },
-      { rel: "stylesheet", href: editorialCss },
-      { rel: "stylesheet", href: liquidCss },
+      { rel: "stylesheet", href: cafeCss },
       { rel: "icon", href: "/lovacademy-mark.svg", type: "image/svg+xml" },
     ],
   }),
@@ -116,8 +114,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{__html: `try{var t=localStorage.getItem("cafe-theme")==="dark"?"dark":"light";document.documentElement.dataset.theme=t;document.documentElement.classList.toggle("dark",t==="dark")}catch(e){}`}} />
         <HeadContent />
       </head>
       <body>
@@ -134,10 +133,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <GlassTooltipProvider>
-        <Outlet />
-        <EditorialDock />
-      </GlassTooltipProvider>
+      <GlassTooltipProvider><CafeProvider><Outlet /></CafeProvider></GlassTooltipProvider>
     </QueryClientProvider>
   );
 }

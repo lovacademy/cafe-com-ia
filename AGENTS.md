@@ -42,3 +42,6 @@ The user-supplied Nimbus UI Liquid Navbar ("Waterline", by guglielmogiannattasio
 
 ## Current authoritative visual direction
 Follow docs/design-system.md (v3); supersedes prior pink tint/system-font instructions. White #FFFFFF, text #080808, TwitterChirp-first with licensed asset requirement, sparse gradient text #F79EF3 / #FD2683 / #F79EF3, 4px rhythm, HeroUI and assistant-ui patterns, Nimbus glass retained.
+
+## Café com IA — approved replacement design
+The six frames on Figma page 494:1157 supersede all prior layouts. Use src/styles/cafe.css and src/components/cafe.tsx; never reintroduce dashboard, chat, bento, or carousel. GitHub-only development; Lovable only preview/publish. Use docs/cafe-architecture.md. Do not claim pixel-perfect until original assets and licensed fonts and screenshot comparisons are completed.
