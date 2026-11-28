@@ -1,23 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
+import { EditorialLayout, Feed } from "@/components/editorial";
+import { getSearch } from "@/lib/editorial";
 export const Route = createFileRoute("/")({
+  validateSearch: getSearch,
+  head: () => ({meta:[{title:"LovAcademy — Inteligência artificial em pequenas doses"},{name:"description",content:"Notícias e conhecimento sobre inteligência artificial, em poucos minutos."},{property:"og:title",content:"LovAcademy — Inteligência artificial em pequenas doses"},{property:"og:description",content:"Notícias e conhecimento sobre inteligência artificial, em poucos minutos."}]}),
   component: Index,
 });
-
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
-  return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
-  );
-}
+function Index(){const {page,q}=Route.useSearch();return <EditorialLayout query={q}><Feed key={page+":"+q} page={page} q={q}/></EditorialLayout>;}

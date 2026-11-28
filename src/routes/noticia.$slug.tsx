@@ -1,0 +1,9 @@
+import { createFileRoute, notFound } from "@tanstack/react-router";
+import { Article, EditorialLayout } from "@/components/editorial";
+import { stories } from "@/lib/editorial";
+export const Route=createFileRoute("/noticia/$slug")({
+  loader:({params})=>{const story=stories.find(s=>s.slug===params.slug);if(!story)throw notFound();return story;},
+  head:({loaderData:s})=>({meta:[{title:(s?.title??"Publicação")+" | LovAcademy"},{name:"description",content:s?.summary??"Editorial LovAcademy"},{property:"og:title",content:s?.title??"LovAcademy"},{property:"og:description",content:s?.summary??""},{property:"og:type",content:"article"},...(s?.image?[{property:"og:image",content:s.image.url}]:[])]}),
+  component:ArticlePage,
+});
+function ArticlePage(){const story=Route.useLoaderData();return <EditorialLayout><Article story={story}/></EditorialLayout>;}
