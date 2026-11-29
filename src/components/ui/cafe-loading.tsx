@@ -21,7 +21,6 @@ export function CafeLoadingOverlay({kind}:{kind:"initial"|"refresh"}){
 export function CafeInitialLoading(){
  const [visible,setVisible]=useState(true);
  useEffect(()=>{
-  if(!window.matchMedia("(max-width: 700px)").matches){setVisible(false);return;}
   const timer=window.setTimeout(()=>setVisible(false),window.matchMedia("(prefers-reduced-motion: reduce)").matches?0:CAFE_LOADING_DURATION);
   return()=>window.clearTimeout(timer);
  },[]);
