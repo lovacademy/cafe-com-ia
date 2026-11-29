@@ -105,3 +105,5 @@ Article details on desktop/mobile: author on left, relative publication age on r
 Navigation adds Dicas (/dicas) and Atualizações (/atualizacoes) after Em alta, desktop and mobile. Compact nine-link menu, same glass styling; no AI categories in mobile drawer. Explicit content_type tip/update independent of topic/format, required in admin and automatic API; distinct public filtered RPC with stable pagination and existing RLS. Legacy posts remain unclassified until editorial review, visible in main feed. Apply migration 003 to dedicated Supabase before production; never edit generated route tree, let Vite/TanStack regenerate it.
 
 Dicas and Atualizações pages follow Feed/Explorar/Em alta: no visible page heading above the posts. Keep accessible visually hidden h1 and existing metadata, menu labels and active states.
+
+Keep the name Dose do dia. Mobile drawer links use 10px top and bottom padding, auto height and responsive minimum row heights 45–58px; retain accessible scrolling on short screens. Desktop navigation unchanged.
