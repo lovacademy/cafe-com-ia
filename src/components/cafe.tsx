@@ -89,7 +89,6 @@ export function CafeLayout({children,active="/",latest:items=[]}:{children:React
   </Dialog.Content></Dialog.Portal>
  </Dialog.Root>
  <div className="cafe-shell"><aside id="cafe-side-menu" className="cafe-left"><div className="cafe-left-sticky"><Brand/>{menuLinks()}{accountControls()}</div></aside><main id="main" className="cafe-center">{children}</main><Sidebar latest={items}/></div>
- <nav className="cafe-mobile-nav" aria-label="Navegação móvel">{menu.slice(0,5).map(m=><a key={m.href} href={m.href} onClick={e=>onMenuClick(e,m.href)} aria-label={m.label} aria-current={active===m.href?"page":undefined}><CafeIcon name={m.icon}/></a>)}</nav>
  </div>;
 }
 export { SearchBox } from "@/components/ui/cafe-search";
