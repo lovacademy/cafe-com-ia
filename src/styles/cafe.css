@@ -730,3 +730,22 @@ html:has(.cafe-app),body:has(.cafe-app){overflow-x:clip}
  .cafe-right-sticky{gap:12px}
  .cafe-updates article h3{-webkit-line-clamp:2}
 }
+
+/* Use the original mobile Figma lighting on desktop too.
+   A viewport-fixed decorative layer keeps the light in place while the feed scrolls.
+   Use separate width and height on desktop to avoid stretching the portrait fade
+   down the entire page; mobile retains its original asset proportions. */
+:root[data-theme=dark] .cafe-app{
+ position:relative;isolation:isolate;background:var(--cf-bg);
+}
+:root[data-theme=dark] .cafe-app::before{
+ content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+ background:url('/cafe/mobile-background.svg') center top / 100% auto no-repeat;
+}
+@media(min-width:701px){
+ :root[data-theme=dark] .cafe-app::before{
+  background-image:url('/cafe/desktop-background.svg');
+  background-size:100% clamp(380px,68dvh,760px);
+ }
+ :root:not([data-theme=dark]) .cafe-app{background-attachment:fixed,fixed,scroll}
+}
