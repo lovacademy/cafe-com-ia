@@ -43,23 +43,25 @@ def render_contact_html(row):
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 
-<meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><style>.cafe-paper{{background-color:#ffffff;background-image:linear-gradient(#ffffff,#ffffff);color:#080808}}.cafe-copy{{color:#080808}}.cafe-accent{{color:#FD2683}}@media(prefers-color-scheme:dark){{.cafe-paper{{background-color:#ffffff!important;background-image:linear-gradient(#ffffff,#ffffff)!important;color:#080808!important}}.cafe-copy{{color:#080808!important;-webkit-text-fill-color:#080808!important}}.cafe-accent{{color:#FD2683!important;-webkit-text-fill-color:#FD2683!important}}}}@media only screen and (max-width:480px){{.email-edge{{padding:12px!important}}.email-content{{padding:32px 22px!important}}.email-title{{font-size:25px!important;line-height:1.12!important}}}}</style>
-</head><body class="cafe-mail" style="color-scheme:light only;margin:0;padding:0;background:#131313;font-family:Arial,Helvetica,sans-serif;color:#131313;">
+<meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><style>.cafe-paper{{background-color:#ffffff;background-image:linear-gradient(#ffffff,#ffffff);color:#080808}}.cafe-copy{{color:#080808}}.cafe-accent{{color:#FD2683}}@media(prefers-color-scheme:dark){{.cafe-paper{{background-color:#ffffff!important;background-image:linear-gradient(#ffffff,#ffffff)!important;color:#080808!important}}.cafe-copy{{color:#080808!important;-webkit-text-fill-color:#080808!important}}.cafe-accent{{color:#FD2683!important;-webkit-text-fill-color:#FD2683!important}}}}@media only screen and (max-width:480px){{.email-edge{{padding:12px!important}}.email-content{{padding:32px 22px!important}}.email-title{{font-size:25px!important;line-height:1.12!important}}}}u + .cafe-mail .cafe-ink-outer{{background-color:#000000;mix-blend-mode:exclusion}}u + .cafe-mail .cafe-ink-inner{{background-color:#000000;mix-blend-mode:difference;color:#ffffff}}u + .cafe-mail .cafe-ink-inner a,u + .cafe-mail .cafe-ink-inner strong{{color:#ffffff!important}}</style>
+</head><body class="cafe-mail" style="color-scheme:only light;margin:0;padding:0;background:#131313;font-family:Arial,Helvetica,sans-serif;color:#131313;">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;">Uma nova mensagem chegou pelo Fale Conosco.</div>
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#131313" style="width:100%;border-collapse:collapse;background-color:#131313;"><tbody><tr><td class="email-edge" align="center" valign="top" bgcolor="#131313" background="https://extensaoo.lovable.app/email/figma-background.png" style="padding:25px 20px;background-color:#131313;background-image:url('https://extensaoo.lovable.app/email/figma-background.png');background-size:cover;background-position:center;">
-<table role="presentation" class="cafe-paper" align="center" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#ffffff" style="width:100%;max-width:640px;margin:0 auto;background-color:#ffffff;color:#131313;border-collapse:collapse;background-color:#ffffff;background-image:linear-gradient(#ffffff,#ffffff);color:#080808;"><tbody><tr><td class="email-content cafe-paper" bgcolor="#ffffff" style="padding:44px 40px 42px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.48;color:#131313;background-color:#ffffff;background-color:#ffffff;background-image:linear-gradient(#ffffff,#ffffff);color:#080808;vertical-align:top;text-align:left;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#131313" style="width:100%;border-collapse:collapse;background-color:#131313;">
+<tr><td class="email-edge" align="center" valign="top" bgcolor="#131313" background="https://extensaoo.lovable.app/email/figma-background.png" style="padding:25px 20px;background-color:#131313;background-image:url('https://extensaoo.lovable.app/email/figma-background.png');background-size:cover;background-position:center;">
+<table role="presentation" class="cafe-paper" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#ffffff" style="width:100%;max-width:640px;margin:0 auto;background-color:#ffffff;color:#131313;border-collapse:collapse;background-color:#ffffff;background-image:linear-gradient(#ffffff,#ffffff);color:#080808;">
+<tr><td class="email-content cafe-paper" bgcolor="#ffffff" style="padding:44px 40px 42px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.48;color:#131313;background-color:#ffffff;background-color:#ffffff;background-image:linear-gradient(#ffffff,#ffffff);color:#080808;">
 <p style="margin:0 0 30px;text-align:center;color:#131313;font-weight:700;"><img src="https://assets.cafecomia.cc/email/Logo.png" width="76" alt="Café com IA" style="display:block;width:76px;height:auto;max-width:100%;margin:0 auto;border:0;color:#131313;"></p>
-<h1 class="email-title cafe-copy" style="margin:0 auto 38px;max-width:440px;text-align:center;font-size:31px;line-height:1.08;letter-spacing:-1.4px;font-weight:600;color:#080808;">Nova mensagem recebida.</h1>
-<p class="cafe-copy" style="color:#080808;margin:0 0 24px;">Uma nova mensagem foi enviada pelo formulário Fale Conosco do Café com IA.</p>
-<p class="cafe-copy" style="color:#080808;margin:0 0 6px;"><strong>Nome:</strong> {name}</p>
-<p class="cafe-copy" style="color:#080808;margin:0 0 6px;word-break:break-word;"><strong>E-mail:</strong> {email}</p>
-<p class="cafe-copy" style="color:#080808;margin:0 0 24px;word-break:break-word;"><strong>Assunto:</strong> {subject}</p>
-<p class="cafe-copy" style="color:#080808;margin:0 0 8px;font-weight:700;">Mensagem</p>
-<p class="cafe-copy" style="color:#080808;margin:0 0 28px;overflow-wrap:anywhere;word-break:break-word;">{body}</p>
-<p class="cafe-copy" style="margin:0 0 20px;font-size:13px;color:#080808;">Para responder ao visitante, utilize a opção Responder do seu e-mail.</p>
+<h1 class="email-title cafe-copy" style="margin:0 auto 38px;max-width:440px;text-align:center;font-size:31px;line-height:1.08;letter-spacing:-1.4px;font-weight:600;color:#080808;"><span class="cafe-ink-outer"><span class="cafe-ink-inner">Nova mensagem recebida.</span></span></h1>
+<p class="cafe-copy" style="color:#080808;margin:0 0 24px;"><span class="cafe-ink-outer"><span class="cafe-ink-inner">Uma nova mensagem foi enviada pelo formulário Fale Conosco do Café com IA.</span></span></p>
+<p class="cafe-copy" style="color:#080808;margin:0 0 6px;"><span class="cafe-ink-outer"><span class="cafe-ink-inner"><strong>Nome:</strong> {name}</span></span></p>
+<p class="cafe-copy" style="color:#080808;margin:0 0 6px;word-break:break-word;"><span class="cafe-ink-outer"><span class="cafe-ink-inner"><strong>E-mail:</strong> {email}</span></span></p>
+<p class="cafe-copy" style="color:#080808;margin:0 0 24px;word-break:break-word;"><span class="cafe-ink-outer"><span class="cafe-ink-inner"><strong>Assunto:</strong> {subject}</span></span></p>
+<p class="cafe-copy" style="color:#080808;margin:0 0 8px;font-weight:700;"><span class="cafe-ink-outer"><span class="cafe-ink-inner">Mensagem</span></span></p>
+<p class="cafe-copy" style="color:#080808;margin:0 0 28px;overflow-wrap:anywhere;word-break:break-word;"><span class="cafe-ink-outer"><span class="cafe-ink-inner">{body}</span></span></p>
+<p class="cafe-copy" style="margin:0 0 20px;font-size:13px;color:#080808;"><span class="cafe-ink-outer"><span class="cafe-ink-inner">Para responder ao visitante, utilize a opção Responder do seu e-mail.</span></span></p>
 <hr style="border:0;border-top:1px solid #eee;margin:28px 0 16px;">
-<p class="cafe-copy" style="font-size:12px;color:#080808;line-height:1.5;margin:0;">Notificação interna do formulário Fale Conosco.<br><a class="cafe-copy" href="https://cafecomia.cc" style="color:#080808;text-decoration:none;">cafecomia.cc</a> · Uma iniciativa LovAcademy.</p>
-</td></tr></tbody></table></td></tr></tbody></table></body></html>""".format(name=name, email=email, subject=subject, body=body)
+<p class="cafe-copy" style="font-size:12px;color:#080808;line-height:1.5;margin:0;"><span class="cafe-ink-outer"><span class="cafe-ink-inner">Notificação interna do formulário Fale Conosco.<br><a class="cafe-copy" href="https://cafecomia.cc" style="color:#080808;text-decoration:none;">cafecomia.cc</a> · Uma iniciativa LovAcademy.</span></span></p>
+</td></tr></table></td></tr></table></body></html>""".format(name=name, email=email, subject=subject, body=body)
 
 def build_message(row, sender, to, cc):
     message = EmailMessage()
@@ -67,7 +69,7 @@ def build_message(row, sender, to, cc):
     message["To"] = to
     message["Cc"] = ", ".join(cc)
     message["Reply-To"] = address(row["email"])
-    message["Subject"] = "Fale Conosco | Café com IA — nova mensagem #" + uuid.UUID(row["id"]).hex[:12]
+    message["Subject"] = "Fale Conosco | Café com IA — nova mensagem"
     message["Date"] = formatdate(localtime=False)
     message["Message-ID"] = "<contact-" + str(uuid.UUID(row["id"])) + "@cafecomia.cc>"
     message.set_content("Nova mensagem recebida pelo Fale Conosco.\n\nNome: " + row["name"] +
