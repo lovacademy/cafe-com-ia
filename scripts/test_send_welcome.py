@@ -24,6 +24,13 @@ class WelcomeTests(unittest.TestCase):
             self.assertNotIn("Seu lugar à mesa",body)
             self.assertNotIn("Confirmar minha Dose Diária de IA",body)
         self.assertTrue(msg["Message-ID"].endswith("@cafecomia.cc>"))
+    def test_welcome_cover(self):
+        msg=send_welcome.build_message("reader@example.invalid",None,True)
+        html=msg.get_payload()[1].get_payload(decode=True).decode("utf-8")
+        self.assertEqual(html.count('https://assets.cafecomia.cc/email/welcome-cover.png'),1)
+        self.assertLess(html.index('https://assets.cafecomia.cc/email/welcome-cover.png'),html.index('<h1'))
+        self.assertNotIn('class="cafe-logo-fallback"',html)
+        self.assertIn('max-width:560px;height:auto;',html)
     def test_disabled(self):
         with patch.dict("os.environ",{"CAFE_NEWSLETTER_WELCOME_ENABLED":"false"}),patch("send_welcome.rest") as rest:
             send_welcome.run()

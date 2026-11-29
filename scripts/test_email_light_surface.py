@@ -39,17 +39,23 @@ class LightEmailTests(unittest.TestCase):
             self.assertNotIn('light only',html)
             self.assertNotIn('mix-blend-mode',html)
             self.assertNotIn('background-image:linear-gradient(#ffffff,#ffffff)',html)
-            self.assertIn('class="cafe-logo-wrap"',html)
-            self.assertIn('padding:10px;overflow:visible;',html)
-            self.assertIn('https://cafecomia.cc/cafe/email-logo-white.png',html)
-            self.assertIn('https://cafecomia.cc/cafe/email-logo-adaptive.png',html)
-            self.assertIn('@media(prefers-color-scheme:light)',html)
-            self.assertIn('class="cafe-logo-fallback" style="display:block;overflow:visible;"',html)
-            self.assertIn('class="cafe-logo-light" style="display:none;',html)
-            self.assertIn('class="cafe-logo-dark" style="display:none;',html)
-            self.assertIn('class="cafe-logo-light"',html)
-            self.assertIn('class="cafe-logo-dark"',html)
-            self.assertIn('width="60"',html)
+            if html == welcome:
+                self.assertIn('https://assets.cafecomia.cc/email/welcome-cover.png',html)
+                self.assertIn('width="560"',html)
+                self.assertIn('max-width:560px;height:auto;',html)
+                self.assertNotIn('class="cafe-logo-wrap"',html)
+            else:
+                self.assertIn('class="cafe-logo-wrap"',html)
+                self.assertIn('padding:10px;overflow:visible;',html)
+                self.assertIn('https://cafecomia.cc/cafe/email-logo-white.png',html)
+                self.assertIn('https://cafecomia.cc/cafe/email-logo-adaptive.png',html)
+                self.assertIn('@media(prefers-color-scheme:light)',html)
+                self.assertIn('class="cafe-logo-fallback" style="display:block;overflow:visible;"',html)
+                self.assertIn('class="cafe-logo-light" style="display:none;',html)
+                self.assertIn('class="cafe-logo-dark" style="display:none;',html)
+                self.assertIn('class="cafe-logo-light"',html)
+                self.assertIn('class="cafe-logo-dark"',html)
+                self.assertIn('width="60"',html)
             self.assertRegex(html,r'<h1[^>]+font-size:2[23]px')
             self.assertIn('padding:25px 20px',html)
             self.assertEqual(html.count('class="cafe-paper"'),1)
@@ -57,7 +63,8 @@ class LightEmailTests(unittest.TestCase):
             self.assertNotIn('color:transparent',html)
             self.assertIn('max-width:640px',html)
             self.assertIn(send_daily.BG,html)
-            self.assertIn('https://assets.cafecomia.cc/email/Logo.png',html)
+            if html != welcome:
+                self.assertIn('https://assets.cafecomia.cc/email/Logo.png',html)
         for html, title, footer in (
             (contact,"Nova mensagem recebida.","Notificação interna"),
             (daily,"Dose do Dia","Cancelar assinatura"),
@@ -68,7 +75,7 @@ class LightEmailTests(unittest.TestCase):
             self.assertEqual(parser.tables,[])
             self.assertIn(title.lower()," ".join(parser.card_text).lower())
             self.assertIn(footer," ".join(parser.card_text))
-            self.assertIn(send_daily.LOGO,parser.card_images)
+            self.assertIn("https://assets.cafecomia.cc/email/welcome-cover.png" if html == welcome else send_daily.LOGO,parser.card_images)
 
     def test_unique_preview_subjects(self):
         for factory in (
