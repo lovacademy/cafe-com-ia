@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState,type RefObject} from "react";
 import {useRouter} from "@tanstack/react-router";
 import {LoaderCircle} from "lucide-react";
+import {CafeLoadingOverlay} from "@/components/ui/cafe-loading";
 import {PULL_THRESHOLD,pullDistance,isRefreshGesture,resetsEditorialFeed} from "@/lib/cafe-pull";
 
 export function useMobileRefresh(root:RefObject<HTMLDivElement|null>,drawerOpen:boolean){
@@ -10,13 +11,6 @@ export function useMobileRefresh(root:RefObject<HTMLDivElement|null>,drawerOpen:
  const busy=useRef(false);
  const active=useRef(true);
  useEffect(()=>{active.current=true;return()=>{active.current=false;}},[]);
- useEffect(()=>{
-  const el=root.current;if(!el)return;
-  const mq=window.matchMedia("(max-width: 700px)");
-  const updateLogo=()=>{el.toggleAttribute("data-mobile-scrolled",mq.matches&&window.scrollY>2);};
-  updateLogo();window.addEventListener("scroll",updateLogo,{passive:true});mq.addEventListener("change",updateLogo);
-  return()=>{window.removeEventListener("scroll",updateLogo);mq.removeEventListener("change",updateLogo);};
- },[root]);
  useEffect(()=>{
   const el=root.current;if(!el)return;
   const mq=window.matchMedia("(max-width: 700px)");
@@ -64,7 +58,7 @@ export function useMobileRefresh(root:RefObject<HTMLDivElement|null>,drawerOpen:
     }catch{if(active.current)setMessage("Não foi possível atualizar. Puxe novamente para tentar.");}
     finally{
      const complete=()=>{busy.current=false;if(active.current)display(0,"idle");};
-     const remaining=Math.max(0,350-(performance.now()-started));
+     const remaining=Math.max(0,550-(performance.now()-started));
      timer=window.setTimeout(complete,remaining);
     }
    })();
@@ -81,5 +75,5 @@ export function useMobileRefresh(root:RefObject<HTMLDivElement|null>,drawerOpen:
  return {revision,message};
 }
 export function MobileRefreshIndicator({message}:{message:string}){
- return <><div className="cafe-mobile-refresh-indicator" aria-hidden="true"><LoaderCircle size={23} strokeWidth={2.3}/></div><span className="cafe-search-sr" role="status" aria-live="polite">{message}</span></>;
+ return <><div className="cafe-mobile-refresh-indicator" aria-hidden="true"><LoaderCircle size={23} strokeWidth={2.3}/></div><CafeLoadingOverlay kind="refresh"/><span className="cafe-search-sr" role="status" aria-live="polite">{message}</span></>;
 }

@@ -16,6 +16,7 @@ import tokensCss from "../styles/design-tokens.css?url";
 import { GlassTooltipProvider } from "@/components/ui/glass-controls";
 import { CafeProvider } from "@/components/cafe";
 import { CookieNotice } from "@/components/ui/cafe-cookie-notice";
+import { CafeInitialLoading } from "@/components/ui/cafe-loading";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
@@ -124,6 +125,7 @@ function RootShell({ children }: { children: ReactNode }) {
       </head>
       <body>
         {children}
+        <CafeInitialLoading />
         <Scripts />
       </body>
     </html>
