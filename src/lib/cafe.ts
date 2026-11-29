@@ -1,16 +1,19 @@
 import {news,topics,topicName,type News} from "./news";
+import {typeForMode,type ContentType} from "./cafe-content-type";
 import {illustratedEditionItem,type EditionItem} from "./cafe-edition-images";
 export type {EditionItem} from "./cafe-edition-images";
 export {topics,topicName};
-export type Post={id:string;slug:string;title:string;summary:string;paragraphs:string[];topic:string;author:"manual"|"automatic";source_url:string;source_name:string;image_url:string|null;image_alt:string|null;published_at:string|null;likes:number;saves:number;reads:number;demo?:boolean};
-export type FeedMode="feed"|"latest"|"trending"|"saved";
+export type Post={id:string;slug:string;title:string;summary:string;paragraphs:string[];topic:string;content_type?:ContentType|null;author:"manual"|"automatic";source_url:string;source_name:string;image_url:string|null;image_alt:string|null;published_at:string|null;likes:number;saves:number;reads:number;demo?:boolean};
+export type FeedMode="feed"|"latest"|"trending"|"saved"|"tips"|"updates";
 export const pageSize=8;
 export const configured=Boolean(import.meta.env.VITE_SUPABASE_URL&&import.meta.env.VITE_SUPABASE_ANON_KEY);
-const demos:Post[]=news.map((n:News,i)=>({id:n.slug,slug:n.slug,title:n.title,summary:n.body[0],paragraphs:i%2===0?n.body:[n.body[0]],topic:n.topic,author:i%3===0?"manual":"automatic",source_url:n.source.url,source_name:n.source.name,image_url:i%2===0?n.image??null:null,image_alt:n.imageAlt??null,published_at:null,likes:0,saves:0,reads:0,demo:true}));
+const demos:Post[]=news.map((n:News,i)=>({id:n.slug,slug:n.slug,title:n.title,summary:n.body[0],paragraphs:i%2===0?n.body:[n.body[0]],topic:n.topic,content_type:"tip",author:i%3===0?"manual":"automatic",source_url:n.source.url,source_name:n.source.name,image_url:i%2===0?n.image??null:null,image_alt:n.imageAlt??null,published_at:null,likes:0,saves:0,reads:0,demo:true}));
 const norm=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\bcloud\b/g,"claude");
 async function publicFetch<T>(path:string,body?:unknown,signal?:AbortSignal):Promise<T>{const key=import.meta.env.VITE_SUPABASE_ANON_KEY;const res=await fetch(import.meta.env.VITE_SUPABASE_URL.replace(/\/$/,"")+"/rest/v1/"+path,{method:body?"POST":"GET",signal,headers:{apikey:key,Authorization:"Bearer "+key,"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});if(!res.ok)throw Error("Não foi possível carregar as publicações.");return res.json();}
 export async function feed(mode:FeedMode="feed",topic="",query="",offset=0,signal?:AbortSignal):Promise<Post[]>{
- if(!configured){if(mode==="saved")return [];const q=norm(query.replace(/^#/,""));const sample=mode==="trending"?[demos[2],demos[0],demos[4],demos[3],demos[7]].filter(Boolean):demos;return sample.filter(p=>(!topic||p.topic===topic)&&(!q||norm([p.title,p.summary,p.topic].join(" ")).includes(q))).slice(offset,offset+pageSize);}
+ const kind=typeForMode(mode);
+ if(!configured){if(mode==="saved")return [];const q=norm(query.replace(/^#/,""));const sample=mode==="trending"?[demos[2],demos[0],demos[4],demos[3],demos[7]].filter(Boolean):demos;return sample.filter(p=>(!kind||p.content_type===kind)&&(!topic||p.topic===topic)&&(!q||norm([p.title,p.summary,p.topic].join(" ")).includes(q))).slice(offset,offset+pageSize);}
+ if(kind)return publicFetch<Post[]>("rpc/cafe_editorial_feed",{p_content_type:kind,p_topic:topic,p_query:query,p_offset:offset,p_limit:pageSize},signal);
  return publicFetch<Post[]>("rpc/cafe_feed",{p_mode:mode,p_topic:topic,p_query:query,p_offset:offset,p_limit:pageSize},signal);
 }
 export async function latest(){return (await feed("latest")).slice(0,3);}

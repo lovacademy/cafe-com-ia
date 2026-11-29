@@ -645,3 +645,15 @@ html:has(.cafe-app),body:has(.cafe-app){overflow-x:clip}
  .cafe-app .cafe-article .cafe-body{gap:22px}
  .cafe-article-byline .cafe-article-time{font-size:12px}
 }
+
+/* Nine shared menu destinations, retaining the existing glass styling. */
+@media(min-width:701px){
+ .cafe-left nav{flex:1 0 auto;min-height:0;justify-content:center}
+ .cafe-left .cafe-menu-stack{height:auto;min-height:0;gap:1px;justify-content:center}
+ .cafe-left nav a.cafe-menu-link{height:clamp(32px,5.3dvh,44px);font-size:clamp(14px,1.3vw,20px);gap:12px}
+}
+@media(max-width:700px){
+ .cafe-mobile-drawer{--cf-drawer-row:clamp(40px,6.1dvh,50px);gap:10px}
+ .cafe-mobile-drawer .cafe-menu-link{padding-block:6px}
+}
+@media(max-width:700px) and (max-height:560px){.cafe-mobile-drawer{--cf-drawer-row:38px;gap:8px}}

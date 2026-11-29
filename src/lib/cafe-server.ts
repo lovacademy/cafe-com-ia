@@ -1,3 +1,4 @@
+import {isContentType} from "./cafe-content-type";
 import {safeReturnPath,newPkce} from "./cafe-oauth";
 import {normalizeUsername} from "./cafe-username";
 import {illustratedEditionItem,type EditionItem} from "./cafe-edition-images";
@@ -5,7 +6,7 @@ import {illustratedEditionItem,type EditionItem} from "./cafe-edition-images";
 type Env=Record<string,string|undefined>;
 type User={id:string;email:string;email_confirmed_at?:string};
 type AuthToken={access_token:string;refresh_token:string;expires_in:number;user:User};
-type PostInput={slug:string;title:string;summary:string;paragraphs:string[];topic:string;author:"manual"|"automatic";source_url:string;source_name:string;image_url:string|null;image_alt:string|null;source_event_key?:string;status:"published"};
+type PostInput={content_type:import("./cafe-content-type").ContentType;slug:string;title:string;summary:string;paragraphs:string[];topic:string;author:"manual"|"automatic";source_url:string;source_name:string;image_url:string|null;image_alt:string|null;source_event_key?:string;status:"published"};
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const emailRegex=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const topics=new Set(["chatgpt","claude","lovable","codex","gemini","desenvolvimento","automacao","ferramentas"]);
@@ -19,12 +20,13 @@ function cookie(req:Request,name:string){return req.headers.get("cookie")?.split
 function setCookie(name:string,value:string,maxAge:number,secure:boolean){return name+"="+value+"; Path=/; HttpOnly; SameSite=Lax; Max-Age="+maxAge+(secure?"; Secure":"");}
 function json(data:unknown,status=200,cookies:string[]=[]){const h=new Headers({"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"});cookies.forEach(c=>h.append("Set-Cookie",c));return new Response(JSON.stringify(data),{status,headers:h});}
 function parsePost(body:Record<string,unknown>,author:"manual"|"automatic"):PostInput{
+ const contentType=body.content_type;if(!isContentType(contentType))throw new ApiError(400,"Escolha o tipo de publicação: Dica ou Atualização.");
  const slug=str(body.slug,180);if(!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug))bad("Slug inválido.");const topic=str(body.topic,40);if(!topics.has(topic))bad("Categoria inválida.");
  const paragraphs=typeof body.body==="string"?body.body.trim().split(/\n\s*\n/).map(p=>p.trim()).filter(Boolean):Array.isArray(body.paragraphs)?body.paragraphs.map(p=>str(p,1500)):[];
  if(paragraphs.length<1||paragraphs.length>3||paragraphs.join(" ").length>3500)bad("Use de um a três parágrafos curtos.");
  if(body.format==="quick"&&paragraphs.length!==1)bad("Publicação rápida deve ter um parágrafo.");
  if(body.format==="full"&&paragraphs.length<2)bad("Publicação completa deve ter dois ou três parágrafos.");
- return {slug,title:str(body.title,180),summary:str(body.summary,600),paragraphs,topic,author,source_url:url(body.source_url),source_name:str(body.source_name,160),image_url:paragraphs.length>1&&body.image_url?url(body.image_url):null,image_alt:paragraphs.length>1&&body.image_url?str(body.image_alt,300):null,status:"published",...(author==="automatic"?{source_event_key:str(body.source_event_key,500)}:{})};
+ return {content_type:contentType,slug,title:str(body.title,180),summary:str(body.summary,600),paragraphs,topic,author,source_url:url(body.source_url),source_name:str(body.source_name,160),image_url:paragraphs.length>1&&body.image_url?url(body.image_url):null,image_alt:paragraphs.length>1&&body.image_url?str(body.image_alt,300):null,status:"published",...(author==="automatic"?{source_event_key:str(body.source_event_key,500)}:{})};
 }
 export async function cafeApi(request:Request,runtime:unknown):Promise<Response>{
  const env:Env={...(typeof process!=="undefined"?process.env:{}),...(runtime&&typeof runtime==="object"?runtime as Env:{})};

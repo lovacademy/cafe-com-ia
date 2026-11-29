@@ -1,0 +1,3 @@
+import {describe,it,expect} from "vitest";
+import {isContentType,typeForMode,contentTypeLabel} from "@/lib/cafe-content-type";
+describe("Editorial content types",()=>{it("separates tips and updates",()=>{expect(typeForMode("tips")).toBe("tip");expect(typeForMode("updates")).toBe("update");expect(typeForMode("feed")).toBeNull();});it("rejects unknown classifications",()=>{expect(isContentType("tip")).toBe(true);expect(isContentType("update")).toBe(true);expect(isContentType(null)).toBe(false);expect(isContentType("chatgpt")).toBe(false);expect(contentTypeLabel(null)).toBe("Não classificada");});});

@@ -1,10 +1,12 @@
 import {inlineIcons} from "./cafe-inline-icons";
+import {Lightbulb} from "lucide-react";
 import type {ComponentPropsWithoutRef} from "react";
-const dimensions={feed:[22,22],explorar:[22,22],"dose-do-dia":[20,16],"em-alta":[23,23],"para-depois":[18,23],"fale-conosco":[24,23],sobre:[23,23],atualizacoes:[22,21]} as const;
+const dimensions={feed:[22,22],explorar:[22,22],"dose-do-dia":[20,16],"em-alta":[23,23],"para-depois":[18,23],"fale-conosco":[24,23],sobre:[23,23],dicas:[22,22],atualizacoes:[22,21]} as const;
 export type CafeIconName=keyof typeof dimensions;
 export type CafeTopicIconName="claude"|"chatgpt"|"lovable"|"codex";
 export const cafeAssetPath="/cafe";
 export function CafeIcon({name,className}: {name:CafeIconName;className?:string}){
+ if(name==="dicas")return <span aria-hidden="true" className={["cafe-icon-slot",className].filter(Boolean).join(" ")}><Lightbulb size={22} strokeWidth={1.8}/></span>;
  const [width,height]=dimensions[name];
  const path="icons/";
  return <span aria-hidden="true" className={["cafe-icon-slot",className].filter(Boolean).join(" ")}>{name==="dose-do-dia"?<img src={inlineIcons[path+name+".svg"]} width={width} height={height} loading="eager" decoding="sync" alt=""/>:<><img className="cafe-asset-light" src={inlineIcons[path+name+".svg"]} width={width} height={height} loading="eager" decoding="sync" alt=""/><img className="cafe-asset-dark" src={inlineIcons[path+"white/"+name+".svg"]} width={width} height={height} loading="eager" decoding="sync" alt=""/></>}</span>;
