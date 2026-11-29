@@ -470,3 +470,9 @@ html:has(.cafe-app),body:has(.cafe-app){overflow-x:clip}
  .cafe-mobile-nav .cafe-mobile-more:focus-visible{outline:2px solid var(--cf-ink);outline-offset:-3px}
  .cafe-left.is-open{inset:auto 10px calc(76px + env(safe-area-inset-bottom)) auto;width:min(300px,calc(100vw - 20px));max-height:calc(100dvh - 100px - env(safe-area-inset-bottom));height:auto;box-sizing:border-box;border-radius:24px;padding:20px;overflow-y:auto;overscroll-behavior:contain}
 }
+
+/* Editorial body text: softer contrast in dark theme; preserve readable light theme. */
+:root[data-theme=dark]{--cf-editorial-text:#AEAEAE}
+:root[data-theme=dark] .cafe-app .cafe-summary,
+:root[data-theme=dark] .cafe-app .cafe-body p,
+:root[data-theme=dark] .cafe-app .cafe-daily-item p{color:var(--cf-editorial-text)}
