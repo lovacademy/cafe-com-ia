@@ -818,3 +818,14 @@ html:has(.cafe-app),body:has(.cafe-app){overflow-x:clip}
  }
  .cafe-left .cafe-left-sticky>*{flex-shrink:0}
 }
+
+/* Compact desktop: use the lower inset for the full signed-in account area.
+   The inner frame measures and fits all controls, without a sidebar scrollbar. */
+@media (min-width:701px) and (max-width:1600px), (min-width:701px) and (max-height:900px){
+ .cafe-left{box-sizing:border-box;padding-bottom:clamp(10px,1.8dvh,18px)}
+ .cafe-left .cafe-left-fit{height:100%;min-height:0;overflow:clip;overflow-clip-margin:15px}
+ .cafe-left .cafe-left-sticky{overflow:visible;scrollbar-width:none}
+ .cafe-left nav{flex:1 0 auto;min-height:0;margin-bottom:8px}
+ .cafe-left .cafe-menu-stack{gap:clamp(3px,1dvh,8px)}
+ .cafe-left footer{margin-top:10px}
+}

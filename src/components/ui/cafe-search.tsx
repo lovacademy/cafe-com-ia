@@ -61,7 +61,7 @@ export function SearchBox({query="",compact=false}:{query?:string;compact?:boole
    <Dialog.Content className="cafe-search-popup" style={style} onOpenAutoFocus={e=>{e.preventDefault();input.current?.focus({preventScroll:true});}}>
     <Dialog.Title className="cafe-search-sr">Pesquisar publicações</Dialog.Title>
     <Dialog.Description className="cafe-search-sr">Digite um assunto para ver resultados instantâneos. Pressione Escape para fechar.</Dialog.Description>
-    <form action="/explorar" method="get" className="cafe-search cafe-glass-pill cafe-search-active">
+    <form action="/" method="get" className="cafe-search cafe-glass-pill cafe-search-active">
      <button type="submit" aria-label="Ver todos os resultados"><CafeIcon name="explorar"/></button>
      <input ref={input} name="q" aria-label="Pesquisar publicações" placeholder="Um café e uma pesquisa..." value={value} onChange={e=>setValue(e.target.value)} maxLength={120} autoComplete="off" enterKeyHint="search"/>
      <Dialog.Close asChild><button type="button" className="cafe-search-dismiss" aria-label="Fechar pesquisa"><X size={18}/></button></Dialog.Close>
@@ -69,7 +69,7 @@ export function SearchBox({query="",compact=false}:{query?:string;compact?:boole
     <section className="cafe-search-results" aria-label={term?"Resultados da pesquisa":"Últimas publicações"} aria-busy={loading}>
      <div className="cafe-search-results-label">{term?"Resultados da pesquisa":"Últimas publicações"}</div>
      {loading?<p role="status">Buscando...</p>:result.status==="error"?<p role="status">Não foi possível pesquisar. Tente novamente ou pressione Enter.</p>:!result.posts.length?<p role="status">Nenhuma publicação encontrada.</p>:<ul>{result.posts.map(post=><li key={post.id}><a href={postHref(post)}><span><small>#{topicName(post.topic)}</small><strong>{post.title}</strong></span><ArrowUpRight size={16} aria-hidden="true"/></a></li>)}</ul>}
-     {term&&<a className="cafe-search-all" href={"/explorar?q="+encodeURIComponent(term)}>Ver todos os resultados <ArrowUpRight size={15} aria-hidden="true"/></a>}
+     {term&&<a className="cafe-search-all" href={"/?q="+encodeURIComponent(term)}>Ver todos os resultados <ArrowUpRight size={15} aria-hidden="true"/></a>}
     </section>
    </Dialog.Content>
   </Dialog.Portal>
