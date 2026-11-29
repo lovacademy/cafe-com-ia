@@ -649,8 +649,8 @@ html:has(.cafe-app),body:has(.cafe-app){overflow-x:clip}
 /* Nine shared menu destinations, retaining the existing glass styling. */
 @media(min-width:701px){
  .cafe-left nav{flex:1 0 auto;min-height:0;justify-content:center}
- .cafe-left .cafe-menu-stack{height:auto;min-height:0;gap:clamp(4px,calc(4dvh - 22px),18px);justify-content:center}
- .cafe-left nav a.cafe-menu-link{height:clamp(36px,6dvh,52px);font-size:clamp(14px,1.3vw,20px);gap:12px}
+ .cafe-left .cafe-menu-stack{height:auto;min-height:0;gap:clamp(2px,calc(2dvh - 10px),8px);justify-content:center}
+ .cafe-left nav a.cafe-menu-link{height:clamp(32px,5.3dvh,48px);font-size:clamp(14px,1.3vw,20px);gap:12px}
 }
 @media(max-width:700px){
  .cafe-mobile-drawer{--cf-drawer-row:clamp(45px,7.3dvh,58px);gap:10px}
