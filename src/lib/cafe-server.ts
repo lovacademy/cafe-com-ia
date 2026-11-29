@@ -1,5 +1,6 @@
 import {safeReturnPath,newPkce} from "./cafe-oauth";
 import {normalizeUsername} from "./cafe-username";
+import {illustratedEditionItem,type EditionItem} from "./cafe-edition-images";
 // Server only: no credentials in VITE_* or client modules.
 type Env=Record<string,string|undefined>;
 type User={id:string;email:string;email_confirmed_at?:string};
@@ -84,7 +85,9 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
    const date=str(body.edition_date,10);const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const localDate=["year","month","day"].map(k=>parts.find(p=>p.type===k)?.value).join("-");if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date!==localDate)bad("A edição deve corresponder à data local atual.");
    if(!Array.isArray(body.slugs)||body.slugs.length<1||body.slugs.length>3)bad("Selecione de uma a três publicações.");
    const slugs=[...new Set((body.slugs as unknown[]).map(x=>str(x,180)))];if(slugs.length!==(body.slugs as unknown[]).length)bad("Publicações repetidas.");
-   const items=[];for(const slug of slugs){const rows=await rest<{slug:string;title:string;summary:string}[]>("cafe_posts?select=slug,title,summary&status=eq.published&published_at=lte."+encodeURIComponent(new Date().toISOString())+"&slug=eq."+encodeURIComponent(slug)+"&limit=1");if(!rows.length)bad("Publicação indisponível.");items.push(rows[0]);}
+   const overrides=new Map<string,{image_url:string;image_alt:string}>();
+   if(body.images!==undefined){if(!Array.isArray(body.images)||body.images.length>3)bad("Imagens da edição inválidas.");for(const rawImage of body.images as unknown[]){if(!rawImage||typeof rawImage!=="object"||Array.isArray(rawImage))bad("Imagem da edição inválida.");const image=rawImage as Record<string,unknown>;const slug=str(image.slug,180);if(!slugs.includes(slug)||overrides.has(slug))bad("Imagem não corresponde a uma publicação da edição.");overrides.set(slug,{image_url:url(image.image_url),image_alt:str(image.image_alt,300)});}}
+   const items=[];for(const slug of slugs){const rows=await rest<EditionItem[]>("cafe_posts?select=slug,title,summary,topic,image_url,image_alt&status=eq.published&published_at=lte."+encodeURIComponent(new Date().toISOString())+"&slug=eq."+encodeURIComponent(slug)+"&limit=1");if(!rows.length)bad("Publicação indisponível.");items.push(illustratedEditionItem({...rows[0],...overrides.get(slug)}));}
    await rest("cafe_editions?on_conflict=edition_date","POST",{edition_date:date,title:str(body.title,180),items},"resolution=ignore-duplicates,return=minimal");return json({ok:true});
   }
   if(action.startsWith("admin-")){

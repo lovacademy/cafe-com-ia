@@ -6,6 +6,7 @@ import os, json, ssl, smtplib, html, urllib.request, urllib.error, urllib.parse
 from email.message import EmailMessage
 from datetime import datetime
 from zoneinfo import ZoneInfo
+from edition_images import edition_image
 
 BASE=os.environ["SUPABASE_URL"].rstrip("/")+"/rest/v1/"
 KEY=os.environ["SUPABASE_SERVICE_ROLE_KEY"]
@@ -57,7 +58,11 @@ def run():
                     for item in items:
                         href=SITE+"/noticia/"+urllib.parse.quote(item["slug"],safe="")
                         plain+=item["title"]+"\n"+item["summary"]+"\n"+href+"\n\n"
-                        rich+="<h3>"+html.escape(item["title"])+"</h3><p>"+html.escape(item["summary"])+"</p><p><a href='"+html.escape(href,quote=True)+"'>Ler mais</a></p>"
+                        image_url,image_alt=edition_image(item,SITE)
+                        safe_href=html.escape(href,quote=True)
+                        rich+="<h3>"+html.escape(item["title"])+"</h3><p>"+html.escape(item["summary"])+"</p>"
+                        rich+="<a href='"+safe_href+"'><img src='"+html.escape(image_url,quote=True)+"' alt='"+html.escape(image_alt,quote=True)+"' width='600' style='display:block;width:100%;max-width:600px;height:auto;border:0;border-radius:12px;' /></a>"
+                        rich+="<p><a href='"+safe_href+"'>Ler mais</a></p>"
                     plain+="Cancelar assinatura: "+unsubscribe
                     rich+="<p><a href='"+html.escape(unsubscribe,quote=True)+"'>Cancelar assinatura</a></p></body></html>"
                     message.set_content(plain);message.add_alternative(rich,subtype="html")

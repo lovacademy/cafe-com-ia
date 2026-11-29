@@ -457,7 +457,7 @@ html:has(.cafe-app),body:has(.cafe-app){overflow-x:clip}
 .cafe-app .cafe-article .cafe-article-topic:hover{color:var(--cf-ink);text-decoration:underline;text-underline-offset:3px}
 
 /* Consistent editorial author names across themes and public views. */
-.cafe-app .cafe-author .cafe-author-name{color:#5D5D5D;-webkit-text-fill-color:currentColor}
+.cafe-app .cafe-author .cafe-author-name{color:var(--cf-ink);-webkit-text-fill-color:currentColor}
 
 /* Mobile: one floating glass navigation capsule at the top, with the original brand on its left. */
 @media(max-width:700px){
@@ -480,3 +480,8 @@ html:has(.cafe-app),body:has(.cafe-app){overflow-x:clip}
 :root[data-theme=dark] .cafe-app .cafe-summary,
 :root[data-theme=dark] .cafe-app .cafe-body p,
 :root[data-theme=dark] .cafe-app .cafe-daily-item p{color:var(--cf-editorial-text)}
+
+/* Every daily edition item includes its own cover, without changing the quick-post feed. */
+.cafe-daily-cover-link{display:block;min-width:0;width:100%;border-radius:var(--cf-radius);margin:4px 0 2px}
+.cafe-daily-cover-link .cafe-cover{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:var(--cf-radius)}
+.cafe-daily-cover-link .cafe-cover-fallback{display:grid;place-items:center;text-align:center}
