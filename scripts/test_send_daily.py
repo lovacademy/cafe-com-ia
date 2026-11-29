@@ -12,6 +12,28 @@ class DailyTests(unittest.TestCase):
         self.assertIn(send_daily.BG,rich)
         self.assertIn("max-width:640px",rich)
         self.assertIn("TESTE INTERNO",plain)
+    def test_only_explicit_publication_covers(self):
+        edition=send_daily.sample()
+        edition["items"]=[
+            {"slug":"a","title":"Com capa","summary":"Resumo A","image_url":"https://assets.cafecomia.cc/news/test.png","image_alt":"Capa A"},
+            {"slug":"b","title":"Sem capa","summary":"Resumo B","topic":"claude"},
+            {"slug":"c","title":"Capa invalida","summary":"Resumo C","image_url":"javascript:alert(1)"},
+        ]
+        html=send_daily.render(edition,test=True)[1]
+        self.assertEqual(html.count('width="560"'),1)
+        self.assertIn("https://assets.cafecomia.cc/news/test.png",html)
+        self.assertIn("Sem capa",html)
+        self.assertNotIn("/news/dose-",html)
+        self.assertNotIn("welcome-cover.png",html)
+        self.assertNotIn("javascript:alert",html)
+    def test_edition_fallback_replaced_by_actual_post(self):
+        edition={"items":[{"slug":"a","title":"A","image_url":"/news/dose-chatgpt.png"},{"slug":"b","title":"B"}]}
+        with patch("send_daily.rest",side_effect=[[{"image_url":None,"image_alt":None}],[{"image_url":"https://example.com/cover.png","image_alt":"Cover"}]]) as rest:
+            actual=send_daily.with_publication_covers(edition)
+            self.assertEqual(rest.call_count,2)
+            self.assertIsNone(actual["items"][0]["image_url"])
+            self.assertEqual(actual["items"][1]["image_url"],"https://example.com/cover.png")
+            self.assertEqual(edition["items"][0]["image_url"],"/news/dose-chatgpt.png")
     def test_token(self):
         token="81565c46-8099-4b4a-bd47-bb06898fb10f"
         message=send_daily.message_for(send_daily.sample(),"test@example.com",token)

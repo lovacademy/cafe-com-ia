@@ -22,3 +22,21 @@ def edition_image(item, site):
         except ValueError:
             pass
     return urljoin(site+"/",fallback),alt
+
+def publication_image(item, site):
+    """Return only the publication's explicit image, never an editorial fallback."""
+    raw=item.get("image_url")
+    if not isinstance(raw,str) or not raw.strip():
+        return None, None
+    raw=raw.strip()
+    if any(c.isspace() or ord(c)<32 for c in raw) or "\\" in raw:
+        return None, None
+    try:
+        if raw.startswith("/") and not raw.startswith("//"):
+            raw=urljoin(site+"/",raw)
+        u=urlsplit(raw)
+        if u.scheme=="https" and u.hostname and not u.username and not u.password:
+            return raw,item.get("image_alt") or item["title"]
+    except ValueError:
+        pass
+    return None,None
