@@ -1,7 +1,7 @@
 import {useEffect,useId,useState} from "react";
 import {CafeIcon} from "@/components/ui/cafe-assets";
 
-export const CAFE_LOADING_DURATION=3000;
+export const CAFE_LOADING_DURATION=2000;
 
 /* Exact inner cavity extracted from the original dose-do-dia.svg, with the original
    brand icon layered on top. No image download or animation dependency. */
