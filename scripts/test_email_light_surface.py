@@ -63,7 +63,7 @@ class LightEmailTests(unittest.TestCase):
                 self.assertIn('class="cafe-logo-light"',html)
                 self.assertIn('class="cafe-logo-dark"',html)
                 self.assertIn('width="60"',html)
-            self.assertRegex(html,r'<h1[^>]+font-size:2[23]px')
+            self.assertRegex(html,r'<h1[^>]+font-size:30px' if html == daily else r'<h1[^>]+font-size:2[23]px')
             self.assertIn('padding:25px 20px',html)
             self.assertEqual(html.count('class="cafe-paper"'),1)
             self.assertNotIn('background-clip:text',html)
@@ -74,7 +74,7 @@ class LightEmailTests(unittest.TestCase):
                 self.assertIn('https://assets.cafecomia.cc/email/Logo.png',html)
         for html, title, footer in (
             (contact,"Nova mensagem recebida.","Notificação interna"),
-            (daily,"Dose do Dia","Cancelar assinatura"),
+            (daily,"Booooom diaaa!","Cancelar assinatura"),
             (welcome,"Sua Dose de IA Diária","Cancelar inscrição"),
         ):
             parser=CardCheck()

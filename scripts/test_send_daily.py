@@ -5,7 +5,7 @@ import send_daily
 class DailyTests(unittest.TestCase):
     def test_template(self):
         edition=send_daily.sample()
-        edition["title"]="<script>test</script>"
+        edition["items"][0]["title"]="<script>test</script>"
         plain, rich=send_daily.render(edition,test=True)
         self.assertIn("&lt;script&gt;",rich)
         self.assertNotIn("<script>",rich)
@@ -42,9 +42,20 @@ class DailyTests(unittest.TestCase):
             self.assertIn("https://cafecomia.cc/cafe/daily-logo-"+kind+".png",html)
         self.assertNotIn("email-logo-adaptive.png",html)
         self.assertIn('width="79"',html)
-        self.assertRegex(html,r'<h1[^>]+font-size:22px')
+        self.assertRegex(html,r'<h1[^>]+font-size:30px')
         self.assertRegex(html,r'<h2[^>]+font-size:22px')
         self.assertIn("font-size:15px;line-height:1.6",html)
+    def test_fixed_greeting(self):
+        edition=send_daily.sample()
+        edition["title"]="OLD EDITION TITLE"
+        plain, html=send_daily.render(edition)
+        self.assertTrue(plain.startswith("☀️ Booooom diaaa!\n☕ Cafézinho com IA servido\n\n"))
+        self.assertIn("☀️ Booooom diaaa!<br>☕ Cafézinho com IA servido</h1><table",html)
+        for text in (plain,html):
+            self.assertNotIn("OLD EDITION TITLE",text)
+            self.assertNotIn("DOSE DO DIA ·",text)
+            self.assertNotIn("Seu café da manhã com uma dose de IA.",text)
+        self.assertNotIn(edition["edition_date"],html)
     def test_token(self):
         token="81565c46-8099-4b4a-bd47-bb06898fb10f"
         message=send_daily.message_for(send_daily.sample(),"test@example.com",token)
