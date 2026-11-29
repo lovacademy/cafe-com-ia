@@ -117,9 +117,23 @@ export function CafeLayout({children,active="/",latest:items=[]}:{children:React
  </div>;
 }
 export { SearchBox } from "@/components/ui/cafe-search";
-export function Newsletter(){const auth=useAuth();const [email,setEmail]=useState(""),[status,setStatus]=useState(""),[busy,setBusy]=useState(false);
- async function submit(e:FormEvent){e.preventDefault();setStatus("");if(!configured){setStatus("A newsletter ainda não está disponível nesta prévia.");return;}if(!auth.session||auth.session.email.toLowerCase()!==email.trim().toLowerCase()){auth.open(email.trim());setStatus("Confirme seu e-mail e envie novamente para concluir a assinatura.");return;}setBusy(true);try{await api("subscribe");setStatus("Inscrição confirmada. Você receberá sua dose diária às 7h.");}catch(e){setStatus(e instanceof Error?e.message:"Não foi possível inscrever.");}finally{setBusy(false);}}
- return <section className="cafe-newsletter"><p><strong>Assine a Newsletter:</strong>{" "}<span className="cafe-newsletter-copy">Seu café da manhã com uma dose de IA</span></p><form onSubmit={submit}><input type="email" aria-label="E-mail para newsletter" placeholder="Insira o seu melhor e-mail" required value={email} onChange={e=>setEmail(e.target.value)}/><button disabled={busy}><Mail size={14}/><span className="cafe-newsletter-desktop-label">Assinar Newsletter</span><span className="cafe-newsletter-mobile-label">Assine</span></button></form>{status&&<span role="status" className="cafe-newsletter-status">{status}</span>}</section>;
+export function Newsletter(){
+ const auth=useAuth();const [email,setEmail]=useState(""),[status,setStatus]=useState(""),[busy,setBusy]=useState(false);
+ const submitted=useRef(false);
+ useEffect(()=>{if(auth.session?.email)setEmail(previous=>previous||auth.session!.email);else if(!submitted.current)setEmail("");},[auth.session?.email]);
+ async function submit(e:FormEvent){
+  e.preventDefault();if(busy)return;setStatus("");submitted.current=true;
+  if(!configured){setStatus("A newsletter ainda não está disponível nesta prévia.");return;}
+  if(!auth.session||auth.session.email.toLowerCase()!==email.trim().toLowerCase()||!auth.session.username){
+   auth.open(email.trim());setStatus("Confirme seu e-mail, conclua seu cadastro e clique novamente em Assinar Newsletter.");return;
+  }
+  setBusy(true);
+  try{await api("subscribe");await auth.refresh();setStatus("Inscrição confirmada. Você receberá sua dose diária às 7h.");}
+  catch(e){setStatus(e instanceof Error?e.message:"Não foi possível inscrever.");}finally{setBusy(false);}
+ }
+ return <section className="cafe-newsletter"><p><strong>Assine a Newsletter:</strong>{" "}<span className="cafe-newsletter-copy">Seu café da manhã com uma dose de IA</span></p>
+ {auth.session?.newsletter_active?<p className="cafe-newsletter-status">Você já está inscrito. <a href="/cancelar-newsletter">Cancelar assinatura</a></p>:<><form onSubmit={submit}><input type="email" aria-label="E-mail para newsletter" placeholder="Insira o seu melhor e-mail" required maxLength={254} autoComplete="email" value={email} onChange={e=>{setEmail(e.target.value);setStatus("");}}/><button disabled={busy||!auth.ready}><Mail size={14}/><span className="cafe-newsletter-desktop-label">{busy?"Inscrevendo...":"Assinar Newsletter"}</span><span className="cafe-newsletter-mobile-label">{busy?"Enviando...":"Assine"}</span></button></form><small className="cafe-newsletter-consent">Ao assinar, você concorda em receber a Dose do Dia por e-mail. <a href="/politica-newsletter">Saiba mais</a>.</small></>}
+ {status&&<span role="status" className="cafe-newsletter-status">{status}</span>}</section>;
 }
 function ShareButton({post}:{post:Post}){
  const [open,setOpen]=useState(false),[url,setUrl]=useState(""),[state,setState]=useState<"idle"|"pending"|"copied"|"failed">("idle");
@@ -141,7 +155,7 @@ export function Timeline({initial,mode="feed",topic="",query="",showNewsletter=t
  async function load(){if(loading.current||!more)return;loading.current=true;const controller=new AbortController();pendingFeed.current=controller;setBusy(true);setError("");try{const rows=await feed(mode,topic,query,offset,controller.signal);if(controller.signal.aborted)return;setOffset(v=>v+rows.length);setPosts(v=>{const ids=new Set(v.map(p=>p.id));return [...v,...rows.filter(p=>!ids.has(p.id))];});setMore(rows.length===pageSize);}catch(e){if(!controller.signal.aborted)setError(e instanceof Error?e.message:"Erro ao carregar.");}finally{loading.current=false;if(!controller.signal.aborted)setBusy(false);if(pendingFeed.current===controller)pendingFeed.current=null;}}
  useEffect(()=>{if(!sentinel.current||!more||error||typeof IntersectionObserver==="undefined")return;const observer=new IntersectionObserver(v=>{if(v.some(e=>e.isIntersecting))void load();},{rootMargin:"240px"});observer.observe(sentinel.current);return()=>observer.disconnect();},[offset,more,error]);
  const next=new URLSearchParams({page:String(Math.floor(offset/pageSize)+1)});if(query)next.set("q",query);
- return <><SearchBox query={query}/>{heading?<h1 className="cafe-heading">{heading}</h1>:(mode==="latest"||mode==="trending"||mode==="tips"||mode==="updates")?<h1 className="cafe-search-sr">{mode==="latest"?"Últimas publicações":mode==="trending"?"Em alta":mode==="tips"?"Dicas":"Atualizações"}</h1>:null}{!posts.length&&<p className="cafe-empty">Nenhuma publicação encontrada.</p>}<div className="cafe-timeline">{posts.map((post,i)=><Fragment key={post.id}><PostCard post={post} priority={i===0}/>{showNewsletter&&(i===0||i%5===0)&&<Newsletter/>}</Fragment>)}</div>{more&&<div ref={sentinel} className="cafe-more"><a href={"?"+next.toString()} onClick={e=>{e.preventDefault();void load();}}>{busy?"Carregando...":"Carregar mais"}</a></div>}{error&&<p role="alert">{error}</p>}{posts.length>0&&!more&&<p className="cafe-end">Você está em dia com seu café.</p>}</>;
+ return <><SearchBox query={query}/>{heading?<h1 className="cafe-heading">{heading}</h1>:(mode==="latest"||mode==="trending"||mode==="tips"||mode==="updates")?<h1 className="cafe-search-sr">{mode==="latest"?"Últimas publicações":mode==="trending"?"Em alta":mode==="tips"?"Dicas":"Atualizações"}</h1>:null}{!posts.length&&<><p className="cafe-empty">Nenhuma publicação encontrada.</p>{showNewsletter&&mode==="feed"&&!query&&<Newsletter/>}</>}<div className="cafe-timeline">{posts.map((post,i)=><Fragment key={post.id}><PostCard post={post} priority={i===0}/>{showNewsletter&&(i===0||i%5===0)&&<Newsletter/>}</Fragment>)}</div>{more&&<div ref={sentinel} className="cafe-more"><a href={"?"+next.toString()} onClick={e=>{e.preventDefault();void load();}}>{busy?"Carregando...":"Carregar mais"}</a></div>}{error&&<p role="alert">{error}</p>}{posts.length>0&&!more&&<p className="cafe-end">Você está em dia com seu café.</p>}</>;
 }
 function PublicationAge({publishedAt}:{publishedAt:string|null}){
  const [now,setNow]=useState(()=>Date.now());

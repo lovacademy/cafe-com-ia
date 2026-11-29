@@ -62,7 +62,7 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
   const auth=<T>(path:string,method="GET",data?:unknown,token?:string)=>call<T>("/auth/v1/"+path,method,data,{key:env.SUPABASE_ANON_KEY,token});
   const isAdmin=(u:User)=>Boolean(u.email_confirmed_at&&env.CAFE_ADMIN_EMAILS?.split(",").map(e=>e.trim().toLowerCase()).includes(u.email.toLowerCase()));
   async function profile(u:User){const rows=await rest<{username:string}[]>("cafe_reader_profiles?select=username&user_id=eq."+u.id+"&limit=1");return rows[0]?.username??null;}
-  const session=async(u:User)=>({email:u.email,admin:isAdmin(u),username:await profile(u)});
+  const session=async(u:User)=>{const [username,rows]=await Promise.all([profile(u),rest<{active:boolean}[]>("cafe_subscribers?select=active&user_id=eq."+u.id+"&limit=1")]);return {email:u.email,admin:isAdmin(u),username,newsletter_active:rows[0]?.active===true};};
   async function user(required=true):Promise<User|null>{
    const t=cookie(request,"cafe_session");if(!t){if(required)throw new ApiError(401,"Entre com seu e-mail.");return null;}
    try{const u=await auth<User>("user","GET",undefined,t);if(!u.email_confirmed_at)throw new ApiError(401,"Confirme seu e-mail.");return u;}catch(e){if(e instanceof ApiError&&e.status===401&&!required)return null;throw e;}
@@ -116,16 +116,17 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
    if(action==="admin-unpublish"){await rest("cafe_posts?id=eq."+id(body.id),"PATCH",{status:"withdrawn",updated_at:new Date().toISOString()});await invalidatePublic("posts");return json({ok:true});}
    if(action==="admin-settings"){const hour=str(body.send_hour,5);if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(hour))bad("Horário inválido.");if(body.enabled===true&&env.CAFE_SMTP_READY!=="true")bad("Configure o SMTP antes de ativar.");await rest("cafe_settings?id=eq.1","PATCH",{sender_name:str(body.sender_name,120),sender_email:mail(body.sender_email),send_hour:hour,enabled:body.enabled===true});return json({ok:true});}
   }
+  if(action==="unsubscribe-token"){const token=id(body.token);await limit("unsubscribe-token",ip,100);await rest("cafe_subscribers?unsubscribe_token=eq."+token,"PATCH",{active:false},"return=minimal");return json({ok:true});}
   const u=await user();if(!u)throw new ApiError(401,"Entre com seu e-mail.");
   if(action==="complete-profile"){
-   const current=await profile(u);if(current)return json({email:u.email,admin:isAdmin(u),username:current});
+   const current=await profile(u);if(current)return json(await session(u));
    const username=normalizeUsername(body.username);if(!username)bad("Escolha um usuário válido e não reservado, com 3 a 24 caracteres.");
    await limit("profile",u.id,20);
-   try{await rest("cafe_reader_profiles","POST",{user_id:u.id,username});}catch(e){if(e instanceof ApiError&&e.status===409){const saved=await profile(u);if(saved)return json({email:u.email,admin:isAdmin(u),username:saved});throw new ApiError(409,"Esse usuário já está em uso. Escolha outro.");}throw e;}
+   try{await rest("cafe_reader_profiles","POST",{user_id:u.id,username});}catch(e){if(e instanceof ApiError&&e.status===409){const saved=await profile(u);if(saved)return json(await session(u));throw new ApiError(409,"Esse usuário já está em uso. Escolha outro.");}throw e;}
    return json(await session(u));
   }
   if(["reactions","reactions-batch","react","saved"].includes(action)&&!await profile(u))throw new ApiError(403,"Conclua seu cadastro com um nome de usuário.");
-  if(action==="subscribe"){await rest("cafe_subscribers?on_conflict=user_id","POST",{user_id:u.id,email:u.email,active:true,consented_at:new Date().toISOString()},"resolution=merge-duplicates,return=minimal");return json({ok:true});}
+  if(action==="subscribe"){if(!await profile(u))throw new ApiError(403,"Conclua seu cadastro antes de assinar.");await limit("newsletter-subscribe",u.id,10);const existing=await rest<{active:boolean}[]>("cafe_subscribers?select=active&user_id=eq."+u.id+"&limit=1");if(!existing[0]?.active)await rest("cafe_subscribers?on_conflict=user_id","POST",{user_id:u.id,email:mail(u.email),active:true,consented_at:new Date().toISOString(),unsubscribe_token:crypto.randomUUID()},"resolution=merge-duplicates,return=minimal");return json({ok:true});}
   if(action==="unsubscribe"){await rest("cafe_subscribers?user_id=eq."+u.id,"PATCH",{active:false});return json({ok:true});}
   if(action==="reactions-batch"){
    if(!Array.isArray(body.ids)||body.ids.length<1||body.ids.length>40)bad("Selecione até 40 publicações.");

@@ -829,3 +829,5 @@ html:has(.cafe-app),body:has(.cafe-app){overflow-x:clip}
  .cafe-left .cafe-menu-stack{gap:clamp(3px,1dvh,8px)}
  .cafe-left footer{margin-top:10px}
 }
+
+.cafe-newsletter .cafe-newsletter-consent{display:block;font-size:11px;line-height:1.5;margin-top:10px;opacity:.75}.cafe-newsletter-consent a,.cafe-newsletter-status a{text-decoration:underline;text-underline-offset:2px}

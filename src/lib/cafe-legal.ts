@@ -120,7 +120,7 @@ export const legalPages:Record<string,LegalSection>={
       ],
       [
         "Newsletter",
-        "A assinatura é independente das preferências de cookies. Para deixar de receber e-mails, acesse Cancelar newsletter e confirme seu acesso."
+        "A assinatura é independente das preferências de cookies. Para deixar de receber e-mails, use o link individual no e-mail e confirme o cancelamento, ou acesse Cancelar newsletter com sua conta."
       ],
       [
         "Conta e dados",
@@ -248,7 +248,7 @@ export const legalPages:Record<string,LegalSection>={
       ],
       [
         "Cancelamento",
-        "Você pode cancelar a assinatura pela página Cancelar newsletter. A operação atual requer verificação de acesso. A equipe deverá validar também a experiência de descadastramento antes do início dos disparos."
+        "Você pode cancelar a assinatura pela página Cancelar newsletter. O link individual incluído em cada edição permite confirmar o cancelamento sem login; também é possível cancelar após verificar o acesso à conta."
       ],
       [
         "Dados",
