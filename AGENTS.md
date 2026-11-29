@@ -107,3 +107,5 @@ Navigation adds Dicas (/dicas) and Atualizações (/atualizacoes) after Em alta,
 Dicas and Atualizações pages follow Feed/Explorar/Em alta: no visible page heading above the posts. Keep accessible visually hidden h1 and existing metadata, menu labels and active states.
 
 Keep the name Dose do dia. Mobile drawer links use 10px top and bottom padding, auto height and responsive minimum row heights 45–58px; retain accessible scrolling on short screens. Desktop navigation unchanged.
+
+Desktop left navigation: increase vertical inter-item spacing responsively to 4–18px and row heights to 36–52px, preserving centered navigation, typography and glass selected states. Mobile drawer remains unchanged; existing sidebar overflow protects access on short viewports.
