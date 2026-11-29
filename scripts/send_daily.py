@@ -1,75 +1,173 @@
-"""Opt-in SMTP runner. No default recipients, no schedule until operator enables it.
-Run at the configured local hour; idempotency via unique delivery claims.
-Requires actual Supabase and SMTP credentials in runtime secrets, never in Git.
+"""Private newsletter runner, Python 3.6+, standard library only.
+Test is explicit and never reads or writes subscribers or delivery records.
+Production requires both local opt-in and database enabled flag.
 """
-import os, json, ssl, smtplib, html, urllib.request, urllib.error, urllib.parse
+import argparse
+import os
+import time
+import smtplib
+import ssl
+import uuid
+from html import escape
+from datetime import datetime, timezone
 from email.message import EmailMessage
-from datetime import datetime
-from zoneinfo import ZoneInfo
+from email.utils import formataddr, formatdate
+from urllib.parse import quote
 from edition_images import edition_image
+from send_contacts import rest, address
 
-BASE=os.environ["SUPABASE_URL"].rstrip("/")+"/rest/v1/"
-KEY=os.environ["SUPABASE_SERVICE_ROLE_KEY"]
-SITE=os.environ["CAFE_PUBLIC_URL"].rstrip("/")
-def rest(path, method="GET", data=None, prefer=None):
-    headers={"apikey":KEY,"Authorization":"Bearer "+KEY,"Content-Type":"application/json"}
-    if prefer: headers["Prefer"]=prefer
-    req=urllib.request.Request(BASE+path,data=None if data is None else json.dumps(data).encode(),headers=headers,method=method)
-    with urllib.request.urlopen(req,timeout=30) as result:
-        raw=result.read()
-        return json.loads(raw) if raw else None
-def run():
-    if not SITE.startswith("https://"): raise RuntimeError("Public HTTPS URL required")
-    now=datetime.now(ZoneInfo("America/Sao_Paulo")); day=now.date().isoformat()
-    cfg=rest("cafe_settings?id=eq.1")[0]
-    if not cfg["enabled"] or now.strftime("%H:%M")!=cfg["send_hour"][:5]: return
-    editions=rest("cafe_editions?edition_date=eq."+day)
-    if not editions: return
-    edition=editions[0]; host=os.environ["SMTP_HOST"];port=int(os.environ.get("SMTP_PORT","465"))
-    context=ssl.create_default_context()
-    if port==465: smtp=smtplib.SMTP_SSL(host,port,context=context,timeout=30)
+SITE = "https://cafecomia.cc"
+LOGO = "https://assets.cafecomia.cc/email/Logo.png"
+BG = "https://extensaoo.lovable.app/email/figma-background.png"
+SENDER = "newsletter@cafecomia.cc"
+
+def now():
+    return datetime.now(timezone.utc).isoformat()
+
+def local_clock():
+    os.environ["TZ"] = "America/Sao_Paulo"
+    time.tzset()
+    return datetime.now()
+
+def cancel_url(token):
+    return SITE + "/cancelar-newsletter" + ("#token=" + str(uuid.UUID(token)) if token else "")
+
+def render(edition, token=None, test=False):
+    unsubscribe = cancel_url(token)
+    title = escape(edition["title"])
+    plain = "Dose do dia\n" + edition["title"] + "\n\n"
+    blocks = []
+    for i, item in enumerate(edition["items"], 1):
+        href = SITE + "/noticia/" + quote(item["slug"], safe="")
+        image, alt = edition_image(item, SITE)
+        plain += "{}. {}\n{}\n{}\n\n".format(i, item["title"], item["summary"], href)
+        blocks.append('<tr><td style="padding:24px 0;border-top:1px solid #e6e6e6;"><h2 style="margin:0 0 12px;font-size:23px;line-height:1.2;letter-spacing:-.6px;color:#080808;">{}. {}</h2><p style="margin:0 0 14px;line-height:1.6;font-size:15px;">{}</p><p style="margin:0 0 18px;"><a style="color:#080808;font-weight:bold;" href="{}">Ler mais &#8599;</a></p><a href="{}"><img width="560" src="{}" alt="{}" style="display:block;width:100%;max-width:560px;height:auto;border:0;border-radius:12px;"></a></td></tr>'.format(str(i).zfill(2),escape(item["title"]),escape(item["summary"]),escape(href,quote=True),escape(href,quote=True),escape(image,quote=True),escape(alt,quote=True)))
+    if test:
+        plain = "TESTE INTERNO — conteúdo demonstrativo.\n\n" + plain
+    plain += "Até a próxima dose.\n" + SITE + "/dose-do-dia\nCancelar assinatura: " + unsubscribe
+    notice = '<p style="color:#a81757;font-size:12px;font-weight:bold;">TESTE INTERNO — conteúdo demonstrativo</p>' if test else ""
+    rich = """<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>@media only screen and (max-width:480px){.edge{padding:12px!important}.content{padding:28px 22px!important}}</style></head><body style="margin:0;padding:0;font-family:Arial,Helvetica,sans-serif;color:#080808;background:#131313;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#131313"><tr><td class="edge" align="center" background="{bg}" style="padding:25px 20px;background-color:#131313;background-image:url('{bg}');background-size:cover;background-position:center;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#ffffff" style="max-width:640px;background:#fff;"><tr><td class="content" style="padding:44px 40px;"><a href="{site}"><img src="{logo}" width="76" alt="Café com IA" style="display:block;width:76px;height:auto;margin:0 auto 30px;border:0;"></a>{notice}<p style="font-size:12px;letter-spacing:1px;font-weight:bold;color:#FD2683;margin:0 0 12px;">DOSE DO DIA · {date}</p><h1 style="font-size:30px;line-height:1.12;letter-spacing:-1px;margin:0 0 16px;">{title}</h1><p style="font-size:15px;line-height:1.6;margin:0 0 24px;">Seu café da manhã com uma dose de IA.</p><table role="presentation" width="100%" cellspacing="0" cellpadding="0">{blocks}</table><p style="margin:24px 0;">Até a próxima dose.</p><p style="margin:0 0 28px;"><a href="{site}/dose-do-dia" style="color:#080808;font-weight:bold;">Ver Dose do Dia no site &#8599;</a></p><hr style="border:0;border-top:1px solid #e6e6e6;"><p style="font-size:12px;line-height:1.6;color:#666;">Café com IA · Uma iniciativa LovAcademy.<br>Você recebeu este e-mail por ter solicitado a newsletter.<br><a style="color:#555;" href="{cancel}">Cancelar assinatura</a></p></td></tr></table></td></tr></table></body></html>"""
+    values = dict(bg=BG,site=SITE,logo=LOGO,notice=notice,date=escape(edition["edition_date"]),title=title,blocks="".join(blocks),cancel=escape(unsubscribe,quote=True))
+    # Replace placeholders in a single pass; editorial text never becomes a template.
+    import re
+    rich = re.sub(r"\{(bg|site|logo|notice|date|title|blocks|cancel)\}", lambda m: values[m.group(1)], rich)
+    return plain, rich
+
+def message_for(edition, email, token=None, test=False):
+    msg = EmailMessage()
+    msg["From"] = formataddr(("Café com IA", SENDER))
+    msg["To"] = address(email)
+    msg["Subject"] = ("[TESTE] " if test else "") + "[Café com IA] Dose do Dia"
+    msg["Date"] = formatdate(localtime=False)
+    if token:
+        msg["List-Unsubscribe"] = "<" + cancel_url(token) + ">"
+        msg["Message-ID"] = "<dose-{}-{}@cafecomia.cc>".format(edition["edition_date"], str(uuid.UUID(token)))
+    plain, rich = render(edition, token, test)
+    msg.set_content(plain)
+    msg.add_alternative(rich, subtype="html")
+    return msg
+
+def smtp_connection():
+    if address(os.environ["SMTP_USER"]).lower() != SENDER:
+        raise ValueError("Unexpected sender")
+    port = int(os.environ.get("SMTP_PORT", "465"))
+    context = ssl.create_default_context()
+    if port == 465:
+        smtp = smtplib.SMTP_SSL(os.environ["SMTP_HOST"], port, context=context, timeout=30)
+    elif port == 587:
+        smtp = smtplib.SMTP(os.environ["SMTP_HOST"], port, timeout=30)
+        smtp.ehlo()
+        smtp.starttls(context=context)
+        smtp.ehlo()
     else:
-        smtp=smtplib.SMTP(host,port,timeout=30);smtp.ehlo();smtp.starttls(context=context);smtp.ehlo()
-    with smtp:
-        smtp.login(os.environ["SMTP_USER"],os.environ["SMTP_PASSWORD"])
-        offset=0
-        while True:
-            subs=rest("cafe_subscribers?active=eq.true&select=user_id,email&order=user_id&limit=100&offset="+str(offset))
-            if not subs: break
-            offset+=len(subs)
-            for sub in subs:
-                uid=sub["user_id"]
-                claim=rest("cafe_delivery?on_conflict=edition_date,user_id","POST",{"edition_date":day,"user_id":uid,"status":"claimed"},"resolution=ignore-duplicates,return=representation")
-                if not claim: continue
-                target="cafe_delivery?edition_date=eq."+day+"&user_id=eq."+uid
-                try:
-                    current=rest("cafe_subscribers?select=active&user_id=eq."+uid)
-                    if not current or not current[0]["active"]:
-                        rest(target,"PATCH",{"status":"failed"});continue
-                    message=EmailMessage()
-                    from email.utils import formataddr
-                    message["From"]=formataddr((cfg["sender_name"],cfg["sender_email"]))
-                    message["To"]=sub["email"];message["Subject"]="Café com IA — sua dose do dia"
-                    unsubscribe=SITE+"/cancelar-newsletter"
-                    message["List-Unsubscribe"]="<"+unsubscribe+">"
-                    items=edition["items"]
-                    plain="Seu café da manhã com uma dose de IA\n\n"+edition["title"]+"\n\n"
-                    rich="<html><body><h1>Café com IA</h1><p>Seu café da manhã com uma dose de IA</p><h2>"+html.escape(edition["title"])+"</h2>"
-                    for item in items:
-                        href=SITE+"/noticia/"+urllib.parse.quote(item["slug"],safe="")
-                        plain+=item["title"]+"\n"+item["summary"]+"\n"+href+"\n\n"
-                        image_url,image_alt=edition_image(item,SITE)
-                        safe_href=html.escape(href,quote=True)
-                        rich+="<h3>"+html.escape(item["title"])+"</h3><p>"+html.escape(item["summary"])+"</p>"
-                        rich+="<a href='"+safe_href+"'><img src='"+html.escape(image_url,quote=True)+"' alt='"+html.escape(image_alt,quote=True)+"' width='600' style='display:block;width:100%;max-width:600px;height:auto;border:0;border-radius:12px;' /></a>"
-                        rich+="<p><a href='"+safe_href+"'>Ler mais</a></p>"
-                    plain+="Cancelar assinatura: "+unsubscribe
-                    rich+="<p><a href='"+html.escape(unsubscribe,quote=True)+"'>Cancelar assinatura</a></p></body></html>"
-                    message.set_content(plain);message.add_alternative(rich,subtype="html")
-                    smtp.send_message(message)
-                    rest(target,"PATCH",{"status":"sent","updated_at":datetime.now(ZoneInfo("UTC")).isoformat()})
-                except Exception:
-                    # Uncertain SMTP outcomes are never automatically retried; operator reviews.
-                    rest(target,"PATCH",{"status":"failed","updated_at":datetime.now(ZoneInfo("UTC")).isoformat()})
-                    print("Delivery failed; review delivery record without logging subscriber email.")
-if __name__=="__main__": run()
+        raise ValueError("Use SMTP TLS port 465 or 587")
+    smtp.login(SENDER, os.environ["SMTP_PASSWORD"])
+    return smtp
+
+def sample():
+    return {"edition_date":local_clock().date().isoformat(),"title":"Bom dia! Seu café está servido.","items":[
+        {"slug":"teste-chatgpt","topic":"chatgpt","title":"Organize seus projetos de IA","summary":"Exemplo de conteúdo para validar a apresentação da newsletter. Não é uma notícia publicada."},
+        {"slug":"teste-claude","topic":"claude","title":"Revise suas instruções antes de enviar","summary":"Exemplo editorial de como uma dica curta será apresentada na Dose do Dia."},
+        {"slug":"teste-lovable","topic":"lovable","title":"Comece pelo fluxo do usuário","summary":"Terceiro exemplo visual para conferir título, resumo, capa e espaçamento."}]}
+
+def test_send(email):
+    allowed = {"cafecomia.cc@gmail.com","lovacademyoficial@gmail.com","guilhermeodsgn@gmail.com"}
+    if address(email).lower() not in allowed:
+        raise ValueError("Use an approved internal test address")
+    with smtp_connection() as smtp:
+        if smtp.send_message(message_for(sample(), email, test=True)):
+            raise RuntimeError("SMTP refused test")
+    print("Teste aceito pelo SMTP. Confirme a caixa de entrada.")
+
+def production():
+    if os.environ.get("CAFE_NEWSLETTER_SMTP_ENABLED") != "true":
+        return
+    clock = local_clock()
+    day = clock.date().isoformat()
+    cfg = rest("cafe_settings?id=eq.1&select=enabled,send_hour,sender_email")[0]
+    if not cfg["enabled"] or cfg["sender_email"].lower() != SENDER:
+        return
+    hh, mm = map(int, cfg["send_hour"][:5].split(":"))
+    minutes = clock.hour * 60 + clock.minute - (hh*60+mm)
+    if not 0 <= minutes < 60:
+        return
+    editions = rest("cafe_editions?edition_date=eq."+day+"&published_at=lte."+quote(now(),safe="")) or []
+    if not editions or not editions[0]["items"]:
+        return
+    edition = editions[0]
+    limit = int(os.environ.get("CAFE_NEWSLETTER_BATCH_SIZE","10"))
+    if not 1 <= limit <= 100:
+        raise ValueError("Batch must be 1–100")
+    # Existing claims, including failed/uncertain, are never replayed automatically.
+    claimed = set()
+    offset = 0
+    while True:
+        rows = rest("cafe_delivery?edition_date=eq."+day+"&select=user_id&order=user_id&limit=500&offset="+str(offset)) or []
+        claimed.update(r["user_id"] for r in rows)
+        if len(rows)<500:
+            break
+        offset += len(rows)
+    pending = []
+    cursor = ""
+    while len(pending)<limit:
+        path = "cafe_subscribers?active=eq.true&select=user_id,email,unsubscribe_token&order=user_id&limit=100"
+        if cursor:
+            path += "&user_id=gt."+cursor
+        rows = rest(path) or []
+        pending.extend(r for r in rows if r["user_id"] not in claimed)
+        if len(rows)<100:
+            break
+        cursor = str(uuid.UUID(rows[-1]["user_id"]))
+    if not pending:
+        return
+    with smtp_connection() as smtp:
+        for sub in pending[:limit]:
+            uid = str(uuid.UUID(sub["user_id"]))
+            target = "cafe_delivery?edition_date=eq."+day+"&user_id=eq."+uid
+            claim = rest("cafe_delivery?on_conflict=edition_date,user_id","POST",{"edition_date":day,"user_id":uid,"status":"claimed"},"resolution=ignore-duplicates,return=representation")
+            if not claim:
+                continue
+            status = "failed"
+            try:
+                current = rest("cafe_subscribers?user_id=eq."+uid+"&active=eq.true&select=email,unsubscribe_token") or []
+                if current:
+                    row = current[0]
+                    if not smtp.send_message(message_for(edition,row["email"],row["unsubscribe_token"])):
+                        status = "sent"
+            except Exception:
+                pass
+            rest(target+"&status=eq.claimed","PATCH",{"status":status,"updated_at":now()},"return=minimal")
+            print("Newsletter delivery status: "+status)
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--test", metavar="EMAIL")
+    args = parser.parse_args()
+    try:
+        if args.test:
+            test_send(args.test)
+        else:
+            production()
+    except Exception:
+        print("Newsletter runner failed. Review private configuration or delivery records.")
+        raise SystemExit(1)
