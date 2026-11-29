@@ -59,7 +59,7 @@ revoke all on function public.cafe_feed(text,text,text,integer,integer) from pub
 grant execute on function public.cafe_feed(text,text,text,integer,integer) to anon,authenticated,service_role;
 create index if not exists cafe_posts_content_type on public.cafe_posts(content_type,published_at desc,id) where status='published';
 create or replace function public.cafe_editorial_feed(p_content_type text,p_topic text,p_query text,p_offset integer,p_limit integer)
-returns setof public.cafe_posts language sql stable security invoker set search_path='' as $
+returns setof public.cafe_posts language sql stable security invoker set search_path='' as $$
  select p.* from public.cafe_posts p
  where p.status='published' and p.published_at<=now()
  and p_content_type in ('tip','update') and p.content_type=p_content_type
@@ -67,7 +67,7 @@ returns setof public.cafe_posts language sql stable security invoker set search_
  and (p_query='' or concat_ws(' ',p.title,p.summary,p.topic) ilike '%'||replace(replace(lower(p_query),'cloud','claude'),'#','')||'%')
  order by p.published_at desc,p.id
  offset greatest(p_offset,0) limit least(greatest(p_limit,1),40)
-$;
+$$;
 revoke all on function public.cafe_editorial_feed(text,text,text,integer,integer) from public;
 grant execute on function public.cafe_editorial_feed(text,text,text,integer,integer) to anon,authenticated,service_role;
 -- All write RPCs are server-only; counters change atomically on real row insertion/deletion.
