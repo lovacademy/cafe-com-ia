@@ -39,18 +39,20 @@ class LightEmailTests(unittest.TestCase):
             self.assertNotIn('light only',html)
             self.assertNotIn('mix-blend-mode',html)
             self.assertNotIn('background-image:linear-gradient(#ffffff,#ffffff)',html)
-            self.assertIn('class="cafe-logo-fallback"',html)
+            self.assertIn('class="cafe-logo-wrap"',html)
+            self.assertIn('padding:10px;overflow:visible;',html)
+            self.assertIn('https://assets.cafecomia.cc/email/Logo%20White.svg',html)
             self.assertIn('class="cafe-logo-light"',html)
             self.assertIn('class="cafe-logo-dark"',html)
             self.assertIn('width="60"',html)
-            self.assertRegex(html,r'<h1[^>]+font-size:1[89]px')
+            self.assertRegex(html,r'<h1[^>]+font-size:2[23]px')
             self.assertIn('padding:25px 20px',html)
             self.assertEqual(html.count('class="cafe-paper"'),1)
             self.assertNotIn('background-clip:text',html)
             self.assertNotIn('color:transparent',html)
             self.assertIn('max-width:640px',html)
             self.assertIn(send_daily.BG,html)
-            self.assertIn('https://cafecomia.cc/cafe/email-logo-adaptive.png',html)
+            self.assertIn('https://assets.cafecomia.cc/email/Logo.png',html)
         for html, title, footer in (
             (contact,"Nova mensagem recebida.","Notificação interna"),
             (daily,"Dose do Dia","Cancelar assinatura"),
