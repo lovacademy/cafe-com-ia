@@ -5,6 +5,7 @@ import ssl
 import smtplib
 import urllib.request
 import uuid
+from html import escape
 from email.message import EmailMessage
 from email.utils import formataddr, formatdate
 from datetime import datetime, timezone
@@ -32,6 +33,36 @@ def address(value):
         raise ValueError("Invalid address")
     return value
 
+def render_contact_html(row):
+    # All visitor-provided content is text, never markup or an attribute.
+    name = escape(row["name"])
+    email = escape(row["email"])
+    subject = escape(row["subject"])
+    body = escape(row["message"]).replace("\r\n", "\n").replace("\r", "\n").replace("\n", "<br>")
+    return """<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light">
+<style>@media only screen and (max-width:480px){.email-edge{padding:12px!important}.email-content{padding:32px 22px!important}.email-title{font-size:25px!important;line-height:1.12!important}}</style>
+</head><body style="margin:0;padding:0;background:#131313;font-family:Arial,Helvetica,sans-serif;color:#131313;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">Uma nova mensagem chegou pelo Fale Conosco.</div>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#131313" style="width:100%;border-collapse:collapse;background-color:#131313;">
+<tr><td class="email-edge" align="center" valign="top" bgcolor="#131313" style="padding:25px 20px;background-color:#131313;background-image:linear-gradient(145deg,#68294e 0%,#131313 42%,#131313 100%);">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#ffffff" style="width:100%;max-width:600px;margin:0 auto;background-color:#ffffff;color:#131313;border-collapse:collapse;">
+<tr><td class="email-content" style="padding:44px 40px 42px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.48;color:#131313;background-color:#ffffff;">
+<p style="margin:0 0 30px;text-align:center;color:#131313;font-weight:700;"><img src="https://assets.cafecomia.cc/email/Logo.png" width="76" alt="Café com IA" style="display:block;width:76px;height:auto;max-width:100%;margin:0 auto;border:0;color:#131313;"></p>
+<h1 class="email-title" style="margin:0 auto 38px;max-width:440px;text-align:center;font-size:31px;line-height:1.08;letter-spacing:-1.4px;font-weight:600;color:#131313;">Nova mensagem recebida.</h1>
+<p style="margin:0 0 24px;">Uma nova mensagem foi enviada pelo formulário Fale Conosco do Café com IA.</p>
+<p style="margin:0 0 6px;"><strong>Nome:</strong> {name}</p>
+<p style="margin:0 0 6px;word-break:break-word;"><strong>E-mail:</strong> {email}</p>
+<p style="margin:0 0 24px;word-break:break-word;"><strong>Assunto:</strong> {subject}</p>
+<p style="margin:0 0 8px;font-weight:700;">Mensagem</p>
+<p style="margin:0 0 28px;overflow-wrap:anywhere;word-break:break-word;">{body}</p>
+<p style="margin:0 0 20px;font-size:13px;color:#555;">Para responder ao visitante, utilize a opção Responder do seu e-mail.</p>
+<hr style="border:0;border-top:1px solid #eee;margin:28px 0 16px;">
+<p style="font-size:12px;color:#666;line-height:1.5;margin:0;">Notificação interna do formulário Fale Conosco.<br><a href="https://cafecomia.cc" style="color:#131313;text-decoration:none;">cafecomia.cc</a> · Uma iniciativa LovAcademy.</p>
+</td></tr></table></td></tr></table></body></html>""".format(name=name, email=email, subject=subject, body=body)
+
 def build_message(row, sender, to, cc):
     message = EmailMessage()
     message["From"] = formataddr(("Café com IA", sender))
@@ -43,6 +74,7 @@ def build_message(row, sender, to, cc):
     message["Message-ID"] = "<contact-" + str(uuid.UUID(row["id"])) + "@cafecomia.cc>"
     message.set_content("Nova mensagem recebida pelo Fale Conosco.\n\nNome: " + row["name"] +
         "\nE-mail: " + row["email"] + "\nAssunto: " + row["subject"] + "\n\nMensagem:\n" + row["message"])
+    message.add_alternative(render_contact_html(row), subtype="html")
     return message
 
 def run():
