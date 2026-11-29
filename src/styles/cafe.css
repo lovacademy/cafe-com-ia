@@ -526,3 +526,23 @@ html:has(.cafe-app),body:has(.cafe-app){overflow-x:clip}
 @keyframes cafe-drawer-out{from{transform:translateX(0)}to{transform:translateX(-100%)}}
 @keyframes cafe-drawer-fade{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.cafe-mobile-drawer,.cafe-mobile-drawer-overlay,.cafe-policy-accordion summary svg{animation:none!important;transition:none!important}}
+
+/* Mobile: only the two glass controls persist as the page scrolls. */
+.cafe-mobile-refresh-indicator{display:none}
+@media(max-width:700px){
+ html:has(.cafe-app),body:has(.cafe-app){overscroll-behavior-y:contain}
+ .cafe-mobile-top{pointer-events:none}
+ .cafe-mobile-top .cafe-mobile-circle,.cafe-mobile-top .cafe-wordmark{pointer-events:auto}
+ .cafe-mobile-top .cafe-wordmark{opacity:1;visibility:visible;transform:translateY(0);transition:opacity 150ms ease,transform 180ms ease,visibility 180ms}
+ .cafe-app[data-mobile-scrolled] .cafe-mobile-top .cafe-wordmark{opacity:0;visibility:hidden;pointer-events:none;transform:translateY(-18px)}
+ .cafe-mobile-top .cafe-mobile-circle{backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2)}
+ .cafe-mobile-refresh-indicator{display:grid;place-items:center;position:fixed;left:50%;top:calc(76px + env(safe-area-inset-top,0px));width:36px;height:36px;border-radius:50%;border:1px solid var(--cf-glass-edge);background:var(--cf-glass-bg);box-shadow:var(--cf-glass-shadow);color:var(--cf-ink);z-index:79;opacity:0;visibility:hidden;pointer-events:none;transform:translate(-50%,-14px) scale(.8);transition:opacity 160ms ease,transform 200ms ease,visibility 200ms}
+ .cafe-center{translate:0 var(--cf-pull,0px);transition:translate 220ms cubic-bezier(.2,.8,.2,1)}
+ .cafe-app[data-pull-state=pulling] .cafe-center,.cafe-app[data-pull-state=pulling] .cafe-mobile-refresh-indicator{transition:none}
+ .cafe-app[data-pull-state] .cafe-mobile-refresh-indicator{opacity:1;visibility:visible;transform:translate(-50%,var(--cf-pull-indicator,0px)) scale(1)}
+ .cafe-app[data-pull-state=pulling] .cafe-mobile-refresh-indicator svg{transform:rotate(var(--cf-pull-angle,0deg))}
+ .cafe-app[data-pull-ready] .cafe-mobile-refresh-indicator{color:var(--cf-pink)}
+ .cafe-app[data-pull-state=refreshing] .cafe-mobile-refresh-indicator svg{animation:cafe-refresh-spin .75s linear infinite}
+}
+@keyframes cafe-refresh-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.cafe-mobile-refresh-indicator,.cafe-mobile-top .cafe-wordmark,.cafe-center{transition:none!important}.cafe-mobile-refresh-indicator svg{animation:none!important}}

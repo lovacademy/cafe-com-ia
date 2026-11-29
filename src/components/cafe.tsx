@@ -8,6 +8,7 @@ import {CafeIcon,CafeLogo,CafeTopicIcon,googleIcon,type CafeIconName,type CafeTo
 import * as Dialog from "@radix-ui/react-dialog";
 import {ThemeToggle} from "@/components/ui/theme-toggle";
 import {SearchBox} from "@/components/ui/cafe-search";
+import {useMobileRefresh,MobileRefreshIndicator} from "@/components/ui/cafe-mobile-refresh";
 import {api,feed,configured,authorName,postHref,topicHref,timeLabel,editionLabel,topicName,topics,pageSize,type Post,type Session,type FeedMode,type Edition} from "@/lib/cafe";
 import {editionImage,fallbackEditionImage,type EditionItem} from "@/lib/cafe-edition-images";
 
@@ -69,11 +70,12 @@ function Sidebar({latest}:{latest:Post[]}){return <aside className="cafe-right">
 export function CafeLayout({children,active="/",latest:items=[]}:{children:ReactNode;active?:string;latest?:Post[]}){
  const auth=useAuth();const [mobile,setMobile]=useState(false),[error,setError]=useState("");
  const menuButton=useRef<HTMLButtonElement>(null);const closingForAuth=useRef(false);
+ const appRoot=useRef<HTMLDivElement>(null);const {revision,message}=useMobileRefresh(appRoot,mobile);
  useEffect(()=>{const mq=window.matchMedia("(max-width: 700px)");const update=()=>{if(!mq.matches)setMobile(false);};mq.addEventListener("change",update);return()=>mq.removeEventListener("change",update);},[]);
  function onMenuClick(e:React.MouseEvent<HTMLAnchorElement>,href:string){if(href==="/para-depois"&&!auth.session?.username&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&e.button===0){e.preventDefault();closingForAuth.current=mobile;setMobile(false);auth.open(undefined,"saved");}else setMobile(false);}
  function accountControls(){return <><ThemeToggle/><div className="cafe-session">{auth.ready&&auth.session?.username?<><span className="cafe-session-user" title={"@"+auth.session.username}>@{auth.session.username}</span><button onClick={()=>void auth.logout().catch(e=>setError(e.message))}><LogOut size={15}/> Sair</button>{auth.session.admin&&<a href="/admin">Administração</a>}</>:<button onClick={()=>{closingForAuth.current=mobile;setMobile(false);auth.open();}}>{auth.session?"Concluir cadastro":"Entrar"}</button>}{error&&<small role="alert">{error}</small>}</div><footer className="cafe-legal-footer"><a href="/legal">Privacidade e termos</a> · <a href="/cookies">Cookies</a></footer></>;}
  function menuLinks(){return <nav aria-label="Menu principal"><div className="cafe-menu-stack">{menu.map(m=><a key={m.href} href={m.href} onClick={e=>onMenuClick(e,m.href)} aria-current={active===m.href?"page":undefined} className={"cafe-menu-link"+(m.href==="/dose-do-dia"?" cafe-dose-link":"")}><CafeIcon name={m.icon}/><span>{m.label}</span></a>)}</div></nav>;}
- return <div className={"cafe-app"+(mobile?" cafe-mobile-drawer-open":"")}>
+ return <div ref={appRoot} className={"cafe-app"+(mobile?" cafe-mobile-drawer-open":"")}>
  <Dialog.Root open={mobile} onOpenChange={setMobile}>
   <header className="cafe-mobile-top">
    <Dialog.Trigger asChild><button ref={menuButton} type="button" className="cafe-mobile-circle" aria-label="Abrir menu"><Menu size={24}/></button></Dialog.Trigger>
@@ -88,7 +90,8 @@ export function CafeLayout({children,active="/",latest:items=[]}:{children:React
    <div className="cafe-mobile-drawer-account">{accountControls()}</div>
   </Dialog.Content></Dialog.Portal>
  </Dialog.Root>
- <div className="cafe-shell"><aside id="cafe-side-menu" className="cafe-left"><div className="cafe-left-sticky"><Brand/>{menuLinks()}{accountControls()}</div></aside><main id="main" className="cafe-center">{children}</main><Sidebar latest={items}/></div>
+ <MobileRefreshIndicator message={message}/>
+ <div className="cafe-shell"><aside id="cafe-side-menu" className="cafe-left"><div className="cafe-left-sticky"><Brand/>{menuLinks()}{accountControls()}</div></aside><main id="main" className="cafe-center"><Fragment key={revision}>{children}</Fragment></main><Sidebar latest={items}/></div>
  </div>;
 }
 export { SearchBox } from "@/components/ui/cafe-search";
