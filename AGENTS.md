@@ -71,3 +71,5 @@ Use critical first cover eager/high; later covers native lazy; preserve image ge
 Use #2C2C2C for the hover outline, no fill. Keep headline white in dark theme and normal dark ink in light theme, including hover/focus. Preserve subtle inner scale and spacing. Do not restore gradient text. For About cover, retain the user-provided optimized full-resolution image without lossy recompression when available.
 
 Editorial hover: scale inner content to 0.95 (5% reduction), centered at 50% 50%; keep the outer outline stationary and symmetric, #2C2C2C, transparent fill, 28px radius and original text color. Respect reduced motion.
+
+Mobile navigation: one fixed glass capsule at the top with the original CafeLogo at the left, existing five destination icons and more-menu at right; no separate upper header or bottom dock. Preserve desktop, safe-area spacing, drawer below dock, theme assets and keyboard focus.
