@@ -660,3 +660,73 @@ html:has(.cafe-app),body:has(.cafe-app){overflow-x:clip}
 
 /* Privacy-first click-to-load YouTube and custom HTML5 video, no external scripts in feed. */
 .cafe-video{aspect-ratio:16/9;border-radius:var(--cf-radius,24px);overflow:hidden;position:relative;background:#080808;color:white;width:100%;isolation:isolate}.cafe-video iframe,.cafe-video video{width:100%;height:100%;border:0;display:block}.cafe-video:fullscreen{border-radius:0;width:100%;height:100%;aspect-ratio:auto}.cafe-video-poster{display:grid;place-items:center;position:absolute;inset:0;width:100%;height:100%;background:#111;color:#fff;border:0;cursor:pointer}.cafe-video-poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.65}.cafe-video-play{position:relative;display:grid;place-items:center;width:64px;height:64px;border:1px solid #fff5;background:#ffffff30;border-radius:50%;backdrop-filter:blur(8px)}.cafe-video-label{position:absolute;bottom:12px;left:12px;right:12px;text-align:center;font-size:13px;text-shadow:0 1px 4px #000}.cafe-video-wrap{display:grid;gap:8px}.cafe-video button:focus-visible{outline:2px solid white;outline-offset:-3px}
+
+/* Compact desktop: match the approved 90% browser-zoom composition at native 100%.
+   Keep the full-size desktop on large/tall displays and leave mobile untouched.
+   Sidebars retain real scrolling as an accessibility fallback on short windows. */
+@media (min-width:701px) and (max-width:1600px), (min-width:701px) and (max-height:900px){
+ .cafe-app{--cf-body:14px;--cf-title:23px;--cf-gap:11px;--cf-major:36px;--cf-radius:22px}
+ .cafe-shell{max-width:1152px}
+ .cafe-center{padding-top:clamp(24px,5.9dvh,47px);padding-bottom:58px;gap:36px}
+ .cafe-left,.cafe-right{padding-block:clamp(16px,5.9dvh,47px);border-radius:90px}
+ .cafe-left-sticky,.cafe-right-sticky{scrollbar-width:thin}
+ .cafe-left .cafe-logo-assets,.cafe-left .cafe-logo-assets img{width:77px;height:89px}
+ .cafe-left-sticky>.cafe-wordmark{margin-bottom:12px}
+ .cafe-left nav{flex:1 0 auto;min-height:0;margin:8px 0 12px;justify-content:center}
+ .cafe-left .cafe-menu-stack{gap:clamp(2px,.5dvh,5px);height:auto;min-height:0}
+ .cafe-left nav a.cafe-menu-link{height:clamp(30px,5dvh,43px);font-size:clamp(14px,1.2vw,18px);gap:11px;padding-inline:11px 15px}
+ .cafe-left nav .cafe-icon-slot{width:24px;height:24px}
+ .cafe-left-sticky>.cafe-theme-toggle{margin:6px 0 12px}
+ .cafe-left .cafe-theme-toggle{width:60px;height:31px}
+ .cafe-left .cafe-theme-thumb{width:23px;height:23px;transform:translateX(29px)}
+ .cafe-left .cafe-theme-thumb[data-dark=true]{transform:translateX(0)}
+ .cafe-left .cafe-session{font-size:12px}
+ .cafe-left footer{font-size:10px;margin-top:16px}
+ .cafe-center .cafe-search{height:58px;gap:10px}
+ .cafe-center .cafe-search-trigger-text,.cafe-center .cafe-search input{font-size:18px}
+ .cafe-center .cafe-search-icon,.cafe-center .cafe-search button{width:44px;height:44px}
+ .cafe-center .cafe-search-icon .cafe-icon-slot{width:18px;height:18px}
+ .cafe-author:not(.small){font-size:16px}
+ .cafe-author:not(.small) .cafe-avatar{width:33px;height:33px}
+ .cafe-post .cafe-read{font-size:14px}
+ .cafe-app .cafe-post:has(~ .cafe-post){padding-bottom:22px}
+ .cafe-app .cafe-article{gap:27px}
+ .cafe-app .cafe-article .cafe-body{gap:22px}
+ .cafe-article h1{font-size:34px}
+ .cafe-heading{font-size:36px}
+ .cafe-newsletter{border-radius:27px;padding-block:27px;min-height:140px;gap:15px}
+ .cafe-newsletter p{font-size:16px}
+ .cafe-newsletter form{height:54px}
+ .cafe-newsletter button{height:45px}
+ .cafe-right-sticky{gap:clamp(12px,2.5dvh,24px)}
+ .cafe-topics{flex:0 0 auto;justify-content:flex-start;gap:clamp(8px,1.4dvh,13px)}
+ .cafe-topics a{font-size:16px;gap:11px;padding-block:1px}
+ .cafe-topic-icon,.cafe-topic-original img{width:clamp(36px,5.9dvh,47px);height:clamp(36px,5.9dvh,47px)}
+ .cafe-updates h2{font-size:15px;margin-bottom:8px}
+ .cafe-updates h2 .cafe-icon-slot{width:20px;height:19px}
+ .cafe-updates article{padding-block:clamp(6px,1.1dvh,10px)}
+ .cafe-updates article>a{gap:6px}
+ .cafe-updates article h3{font-size:14px;-webkit-line-clamp:3}
+ .cafe-updates article .cafe-author.small{font-size:11px}
+ .cafe-updates article .cafe-avatar.small{width:20px;height:20px}
+}
+@media (min-width:1001px) and (max-width:1600px), (min-width:1001px) and (max-height:900px){
+ .cafe-shell{grid-template-columns:clamp(200px,19.5vw,233px) minmax(0,1fr) clamp(200px,20vw,239px)}
+ .cafe-center{padding-inline:clamp(24px,5vw,71px)}
+ .cafe-left{padding-left:clamp(22px,2.5vw,32px)}
+ .cafe-right{padding-left:clamp(20px,3.1vw,42px);padding-right:clamp(15px,2vw,27px)}
+}
+@media (min-width:701px) and (max-width:1000px){
+ .cafe-shell{grid-template-columns:clamp(165px,22vw,205px) minmax(0,1fr);max-width:960px}
+ .cafe-center{padding-inline:clamp(20px,4vw,54px)}
+}
+@media (min-width:701px) and (max-height:700px){
+ .cafe-left,.cafe-right{padding-block:16px}
+ .cafe-left .cafe-logo-assets,.cafe-left .cafe-logo-assets img{width:65px;height:75px}
+ .cafe-left-sticky>.cafe-wordmark{margin-bottom:6px}
+ .cafe-left nav{margin:5px 0 8px}
+ .cafe-left-sticky>.cafe-theme-toggle{margin:4px 0 8px}
+ .cafe-left footer{margin-top:10px}
+ .cafe-right-sticky{gap:12px}
+ .cafe-updates article h3{-webkit-line-clamp:2}
+}
