@@ -14,6 +14,16 @@ class WelcomeTests(unittest.TestCase):
         msg=send_welcome.build_message("reader@example.invalid",None,None,True)
         self.assertIn("[TESTE]",msg["Subject"])
         self.assertNotIn("#confirm=",msg.get_payload()[0].get_payload(decode=True).decode("utf-8"))
+    def test_approved_copy(self):
+        msg=send_welcome.build_message("reader@example.invalid",None,None,True)
+        plain=msg.get_payload()[0].get_payload(decode=True).decode("utf-8")
+        rich=msg.get_payload()[1].get_payload(decode=True).decode("utf-8")
+        for body in (plain,rich):
+            self.assertIn("Sua Dose de IA Diária",body)
+            self.assertIn("By LovAcademy.",body)
+            self.assertNotIn("Seu lugar à mesa",body)
+            self.assertIn("Confirmar minha Dose Diária de IA",body)
+        self.assertTrue(msg["Message-ID"].endswith("@cafecomia.cc>"))
     def test_disabled(self):
         with patch.dict("os.environ",{"CAFE_NEWSLETTER_WELCOME_ENABLED":"false"}),patch("send_welcome.rest") as rest:
             send_welcome.run()

@@ -5,18 +5,18 @@ import uuid
 from html import escape
 from urllib.parse import quote
 from email.message import EmailMessage
-from email.utils import formataddr, formatdate
+from email.utils import formataddr, formatdate, make_msgid
 from send_daily import SITE, LOGO, BG, SENDER, smtp_connection, now
 from send_contacts import rest, address
 
-SUBJECT = "Seu café da manhã acaba de ganhar uma dose de IA ☕"
+SUBJECT = "Sua Dose de IA Diária"
 TEST_ADDRESSES = {"cafecomia.cc@gmail.com","lovacademyoficial@gmail.com","guilhermeodsgn@gmail.com"}
 
 def build_message(email, confirm_token, unsubscribe_token, test=False):
     confirm = SITE+"/dose-do-dia#confirm="+str(uuid.UUID(confirm_token)) if not test else SITE+"/dose-do-dia"
     cancel = SITE+"/cancelar-newsletter#token="+str(uuid.UUID(unsubscribe_token)) if not test else SITE+"/cancelar-newsletter"
     notice = '<p style="font-size:12px;font-weight:bold;color:#a81757;">TESTE INTERNO — botão demonstrativo</p>' if test else ""
-    plain = ("TESTE INTERNO — botão demonstrativo\n\n" if test else "") + """Seu lugar à mesa está reservado. ☕
+    plain = ("TESTE INTERNO — botão demonstrativo\n\n" if test else "") + """Sua Dose de IA Diária
 
 Boas-vindas ao Café com IA!
 
@@ -26,18 +26,13 @@ Todos os dias, às 7h da manhã, você receberá as principais novidades, ferram
 
 Uma leitura rápida, sem complicação e totalmente gratuita.
 
-Só falta confirmar sua presença.
 Confirmar minha Dose Diária de IA: """+confirm+"""
-
-Uma pequena dica antes do primeiro café.
 
 Para não perder nenhuma edição, adicione nosso e-mail aos seus contatos. Se esta mensagem chegou à aba Promoções ou ao Spam, mova-a para sua caixa de entrada principal.
 
-A inteligência artificial muda todos os dias. Agora você pode acompanhar essas mudanças no tempo de um café.
-
 Nos vemos na próxima dose!
 Equipe Café com IA
-Uma iniciativa LovAcademy.
+By LovAcademy.
 
 Se você não solicitou a inscrição, ignore esta mensagem. O link de confirmação é válido por 48 horas.
 Cancelar inscrição: """+cancel
@@ -46,19 +41,16 @@ Cancelar inscrição: """+cancel
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#131313"><tr><td class="edge" align="center" background="{bg}" style="padding:25px 20px;background-color:#131313;background-image:url('{bg}');background-size:cover;background-position:center;">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#ffffff" style="width:100%;max-width:640px;background:#fff;"><tr><td class="content" style="padding:44px 40px;font-size:15px;line-height:1.6;color:#080808;">
 <a href="{site}"><img src="{logo}" width="76" alt="Café com IA" style="display:block;width:76px;height:auto;margin:0 auto 30px;border:0;"></a>{notice}
-<h1 style="font-size:30px;line-height:1.15;letter-spacing:-1px;text-align:center;margin:0 0 32px;">Seu lugar à mesa está reservado. ☕</h1>
+<h1 style="font-size:30px;line-height:1.15;letter-spacing:-1px;text-align:center;margin:0 0 32px;">Sua Dose de IA Diária</h1>
 <p style="margin:0 0 20px;"><strong>Boas-vindas ao Café com IA!</strong></p>
 <p style="margin:0 0 20px;">Que tal começar o dia com um café e alguns minutos de inteligência artificial?</p>
 <p style="margin:0 0 20px;">Todos os dias, <strong>às 7h da manhã</strong>, você receberá as principais novidades, ferramentas, atualizações e dicas do universo da IA.</p>
 <p style="margin:0 0 24px;">Uma leitura rápida, sem complicação e <strong>totalmente gratuita.</strong></p>
-<p style="margin:0 0 16px;"><strong>Só falta confirmar sua presença.</strong></p>
 <table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr><td bgcolor="#080808" style="border-radius:6px;"><a href="{confirm}" style="display:inline-block;padding:14px 22px;color:#ffffff;font-weight:bold;text-decoration:none;font-size:14px;">Confirmar minha Dose Diária de IA</a></td></tr></table>
 <hr style="border:0;border-top:1px solid #e5e5e5;margin:30px 0;">
-<h2 style="font-size:22px;line-height:1.25;letter-spacing:-.4px;margin:0 0 16px;">Uma pequena dica antes do primeiro café.</h2>
 <p style="margin:0 0 20px;">Para não perder nenhuma edição, adicione nosso e-mail aos seus contatos. Se esta mensagem chegou à aba Promoções ou ao Spam, mova-a para sua caixa de entrada principal.</p>
-<p style="margin:0 0 20px;">A inteligência artificial muda todos os dias. Agora você pode acompanhar essas mudanças no tempo de um café.</p>
 <p style="margin:0 0 20px;">Nos vemos na próxima dose!</p>
-<p style="margin:0 0 28px;"><strong>Equipe Café com IA</strong><br>Uma iniciativa LovAcademy.</p>
+<p style="margin:0 0 28px;"><strong>Equipe Café com IA</strong><br>By LovAcademy.</p>
 <hr style="border:0;border-top:1px solid #e5e5e5;margin:28px 0 16px;">
 <p style="font-size:12px;color:#666;line-height:1.5;margin:0;">Se você não solicitou a inscrição, ignore esta mensagem. O link de confirmação é válido por 48 horas.<br><a href="{cancel}" style="color:#555;">Cancelar inscrição</a></p>
 </td></tr></table></td></tr></table></body></html>"""
@@ -70,6 +62,7 @@ Cancelar inscrição: """+cancel
     msg["To"]=address(email)
     msg["Subject"]=("[TESTE] " if test else "")+SUBJECT
     msg["Date"]=formatdate(localtime=False)
+    msg["Message-ID"]=make_msgid(domain="cafecomia.cc")
     msg.set_content(plain)
     msg.add_alternative(rich,subtype="html")
     return msg
