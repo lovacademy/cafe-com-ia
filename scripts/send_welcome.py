@@ -14,7 +14,7 @@ TEST_ADDRESSES = {"cafecomia.cc@gmail.com","lovacademyoficial@gmail.com","guilhe
 
 def build_message(email, unsubscribe_token, test=False):
     cancel = SITE+"/cancelar-newsletter#token="+str(uuid.UUID(unsubscribe_token)) if not test else SITE+"/cancelar-newsletter"
-    notice = '<p style="font-size:12px;font-weight:bold;color:#a81757;">TESTE INTERNO</p>' if test else ""
+    notice = '<p class="cafe-accent" style="font-size:12px;font-weight:bold;color:#a81757;">TESTE INTERNO</p>' if test else ""
     plain = ("TESTE INTERNO\n\n" if test else "") + """Sua Dose de IA Diária
 
 Boas-vindas ao Café com IA!
@@ -33,22 +33,22 @@ By LovAcademy.
 
 Você está recebendo este e-mail porque assinou a newsletter do Café com IA.
 Cancelar inscrição: """+cancel
-    rich = """<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><style>@media only screen and (max-width:480px){.edge{padding:12px!important}.content{padding:32px 22px!important}}</style></head>
-<body style="margin:0;padding:0;background:#131313;font-family:Arial,Helvetica,sans-serif;color:#080808;">
+    rich = """<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><style>.cafe-paper{background-color:#ffffff;background-image:linear-gradient(#ffffff,#ffffff);color:#080808}.cafe-copy{color:#080808}.cafe-accent{color:#FD2683}@media(prefers-color-scheme:dark){.cafe-paper{background-color:#ffffff!important;background-image:linear-gradient(#ffffff,#ffffff)!important;color:#080808!important}.cafe-copy{color:#080808!important;-webkit-text-fill-color:#080808!important}.cafe-accent{color:#FD2683!important;-webkit-text-fill-color:#FD2683!important}}u + .cafe-mail .cafe-copy{background-image:linear-gradient(#080808,#080808);background-clip:text;-webkit-background-clip:text;color:transparent}u + .cafe-mail .cafe-accent{background-image:linear-gradient(#FD2683,#FD2683);background-clip:text;-webkit-background-clip:text;color:transparent}@media only screen and (max-width:480px){.edge{padding:12px!important}.content{padding:32px 22px!important}}</style></head>
+<body class="cafe-mail" style="color-scheme:only light;margin:0;padding:0;background:#131313;font-family:Arial,Helvetica,sans-serif;color:#080808;">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#131313"><tr><td class="edge" align="center" background="{bg}" style="padding:25px 20px;background-color:#131313;background-image:url('{bg}');background-size:cover;background-position:center;">
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#ffffff" style="width:100%;max-width:640px;background:#fff;"><tr><td class="content" style="padding:44px 40px;font-size:15px;line-height:1.6;color:#080808;">
+<table role="presentation" class="cafe-paper" width="100%" cellspacing="0" cellpadding="0" bgcolor="#ffffff" style="width:100%;max-width:640px;background:#fff;background-color:#ffffff;background-image:linear-gradient(#ffffff,#ffffff);color:#080808;"><tr><td class="content cafe-paper" bgcolor="#ffffff" style="padding:44px 40px;font-size:15px;line-height:1.6;color:#080808;background-color:#ffffff;background-image:linear-gradient(#ffffff,#ffffff);color:#080808;">
 <a href="{site}"><img src="{logo}" width="76" alt="Café com IA" style="display:block;width:76px;height:auto;margin:0 auto 30px;border:0;"></a>{notice}
-<h1 style="font-size:30px;line-height:1.15;letter-spacing:-1px;text-align:center;margin:0 0 32px;">Sua Dose de IA Diária</h1>
-<p style="margin:0 0 20px;"><strong>Boas-vindas ao Café com IA!</strong></p>
-<p style="margin:0 0 20px;">Que tal começar o dia com um café e alguns minutos de inteligência artificial?</p>
-<p style="margin:0 0 20px;">Todos os dias, <strong>às 7h da manhã</strong>, você receberá as principais novidades, ferramentas, atualizações e dicas do universo da IA.</p>
-<p style="margin:0 0 24px;">Uma leitura rápida, sem complicação e <strong>totalmente gratuita.</strong></p>
+<h1 class="cafe-copy" style="color:#080808;font-size:30px;line-height:1.15;letter-spacing:-1px;text-align:center;margin:0 0 32px;">Sua Dose de IA Diária</h1>
+<p class="cafe-copy" style="color:#080808;margin:0 0 20px;"><strong>Boas-vindas ao Café com IA!</strong></p>
+<p class="cafe-copy" style="color:#080808;margin:0 0 20px;">Que tal começar o dia com um café e alguns minutos de inteligência artificial?</p>
+<p class="cafe-copy" style="color:#080808;margin:0 0 20px;">Todos os dias, <strong>às 7h da manhã</strong>, você receberá as principais novidades, ferramentas, atualizações e dicas do universo da IA.</p>
+<p class="cafe-copy" style="color:#080808;margin:0 0 24px;">Uma leitura rápida, sem complicação e <strong>totalmente gratuita.</strong></p>
 <hr style="border:0;border-top:1px solid #e5e5e5;margin:30px 0;">
-<p style="margin:0 0 20px;">Para não perder nenhuma edição, adicione nosso e-mail aos seus contatos. Se esta mensagem chegou à aba Promoções ou ao Spam, mova-a para sua caixa de entrada principal.</p>
-<p style="margin:0 0 20px;">Nos vemos na próxima dose!</p>
-<p style="margin:0 0 28px;"><strong>Equipe Café com IA</strong><br>By LovAcademy.</p>
+<p class="cafe-copy" style="color:#080808;margin:0 0 20px;">Para não perder nenhuma edição, adicione nosso e-mail aos seus contatos. Se esta mensagem chegou à aba Promoções ou ao Spam, mova-a para sua caixa de entrada principal.</p>
+<p class="cafe-copy" style="color:#080808;margin:0 0 20px;">Nos vemos na próxima dose!</p>
+<p class="cafe-copy" style="color:#080808;margin:0 0 28px;"><strong>Equipe Café com IA</strong><br>By LovAcademy.</p>
 <hr style="border:0;border-top:1px solid #e5e5e5;margin:28px 0 16px;">
-<p style="font-size:12px;color:#666;line-height:1.5;margin:0;">Você está recebendo este e-mail porque assinou a newsletter do Café com IA.<br><a href="{cancel}" style="color:#555;">Cancelar inscrição</a></p>
+<p class="cafe-copy" style="font-size:12px;color:#080808;line-height:1.5;margin:0;">Você está recebendo este e-mail porque assinou a newsletter do Café com IA.<br><a class="cafe-copy" href="{cancel}" style="color:#080808;">Cancelar inscrição</a></p>
 </td></tr></table></td></tr></table></body></html>"""
     import re
     values={"bg":BG,"site":SITE,"logo":LOGO,"notice":notice,"cancel":escape(cancel,quote=True)}
