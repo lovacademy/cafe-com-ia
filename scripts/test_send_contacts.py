@@ -14,7 +14,7 @@ class ContactTests(unittest.TestCase):
         self.assertTrue(message.is_multipart())
         html=message.get_body(preferencelist=("html",)).get_content()
         plain=message.get_body(preferencelist=("plain",)).get_content()
-        self.assertIn("https://assets.cafecomia.cc/email/Logo.png",html)
+        self.assertIn("https://cafecomia.cc/cafe/email-logo-adaptive.png",html)
         self.assertIn("&lt;script&gt;",html)
         self.assertIn("A &amp; B",html)
         self.assertIn("Olá<br>&lt;img src=x&gt;",html)
