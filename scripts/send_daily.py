@@ -3,6 +3,7 @@ Test is explicit and never reads or writes subscribers or delivery records.
 Production requires both local opt-in and database enabled flag.
 """
 import argparse
+import hashlib
 import os
 import time
 import smtplib
@@ -61,7 +62,7 @@ def message_for(edition, email, token=None, test=False):
     msg["Date"] = formatdate(localtime=False)
     if token:
         msg["List-Unsubscribe"] = "<" + cancel_url(token) + ">"
-        msg["Message-ID"] = "<dose-{}-{}@cafecomia.cc>".format(edition["edition_date"], str(uuid.UUID(token)))
+        msg["Message-ID"] = "<dose-{}-{}@cafecomia.cc>".format(edition["edition_date"], hashlib.sha256(str(uuid.UUID(token)).encode("ascii")).hexdigest()[:32])
     plain, rich = render(edition, token, test)
     msg.set_content(plain)
     msg.add_alternative(rich, subtype="html")
