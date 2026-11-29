@@ -35,8 +35,8 @@ Você está recebendo este e-mail porque assinou a newsletter do Café com IA.
 Cancelar inscrição: """+cancel
     rich = """<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><style>.cafe-paper{background-color:#ffffff;background-image:linear-gradient(#ffffff,#ffffff);color:#080808}.cafe-copy{color:#080808}.cafe-accent{color:#FD2683}@media(prefers-color-scheme:dark){.cafe-paper{background-color:#ffffff!important;background-image:linear-gradient(#ffffff,#ffffff)!important;color:#080808!important}.cafe-copy{color:#080808!important;-webkit-text-fill-color:#080808!important}.cafe-accent{color:#FD2683!important;-webkit-text-fill-color:#FD2683!important}}@media only screen and (max-width:480px){.edge{padding:12px!important}.content{padding:32px 22px!important}}</style></head>
 <body class="cafe-mail" style="color-scheme:light only;margin:0;padding:0;background:#131313;font-family:Arial,Helvetica,sans-serif;color:#080808;">
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#131313"><tr><td class="edge" align="center" background="{bg}" style="padding:25px 20px;background-color:#131313;background-image:url('{bg}');background-size:cover;background-position:center;">
-<table role="presentation" class="cafe-paper" width="100%" cellspacing="0" cellpadding="0" bgcolor="#ffffff" style="width:100%;max-width:640px;background:#fff;background-color:#ffffff;background-image:linear-gradient(#ffffff,#ffffff);color:#080808;"><tr><td class="content cafe-paper" bgcolor="#ffffff" style="padding:44px 40px;font-size:15px;line-height:1.6;color:#080808;background-color:#ffffff;background-image:linear-gradient(#ffffff,#ffffff);color:#080808;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#131313"><tbody><tr><td class="edge" align="center" valign="top" bgcolor="#131313" background="{bg}" style="padding:25px 20px;background-color:#131313;background-image:url('{bg}');background-size:cover;background-position:center;">
+<table role="presentation" class="cafe-paper" align="center" width="100%" cellspacing="0" cellpadding="0" bgcolor="#ffffff" style="width:100%;max-width:640px;background:#fff;background-color:#ffffff;background-image:linear-gradient(#ffffff,#ffffff);color:#080808;border-collapse:collapse;"><tbody><tr><td class="content cafe-paper" bgcolor="#ffffff" style="padding:44px 40px;font-size:15px;line-height:1.6;color:#080808;background-color:#ffffff;background-image:linear-gradient(#ffffff,#ffffff);color:#080808;vertical-align:top;text-align:left;">
 <a href="{site}"><img src="{logo}" width="76" alt="Café com IA" style="display:block;width:76px;height:auto;margin:0 auto 30px;border:0;"></a>{notice}
 <h1 class="cafe-copy" style="color:#080808;font-size:30px;line-height:1.15;letter-spacing:-1px;text-align:center;margin:0 0 32px;">Sua Dose de IA Diária</h1>
 <p class="cafe-copy" style="color:#080808;margin:0 0 20px;"><strong>Boas-vindas ao Café com IA!</strong></p>
@@ -49,14 +49,14 @@ Cancelar inscrição: """+cancel
 <p class="cafe-copy" style="color:#080808;margin:0 0 28px;"><strong>Equipe Café com IA</strong><br>By LovAcademy.</p>
 <hr style="border:0;border-top:1px solid #e5e5e5;margin:28px 0 16px;">
 <p class="cafe-copy" style="font-size:12px;color:#080808;line-height:1.5;margin:0;">Você está recebendo este e-mail porque assinou a newsletter do Café com IA.<br><a class="cafe-copy" href="{cancel}" style="color:#080808;">Cancelar inscrição</a></p>
-</td></tr></table></td></tr></table></body></html>"""
+</td></tr></tbody></table></td></tr></tbody></table></body></html>"""
     import re
     values={"bg":BG,"site":SITE,"logo":LOGO,"notice":notice,"cancel":escape(cancel,quote=True)}
     rich=re.sub(r"\{(bg|site|logo|notice|cancel)\}",lambda m: values[m.group(1)],rich)
     msg=EmailMessage()
     msg["From"]=formataddr(("Café com IA",SENDER))
     msg["To"]=address(email)
-    msg["Subject"]=("[TESTE] " if test else "")+SUBJECT
+    msg["Subject"]=("[TESTE] " + SUBJECT + " | " + uuid.uuid4().hex[:10]) if test else SUBJECT
     msg["Date"]=formatdate(localtime=False)
     msg["Message-ID"]=make_msgid(domain="cafecomia.cc")
     msg.set_content(plain)

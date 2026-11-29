@@ -1,7 +1,29 @@
 import unittest
+from html.parser import HTMLParser
 import send_contacts
 import send_daily
 import send_welcome
+
+class CardCheck(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.tables=[]
+        self.card_text=[]
+        self.card_images=[]
+    def handle_starttag(self, tag, attrs):
+        attrs=dict(attrs)
+        if tag=="table":
+            self.tables.append("cafe-paper" in attrs.get("class","").split())
+        if tag=="img" and any(self.tables):
+            self.card_images.append(attrs.get("src",""))
+    def handle_endtag(self, tag):
+        if tag=="table":
+            if not self.tables:
+                raise AssertionError("Unmatched table")
+            self.tables.pop()
+    def handle_data(self, data):
+        if any(self.tables):
+            self.card_text.append(data)
 
 class LightEmailTests(unittest.TestCase):
     def test_light_surface(self):
@@ -18,6 +40,24 @@ class LightEmailTests(unittest.TestCase):
             self.assertIn('max-width:640px',html)
             self.assertIn(send_daily.BG,html)
             self.assertIn('https://assets.cafecomia.cc/email/Logo.png',html)
+        for html, title, footer in (
+            (contact,"Nova mensagem recebida.","Notificação interna"),
+            (daily,"Dose do Dia","Cancelar assinatura"),
+            (welcome,"Sua Dose de IA Diária","Cancelar inscrição"),
+        ):
+            parser=CardCheck()
+            parser.feed(html)
+            self.assertEqual(parser.tables,[])
+            self.assertIn(title.lower()," ".join(parser.card_text).lower())
+            self.assertIn(footer," ".join(parser.card_text))
+            self.assertIn(send_daily.LOGO,parser.card_images)
+
+    def test_unique_preview_subjects(self):
+        for factory in (
+            lambda: send_welcome.build_message("reader@example.invalid",None,True),
+            lambda: send_daily.message_for(send_daily.sample(),"reader@example.invalid",test=True),
+        ):
+            self.assertNotEqual(factory()["Subject"],factory()["Subject"])
 
 if __name__=="__main__":
     unittest.main()
