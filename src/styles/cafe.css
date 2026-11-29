@@ -760,3 +760,10 @@ html:has(.cafe-app),body:has(.cafe-app){overflow-x:clip}
 }
 .cafe-form.cafe-contact-form{gap:12px}
 .cafe-contact-form label{gap:5px}
+
+/* Align desktop menu icons with the left edge of the wordmark. */
+@media(min-width:701px){
+ .cafe-left nav a.cafe-menu-link{padding-left:0}
+}
+.cafe-contact-verification{min-width:0;max-width:100%}
+.cafe-contact-verification iframe{max-width:100%}

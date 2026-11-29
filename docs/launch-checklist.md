@@ -25,9 +25,10 @@ Atualizado em 29/11/2026. Manter este documento como checklist operacional; marc
 - [ ] Enviar e-mails diários de teste antes de ativar a automação
 
 ## Design e contato
+- [ ] Validar alinhamento esquerdo dos ícones do menu com o logo no desktop
 - [ ] Validar título Últimas Atualizações em uma linha no desktop após deploy
-- [ ] Substituir capa Sobre Nós pelo arquivo original em resolução integral, sem recompressão; original ainda não localizado
+- [ ] Substituir capa Sobre Nós pelo arquivo original em resolução integral, sem recompressão; original PNG 1920 × 1080 recebido; falta enviar ao repositório
 - [ ] Validar espaçamento reduzido do formulário Fale Conosco após deploy
-- [ ] Configurar CAPTCHA no formulário, com validação no backend e teste de spam
+- [ ] Configurar Cloudflare Turnstile no formulário; integração no código, faltam site key, secret e testes
 - [ ] Validar entrega/armazenamento das mensagens de contato, feedback e erros
 - [ ] Revisar URLs canônicas, responsividade e SEO antes do lançamento
