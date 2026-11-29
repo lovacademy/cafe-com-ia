@@ -673,7 +673,7 @@ html:has(.cafe-app),body:has(.cafe-app){overflow-x:clip}
  .cafe-left .cafe-logo-assets,.cafe-left .cafe-logo-assets img{width:77px;height:89px}
  .cafe-left-sticky>.cafe-wordmark{margin-bottom:12px}
  .cafe-left nav{flex:1 0 auto;min-height:0;margin:8px 0 12px;justify-content:center}
- .cafe-left .cafe-menu-stack{gap:clamp(2px,.5dvh,5px);height:auto;min-height:0}
+ .cafe-left .cafe-menu-stack{gap:clamp(3px,calc(2dvh - 8px),10px);height:auto;min-height:0}
  .cafe-left nav a.cafe-menu-link{height:clamp(30px,5dvh,43px);font-size:clamp(14px,1.2vw,18px);gap:11px;padding-inline:11px 15px}
  .cafe-left nav .cafe-icon-slot{width:24px;height:24px}
  .cafe-left-sticky>.cafe-theme-toggle{margin:6px 0 12px}
@@ -699,7 +699,7 @@ html:has(.cafe-app),body:has(.cafe-app){overflow-x:clip}
  .cafe-newsletter form{height:54px}
  .cafe-newsletter button{height:45px}
  .cafe-right-sticky{gap:clamp(12px,2.5dvh,24px)}
- .cafe-topics{flex:0 0 auto;justify-content:flex-start;gap:clamp(8px,1.4dvh,13px)}
+ .cafe-topics{flex:0 0 auto;justify-content:flex-start;gap:clamp(8px,1.8dvh,16px)}
  .cafe-topics a{font-size:16px;gap:11px;padding-block:1px}
  .cafe-topic-icon,.cafe-topic-original img{width:clamp(36px,5.9dvh,47px);height:clamp(36px,5.9dvh,47px)}
  .cafe-updates h2{font-size:15px;margin-bottom:8px}
