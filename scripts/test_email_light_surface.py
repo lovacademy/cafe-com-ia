@@ -44,6 +44,13 @@ class LightEmailTests(unittest.TestCase):
                 self.assertIn('width="560"',html)
                 self.assertIn('max-width:560px;height:auto;',html)
                 self.assertNotIn('class="cafe-logo-wrap"',html)
+            elif html == daily:
+                self.assertIn('class="cafe-logo-wrap"',html)
+                self.assertIn('https://cafecomia.cc/cafe/daily-logo-safe.png',html)
+                self.assertIn('https://cafecomia.cc/cafe/daily-logo-light.png',html)
+                self.assertIn('https://cafecomia.cc/cafe/daily-logo-dark.png',html)
+                self.assertIn('width="79"',html)
+                self.assertNotIn('email-logo-adaptive.png',html)
             else:
                 self.assertIn('class="cafe-logo-wrap"',html)
                 self.assertIn('padding:10px;overflow:visible;',html)
@@ -63,7 +70,7 @@ class LightEmailTests(unittest.TestCase):
             self.assertNotIn('color:transparent',html)
             self.assertIn('max-width:640px',html)
             self.assertIn(send_daily.BG,html)
-            if html != welcome:
+            if html == contact:
                 self.assertIn('https://assets.cafecomia.cc/email/Logo.png',html)
         for html, title, footer in (
             (contact,"Nova mensagem recebida.","Notificação interna"),
@@ -75,7 +82,7 @@ class LightEmailTests(unittest.TestCase):
             self.assertEqual(parser.tables,[])
             self.assertIn(title.lower()," ".join(parser.card_text).lower())
             self.assertIn(footer," ".join(parser.card_text))
-            self.assertIn("https://assets.cafecomia.cc/email/welcome-cover.png" if html == welcome else send_daily.LOGO,parser.card_images)
+            self.assertIn("https://assets.cafecomia.cc/email/welcome-cover.png" if html == welcome else ("https://cafecomia.cc/cafe/daily-logo-safe.png" if html == daily else send_daily.LOGO),parser.card_images)
 
     def test_unique_preview_subjects(self):
         for factory in (

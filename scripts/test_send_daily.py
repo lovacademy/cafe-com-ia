@@ -34,6 +34,17 @@ class DailyTests(unittest.TestCase):
             self.assertIsNone(actual["items"][0]["image_url"])
             self.assertEqual(actual["items"][1]["image_url"],"https://example.com/cover.png")
             self.assertEqual(edition["items"][0]["image_url"],"/news/dose-chatgpt.png")
+    def test_daily_subject_and_brand(self):
+        msg=send_daily.message_for(send_daily.sample(),"test@example.com")
+        self.assertEqual(str(msg["Subject"]),"☕ Dose Do Dia")
+        html=msg.get_payload()[1].get_payload(decode=True).decode("utf-8")
+        for kind in ("light","dark","safe"):
+            self.assertIn("https://cafecomia.cc/cafe/daily-logo-"+kind+".png",html)
+        self.assertNotIn("email-logo-adaptive.png",html)
+        self.assertIn('width="79"',html)
+        self.assertRegex(html,r'<h1[^>]+font-size:22px')
+        self.assertRegex(html,r'<h2[^>]+font-size:22px')
+        self.assertIn("font-size:15px;line-height:1.6",html)
     def test_token(self):
         token="81565c46-8099-4b4a-bd47-bb06898fb10f"
         message=send_daily.message_for(send_daily.sample(),"test@example.com",token)
