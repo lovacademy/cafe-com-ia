@@ -1,5 +1,6 @@
 import "./lib/error-capture";
 import {cafeApi} from "./lib/cafe-server";
+import {publicEndpoint} from "./lib/cafe-public-cache";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
@@ -51,6 +52,7 @@ function isH3SwallowedErrorBody(body: string): boolean {
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      if(new URL(request.url).pathname==="/api/cafe/public")return await publicEndpoint(request);
       if(new URL(request.url).pathname.startsWith("/api/cafe/"))return await cafeApi(request,env);
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);

@@ -1,3 +1,6 @@
+import {invalidatePublic} from "./cafe-public-cache";
+import {youtubeId,approvedVideoUrl} from "./cafe-video";
+import {uploadCover} from "./cafe-media";
 import {isContentType} from "./cafe-content-type";
 import {safeReturnPath,newPkce} from "./cafe-oauth";
 import {normalizeUsername} from "./cafe-username";
@@ -6,7 +9,7 @@ import {illustratedEditionItem,type EditionItem} from "./cafe-edition-images";
 type Env=Record<string,string|undefined>;
 type User={id:string;email:string;email_confirmed_at?:string};
 type AuthToken={access_token:string;refresh_token:string;expires_in:number;user:User};
-type PostInput={content_type:import("./cafe-content-type").ContentType;slug:string;title:string;summary:string;paragraphs:string[];topic:string;author:"manual"|"automatic";source_url:string;source_name:string;image_url:string|null;image_alt:string|null;source_event_key?:string;status:"published"};
+type PostInput={content_type:import("./cafe-content-type").ContentType;slug:string;title:string;summary:string;paragraphs:string[];topic:string;author:"manual"|"automatic";source_url:string;source_name:string;image_url:string|null;image_alt:string|null;youtube_id:string|null;video_url:string|null;source_event_key?:string;status:"published"};
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const emailRegex=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const topics=new Set(["chatgpt","claude","lovable","codex","gemini","desenvolvimento","automacao","ferramentas"]);
@@ -19,14 +22,18 @@ function url(v:unknown){const s=str(v,2048);try{const u=new URL(s);if(u.protocol
 function cookie(req:Request,name:string){return req.headers.get("cookie")?.split(";").map(x=>x.trim()).find(x=>x.startsWith(name+"="))?.slice(name.length+1)??"";}
 function setCookie(name:string,value:string,maxAge:number,secure:boolean){return name+"="+value+"; Path=/; HttpOnly; SameSite=Lax; Max-Age="+maxAge+(secure?"; Secure":"");}
 function json(data:unknown,status=200,cookies:string[]=[]){const h=new Headers({"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"});cookies.forEach(c=>h.append("Set-Cookie",c));return new Response(JSON.stringify(data),{status,headers:h});}
-function parsePost(body:Record<string,unknown>,author:"manual"|"automatic"):PostInput{
+function parsePost(body:Record<string,unknown>,author:"manual"|"automatic",mediaOrigin?:string):PostInput{
  const contentType=body.content_type;if(!isContentType(contentType))throw new ApiError(400,"Escolha o tipo de publicação: Dica ou Atualização.");
  const slug=str(body.slug,180);if(!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug))bad("Slug inválido.");const topic=str(body.topic,40);if(!topics.has(topic))bad("Categoria inválida.");
  const paragraphs=typeof body.body==="string"?body.body.trim().split(/\n\s*\n/).map(p=>p.trim()).filter(Boolean):Array.isArray(body.paragraphs)?body.paragraphs.map(p=>str(p,1500)):[];
  if(paragraphs.length<1||paragraphs.length>3||paragraphs.join(" ").length>3500)bad("Use de um a três parágrafos curtos.");
  if(body.format==="quick"&&paragraphs.length!==1)bad("Publicação rápida deve ter um parágrafo.");
  if(body.format==="full"&&paragraphs.length<2)bad("Publicação completa deve ter dois ou três parágrafos.");
- return {content_type:contentType,slug,title:str(body.title,180),summary:str(body.summary,600),paragraphs,topic,author,source_url:url(body.source_url),source_name:str(body.source_name,160),image_url:paragraphs.length>1&&body.image_url?url(body.image_url):null,image_alt:paragraphs.length>1&&body.image_url?str(body.image_alt,300):null,status:"published",...(author==="automatic"?{source_event_key:str(body.source_event_key,500)}:{})};
+ const youtube=youtubeId(body.youtube_url),video=approvedVideoUrl(body.video_url,mediaOrigin);
+ if(body.youtube_url&&!youtube)bad("Informe um link válido do YouTube.");
+ if(body.video_url&&!video)bad("Use um MP4 autorizado no domínio de mídia.");
+ if(youtube&&video)bad("Escolha apenas um vídeo.");
+ return {youtube_id:youtube,video_url:video,content_type:contentType,slug,title:str(body.title,180),summary:str(body.summary,600),paragraphs,topic,author,source_url:url(body.source_url),source_name:str(body.source_name,160),image_url:paragraphs.length>1&&body.image_url?url(body.image_url):null,image_alt:paragraphs.length>1&&body.image_url?str(body.image_alt,300):null,status:"published",...(author==="automatic"?{source_event_key:str(body.source_event_key,500)}:{})};
 }
 export async function cafeApi(request:Request,runtime:unknown):Promise<Response>{
  const env:Env={...(typeof process!=="undefined"?process.env:{}),...(runtime&&typeof runtime==="object"?runtime as Env:{})};
@@ -34,14 +41,15 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
  const action=new URL(request.url).pathname.replace(/^\/api\/cafe\//,"");
  const cookies:string[]=[];
  const callback=action==="google-callback";
+ const upload=action==="admin-upload-image"||action==="automation-upload-image";
  function oauthRedirect(outcome:"google"|"error",extra:string[]=[]){let next="/";try{next=safeReturnPath(decodeURIComponent(cookie(request,"cafe_oauth_next")));}catch{}const target=new URL(next,new URL(request.url).origin);target.searchParams.set("cafe_auth",outcome);const h=new Headers({Location:target.href,"Cache-Control":"no-store","Referrer-Policy":"no-referrer"});[setCookie("cafe_oauth_verifier","",0,secure),setCookie("cafe_oauth_next","",0,secure),...extra].forEach(c=>h.append("Set-Cookie",c));return new Response(null,{status:303,headers:h});}
  try{
   if(callback?request.method!=="GET":request.method!=="POST")return json({error:"Método inválido."},405);
-  if(!callback&&action!=="automation-post"&&action!=="automation-edition"&&request.headers.get("origin")!==new URL(request.url).origin)throw new ApiError(403,"Origem inválida.");
+  if(!callback&&action!=="automation-post"&&action!=="automation-edition"&&action!=="automation-upload-image"&&request.headers.get("origin")!==new URL(request.url).origin)throw new ApiError(403,"Origem inválida.");
   if(action==="privacy-clear")return json({ok:true},200,[setCookie("cafe_visitor","",0,secure)]);
   if(!env.SUPABASE_URL||!env.SUPABASE_ANON_KEY||!env.SUPABASE_SERVICE_ROLE_KEY)throw new ApiError(503,"Serviço ainda não configurado.");
-  if(!callback&&!request.headers.get("content-type")?.startsWith("application/json"))throw new ApiError(415,"Formato inválido.");
-  const raw=callback?"{}":await request.text();if(raw.length>(action==="admin-avatar"?40000:20000))throw new ApiError(413,"Solicitação muito grande.");
+  if(!callback&&!upload&&!request.headers.get("content-type")?.startsWith("application/json"))throw new ApiError(415,"Formato inválido.");
+  const raw=callback||upload?"{}":await request.text();if(raw.length>(action==="admin-avatar"?40000:20000))throw new ApiError(413,"Solicitação muito grande.");
   let body:Record<string,unknown>;try{body=JSON.parse(raw);if(!body||typeof body!=="object"||Array.isArray(body))bad("Dados inválidos.");}catch{throw new ApiError(400,"Dados inválidos.");}
   const base=env.SUPABASE_URL.replace(/\/$/,"");
   async function call<T>(path:string,method="GET",data?:unknown,options:{key?:string;token?:string;prefer?:string}={}):Promise<T>{
@@ -80,30 +88,32 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
   if(action==="logout"){const t=cookie(request,"cafe_session");if(t)try{await auth("logout?scope=local","POST",undefined,t);}catch{}return json({ok:true},200,[setCookie("cafe_session","",0,secure)]);}
   if(action==="read"){if(cookie(request,"cafe_cookie_choice")!=="v1-analytics")return json({ok:true,counted:false},200,[setCookie("cafe_visitor","",0,secure)]);let visitor=cookie(request,"cafe_visitor");if(!uuid.test(visitor)){visitor=crypto.randomUUID();cookies.push(setCookie("cafe_visitor",visitor,86400*30,secure));}await limit("read-ip",ip,160);await rest("rpc/cafe_record_read","POST",{p_post:id(body.id),p_visitor:visitor});return json({ok:true},200,cookies);}
   if(action==="contact"){if(body.website)bad("Solicitação inválida.");await limit("contact-ip",ip,6);await rest("cafe_contacts","POST",{name:str(body.name,120),email:mail(body.email),subject:str(body.subject,160),message:str(body.message,3000)});return json({ok:true});}
-  if(action==="automation-post"||action==="automation-edition"){
+  if(action==="automation-post"||action==="automation-edition"||action==="automation-upload-image"){
    const expected=env.CAFE_AUTOMATION_TOKEN;const actual=request.headers.get("authorization")?.replace(/^Bearer /,"")??"";
    if(!expected||expected.length<32||actual!==expected)throw new ApiError(403,"Automação não autorizada.");
-   if(action==="automation-post"){const post=parsePost(body,"automatic");await rest("cafe_posts?on_conflict=source_event_key","POST",post,"resolution=ignore-duplicates,return=minimal");return json({ok:true});}
+   if(action==="automation-upload-image"){await limit("automation-upload","editorial",40);try{return json({url:await uploadCover(request,runtime,env.CAFE_MEDIA_PUBLIC_URL)});}catch(e){throw new ApiError(400,e instanceof Error?e.message:"Falha no upload.");}}
+   if(action==="automation-post"){const post=parsePost(body,"automatic",env.CAFE_MEDIA_PUBLIC_URL);await rest("cafe_posts?on_conflict=source_event_key","POST",post,"resolution=ignore-duplicates,return=minimal");await invalidatePublic("posts",post.slug);return json({ok:true});}
    const date=str(body.edition_date,10);const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const localDate=["year","month","day"].map(k=>parts.find(p=>p.type===k)?.value).join("-");if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date!==localDate)bad("A edição deve corresponder à data local atual.");
    if(!Array.isArray(body.slugs)||body.slugs.length<1||body.slugs.length>3)bad("Selecione de uma a três publicações.");
    const slugs=[...new Set((body.slugs as unknown[]).map(x=>str(x,180)))];if(slugs.length!==(body.slugs as unknown[]).length)bad("Publicações repetidas.");
    const overrides=new Map<string,{image_url:string;image_alt:string}>();
    if(body.images!==undefined){if(!Array.isArray(body.images)||body.images.length>3)bad("Imagens da edição inválidas.");for(const rawImage of body.images as unknown[]){if(!rawImage||typeof rawImage!=="object"||Array.isArray(rawImage))bad("Imagem da edição inválida.");const image=rawImage as Record<string,unknown>;const slug=str(image.slug,180);if(!slugs.includes(slug)||overrides.has(slug))bad("Imagem não corresponde a uma publicação da edição.");overrides.set(slug,{image_url:url(image.image_url),image_alt:str(image.image_alt,300)});}}
    const items=[];for(const slug of slugs){const rows=await rest<EditionItem[]>("cafe_posts?select=slug,title,summary,topic,image_url,image_alt&status=eq.published&published_at=lte."+encodeURIComponent(new Date().toISOString())+"&slug=eq."+encodeURIComponent(slug)+"&limit=1");if(!rows.length)bad("Publicação indisponível.");items.push(illustratedEditionItem({...rows[0],...overrides.get(slug)}));}
-   await rest("cafe_editions?on_conflict=edition_date","POST",{edition_date:date,title:str(body.title,180),items},"resolution=ignore-duplicates,return=minimal");return json({ok:true});
+   await rest("cafe_editions?on_conflict=edition_date","POST",{edition_date:date,title:str(body.title,180),items},"resolution=ignore-duplicates,return=minimal");await invalidatePublic("edition");return json({ok:true});
   }
   if(action.startsWith("admin-")){
-   await admin();
+   const editor=await admin();
+   if(action==="admin-upload-image"){await limit("admin-upload",editor.id,40);try{return json({url:await uploadCover(request,runtime,env.CAFE_MEDIA_PUBLIC_URL)});}catch(e){throw new ApiError(400,e instanceof Error?e.message:"Falha no upload.");}}
    if(action==="admin-avatar"){
     if(body.author!=="manual"&&body.author!=="automatic")bad("Perfil editorial inválido.");
     const avatar=str(body.avatar,36000);const prefix="data:image/webp;base64,";if(!/^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/.test(avatar))bad("Envie uma imagem WebP válida.");
     let bytes="";try{bytes=atob(avatar.slice(prefix.length));}catch{bad("Imagem inválida.");}
     if(bytes.length<20||bytes.length>27000||bytes.slice(0,4)!=="RIFF"||bytes.slice(8,12)!=="WEBP"||!["VP8 ","VP8L","VP8X"].includes(bytes.slice(12,16)))bad("Imagem WebP inválida.");
-    await rest("cafe_editorial_profiles?on_conflict=author","POST",{author:body.author,avatar,updated_at:new Date().toISOString()},"resolution=merge-duplicates,return=minimal");return json({ok:true});
+    await rest("cafe_editorial_profiles?on_conflict=author","POST",{author:body.author,avatar,updated_at:new Date().toISOString()},"resolution=merge-duplicates,return=minimal");await invalidatePublic("profiles");return json({ok:true});
    }
    if(action==="admin-list"){const [posts,settings]=await Promise.all([rest<unknown[]>("cafe_posts?select=*&order=published_at.desc&limit=100"),rest<Record<string,unknown>[]>("cafe_settings?id=eq.1")]);return json({posts,settings:{...settings[0],send_hour:String(settings[0]?.send_hour??"07:00").slice(0,5),smtp_ready:env.CAFE_SMTP_READY==="true"}});}
-   if(action==="admin-post"){const post=parsePost(body,"manual");if(body.id){const original=await rest<{author:string;slug:string}[]>("cafe_posts?select=author,slug&id=eq."+id(body.id));if(!original.length)bad("Publicação não encontrada.");await rest("cafe_posts?id=eq."+id(body.id),"PATCH",{...post,slug:original[0].slug,author:original[0].author,updated_at:new Date().toISOString()});}else await rest("cafe_posts","POST",post);return json({ok:true});}
-   if(action==="admin-unpublish"){await rest("cafe_posts?id=eq."+id(body.id),"PATCH",{status:"withdrawn",updated_at:new Date().toISOString()});return json({ok:true});}
+   if(action==="admin-post"){const post=parsePost(body,"manual",env.CAFE_MEDIA_PUBLIC_URL);if(body.id){const original=await rest<{author:string;slug:string}[]>("cafe_posts?select=author,slug&id=eq."+id(body.id));if(!original.length)bad("Publicação não encontrada.");await rest("cafe_posts?id=eq."+id(body.id),"PATCH",{...post,slug:original[0].slug,author:original[0].author,updated_at:new Date().toISOString()});}else await rest("cafe_posts","POST",post);await invalidatePublic("posts");return json({ok:true});}
+   if(action==="admin-unpublish"){await rest("cafe_posts?id=eq."+id(body.id),"PATCH",{status:"withdrawn",updated_at:new Date().toISOString()});await invalidatePublic("posts");return json({ok:true});}
    if(action==="admin-settings"){const hour=str(body.send_hour,5);if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(hour))bad("Horário inválido.");if(body.enabled===true&&env.CAFE_SMTP_READY!=="true")bad("Configure o SMTP antes de ativar.");await rest("cafe_settings?id=eq.1","PATCH",{sender_name:str(body.sender_name,120),sender_email:mail(body.sender_email),send_hour:hour,enabled:body.enabled===true});return json({ok:true});}
   }
   const u=await user();if(!u)throw new ApiError(401,"Entre com seu e-mail.");

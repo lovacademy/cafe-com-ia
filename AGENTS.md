@@ -109,3 +109,5 @@ Dicas and Atualizações pages follow Feed/Explorar/Em alta: no visible page hea
 Keep the name Dose do dia. Mobile drawer links use 10px top and bottom padding, auto height and responsive minimum row heights 45–58px; retain accessible scrolling on short screens. Desktop navigation unchanged.
 
 Desktop left navigation: fit vertical inter-item spacing responsively to 2–8px and row heights to 32–48px, preserving centered navigation, typography and glass selected states. Mobile drawer remains unchanged; existing sidebar overflow protects access on short viewports.
+
+Cost-aware production: cache only public allowlisted JSON via src/lib/cafe-public-cache.ts, never authenticated HTML/session/reactions; short TTLs and local invalidation, no global purge claim. Ten quality automatic publications/day target, no forced duplicates, one daily newsletter. Native R2 binding CAFE_MEDIA for optimized cover uploads; YouTube official click-to-load embed and glass HTML5 player for authorized own MP4. Apply dedicated migration 004 before runtime configuration. No credentials in GitHub.

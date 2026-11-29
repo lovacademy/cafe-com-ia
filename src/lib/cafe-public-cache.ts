@@ -1,0 +1,72 @@
+// Public data only. Never pass session cookies or service-role credentials here.
+type PublicKind="feed"|"post"|"edition"|"profiles";
+export type PublicQuery={kind:PublicKind;mode?:string;topic?:string;q?:string;offset?:number;limit?:number;slug?:string;date?:string};
+type PublicConfig={url:string;key:string;origin:string};
+const modes=new Set(["feed","latest","trending","tips","updates"]);
+const topics=new Set(["","chatgpt","claude","lovable","codex","gemini","desenvolvimento","automacao","ferramentas"]);
+const slugPattern=/^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export function normalizePublicQuery(p:URLSearchParams):PublicQuery{
+ const kind=p.get("kind");
+ if(kind==="feed"){const mode=p.get("mode")??"feed",topic=p.get("topic")??"",q=(p.get("q")??"").trim(),offset=Number(p.get("offset")??0),limit=Number(p.get("limit")??8);if(!modes.has(mode)||!topics.has(topic)||q.length>120||!Number.isInteger(offset)||offset<0||offset>50000||![3,5,8].includes(limit))throw Error("Consulta inválida.");return {kind,mode,topic,q,offset,limit};}
+ if(kind==="post"){const slug=p.get("slug")??"";if(slug.length>180||!slugPattern.test(slug))throw Error("Slug inválido.");return {kind,slug};}
+ if(kind==="edition"){const date=p.get("date")??"";if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date)))throw Error("Data inválida.");return {kind,date};}
+ if(kind==="profiles")return {kind};
+ throw Error("Consulta inválida.");
+}
+export function queryParams(q:PublicQuery){const p=new URLSearchParams();for(const [k,v] of Object.entries(q))if(v!==undefined)p.set(k,String(v));return p;}
+export function publicConfig():PublicConfig{
+ return {url:import.meta.env.VITE_SUPABASE_URL??"",key:import.meta.env.VITE_SUPABASE_ANON_KEY??"",origin:import.meta.env.VITE_CAFE_PUBLIC_URL??"https://lovacademyhub.lovable.app"};
+}
+const columns="id,slug,title,summary,paragraphs,topic,content_type,author,source_url,source_name,image_url,image_alt,youtube_id,video_url,published_at,likes,saves,reads";
+export function upstreamQuery(q:PublicQuery):{path:string;body?:Record<string,unknown>}{
+ if(q.kind==="feed"){const base={p_topic:q.topic,p_query:q.q,p_offset:q.offset,p_limit:q.limit};return q.mode==="tips"||q.mode==="updates"?{path:"rpc/cafe_editorial_feed?select="+columns,body:{...base,p_content_type:q.mode==="tips"?"tip":"update"}}:{path:"rpc/cafe_feed?select="+columns,body:{...base,p_mode:q.mode}};}
+ if(q.kind==="post")return {path:"cafe_posts?select="+columns+"&slug=eq."+encodeURIComponent(q.slug!)+"&limit=1"};
+ if(q.kind==="edition")return {path:"cafe_editions?select=edition_date,published_at,title,items&edition_date=eq."+encodeURIComponent(q.date!)+"&limit=1"};
+ return {path:"cafe_editorial_profiles?select=author,avatar"};
+}
+export function cacheSeconds(q:PublicQuery){return q.kind==="post"?120:q.kind==="edition"?60:q.kind==="profiles"?300:q.q?0:180;}
+type EdgeCache={match:(key:Request)=>Promise<Response|undefined>;put:(key:Request,value:Response)=>Promise<void>;delete:(key:Request)=>Promise<boolean>};
+function edge(){try{return (globalThis.caches as unknown as {default?:EdgeCache}|undefined)?.default;}catch{return undefined;}}
+const memory=new Map<string,{until:number;data:unknown}>();
+const pending=new Map<string,Promise<unknown>>();
+const known=new Map<string,PublicQuery>();
+const MAX=128;
+let generation=0;
+function remember<T>(map:Map<string,T>,k:string,v:T){map.delete(k);map.set(k,v);while(map.size>MAX){const first=map.keys().next().value;if(first===undefined)break;map.delete(first);}}
+function keyFor(config:PublicConfig,q:PublicQuery){const u=new URL("/__cafe_public_cache/v2",config.origin);u.search=queryParams(q).toString();u.searchParams.set("project",new URL(config.url).hostname);return u.href;}
+async function upstream(config:PublicConfig,q:PublicQuery,signal?:AbortSignal){
+ const {path,body}=upstreamQuery(q);
+ const res=await fetch(config.url.replace(/\/$/,"")+"/rest/v1/"+path,{method:body?"POST":"GET",signal,headers:{apikey:config.key,Authorization:"Bearer "+config.key,"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});
+ if(!res.ok)throw Error("Não foi possível carregar as publicações.");
+ return res.json();
+}
+export async function readPublic<T>(q0:PublicQuery,config=publicConfig(),signal?:AbortSignal):Promise<T>{
+ const q=normalizePublicQuery(queryParams(q0));
+ if(!config.url||!config.key)throw Error("Serviço ainda não configurado.");
+ const ttl=cacheSeconds(q);
+ if(!ttl)return upstream(config,q,signal) as Promise<T>;
+ const k=keyFor(config,q),cache=edge(),request=new Request(k),version=generation;
+ const existing=pending.get(k);if(existing)return existing as Promise<T>;
+ const work=(async()=>{
+  remember(known,k,q);
+  if(cache){try{const hit=await cache.match(request);if(hit)return await hit.json();}catch{/* fail open */}}
+  const local=memory.get(k);if(local&&local.until>Date.now())return local.data;
+  // Shared work deliberately not tied to an individual reader abort.
+  const data=await upstream(config,q,AbortSignal.timeout(8000));
+  const age=Array.isArray(data)&&data.length===0?Math.min(30,ttl):ttl;
+  if(version===generation){remember(memory,k,{until:Date.now()+age*1000,data});if(cache){try{await cache.put(request,new Response(JSON.stringify(data),{headers:{"Content-Type":"application/json","Cache-Control":"public, max-age="+age}}));}catch{/* bounded isolate cache remains */}}}
+  return data;
+ })();
+ if(pending.size<MAX)pending.set(k,work);
+ try{return await work as T;}finally{if(pending.get(k)===work)pending.delete(k);}
+}
+// Local invalidation only: other Cloudflare locations expire by TTL. No private state.
+export async function invalidatePublic(kind:"posts"|"edition"|"profiles",slug?:string){
+ generation++;const cache=edge();const keys=[...known].filter(([,q])=>kind==="posts"?(q.kind==="feed"||(q.kind==="post"&&(!slug||q.slug===slug))):q.kind===kind);
+ await Promise.all(keys.map(async ([k])=>{memory.delete(k);pending.delete(k);known.delete(k);if(cache)try{await cache.delete(new Request(k));}catch{/* TTL fallback */}}));
+}
+export async function publicEndpoint(request:Request):Promise<Response>{
+ if(request.method!=="GET")return new Response(null,{status:405,headers:{"Cache-Control":"no-store"}});
+ let q:PublicQuery;try{q=normalizePublicQuery(new URL(request.url).searchParams);}catch{return Response.json({error:"Consulta inválida."},{status:400,headers:{"Cache-Control":"no-store"}});}
+ try{const data=await readPublic(q,publicConfig(),request.signal);return Response.json(data,{headers:{"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});}catch{return Response.json({error:"Não foi possível carregar as publicações."},{status:503,headers:{"Cache-Control":"no-store"}});}
+}
