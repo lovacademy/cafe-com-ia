@@ -90,12 +90,12 @@ Desktop and mobile loading: white original cup outline, white liquid at 50% opac
 
 Mobile gradient source: Figma LOVACADEMY node 498:2414; exact original SVG export in public/cafe/mobile-background.svg, 1080×788 intrinsic size, scaled proportionally to viewport width and anchored to document top. Dark theme only; no repeat, no runtime Figma dependency, no fixed background. Retain desktop, light theme, mobile header/divider and fixed controls. Cup remains white with 50% white liquid and 0.5s duration (0.45s fill + 0.05s full hold), shared with pull refresh.
 
-Article detail: move the single reaction row below the article body, topic and source, before the newsletter. Mobile article heading shares the feed title token (--cf-title: 16.1px) and the feed line-height (1.26), weight and tracking. Desktop title unchanged.
+Article detail: move the single reaction row below the article body, topic and source, before the newsletter. Mobile article heading shares the feed title token (--cf-title: 17.71px) and the feed line-height (1.26), weight and tracking. Desktop title unchanged.
 
 Mobile newsletter: heading 'Assine a Newsletter:' on its own line, followed by 'Seu café da manhã com uma dose de IA'; submit label 'Assine'. Desktop retains inline copy and 'Assinar Newsletter'. Shared cup loader duration is 500ms (450ms fill, 50ms hold).
 
 Daily edition items: title, summary, Ler mais link, then image, on all screen sizes (same reading order as Feed). Initial branded cup loader is shared by desktop and mobile; pull refresh remains mobile-only. Keep 500ms total (450ms fill + 50ms hold), original white cup, white liquid at 50% opacity, and 12px blur.
 
-Mobile publication titles are 30% smaller: feed and individual article 16.1px (formerly 23px), daily item 14px (formerly 20px). No editorial card hover outlines, glass backgrounds, or shrinking on mobile; preserve keyboard focus and #2D2D2D dividers between posts. Desktop typography and hover unchanged.
+Mobile publication titles: feed and individual article 17.71px (10% larger than 16.1px), daily item 15.4px (10% larger than 14px). No editorial card hover outlines, glass backgrounds, or shrinking on mobile; preserve keyboard focus and #2D2D2D dividers between posts. Desktop typography and hover unchanged.
 
 Desktop initial cup loading: explicitly blur the underlying .cafe-app by 12px while the initial overlay exists, keeping the cup sharp and preserving the mobile backdrop blur. Avoid double blur; fail open after 5 seconds if hydration fails and skip under reduced-motion preference. Normal duration remains 500ms.
