@@ -123,34 +123,34 @@ def production():
     claimed = set()
     offset = 0
     while True:
-        rows = rest("cafe_delivery?edition_date=eq."+day+"&select=user_id&order=user_id&limit=500&offset="+str(offset)) or []
-        claimed.update(r["user_id"] for r in rows)
+        rows = rest("cafe_newsletter_deliveries?edition_date=eq."+day+"&select=subscriber_id&order=subscriber_id&limit=500&offset="+str(offset)) or []
+        claimed.update(r["subscriber_id"] for r in rows)
         if len(rows)<500:
             break
         offset += len(rows)
     pending = []
     cursor = ""
     while len(pending)<limit:
-        path = "cafe_subscribers?active=eq.true&select=user_id,email,unsubscribe_token&order=user_id&limit=100"
+        path = "cafe_newsletter_subscriptions?active=eq.true&select=id,email,unsubscribe_token&order=id&limit=100"
         if cursor:
-            path += "&user_id=gt."+cursor
+            path += "&id=gt."+cursor
         rows = rest(path) or []
-        pending.extend(r for r in rows if r["user_id"] not in claimed)
+        pending.extend(r for r in rows if r["id"] not in claimed)
         if len(rows)<100:
             break
-        cursor = str(uuid.UUID(rows[-1]["user_id"]))
+        cursor = str(uuid.UUID(rows[-1]["id"]))
     if not pending:
         return
     with smtp_connection() as smtp:
         for sub in pending[:limit]:
-            uid = str(uuid.UUID(sub["user_id"]))
-            target = "cafe_delivery?edition_date=eq."+day+"&user_id=eq."+uid
-            claim = rest("cafe_delivery?on_conflict=edition_date,user_id","POST",{"edition_date":day,"user_id":uid,"status":"claimed"},"resolution=ignore-duplicates,return=representation")
+            uid = str(uuid.UUID(sub["id"]))
+            target = "cafe_newsletter_deliveries?edition_date=eq."+day+"&subscriber_id=eq."+uid
+            claim = rest("cafe_newsletter_deliveries?on_conflict=edition_date,subscriber_id","POST",{"edition_date":day,"subscriber_id":uid,"status":"claimed"},"resolution=ignore-duplicates,return=representation")
             if not claim:
                 continue
             status = "failed"
             try:
-                current = rest("cafe_subscribers?user_id=eq."+uid+"&active=eq.true&select=email,unsubscribe_token") or []
+                current = rest("cafe_newsletter_subscriptions?id=eq."+uid+"&active=eq.true&select=email,unsubscribe_token") or []
                 if current:
                     row = current[0]
                     if not smtp.send_message(message_for(edition,row["email"],row["unsubscribe_token"])):

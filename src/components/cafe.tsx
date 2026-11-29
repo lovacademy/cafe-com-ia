@@ -118,22 +118,12 @@ export function CafeLayout({children,active="/",latest:items=[]}:{children:React
 }
 export { SearchBox } from "@/components/ui/cafe-search";
 export function Newsletter(){
- const auth=useAuth();const [email,setEmail]=useState(""),[status,setStatus]=useState(""),[busy,setBusy]=useState(false);
- const submitted=useRef(false);
- useEffect(()=>{if(auth.session?.email)setEmail(previous=>previous||auth.session!.email);else if(!submitted.current)setEmail("");},[auth.session?.email]);
- async function submit(e:FormEvent){
-  e.preventDefault();if(busy)return;setStatus("");submitted.current=true;
-  if(!configured){setStatus("A newsletter ainda não está disponível nesta prévia.");return;}
-  if(!auth.session||auth.session.email.toLowerCase()!==email.trim().toLowerCase()||!auth.session.username){
-   auth.open(email.trim());setStatus("Confirme seu e-mail, conclua seu cadastro e clique novamente em Assinar Newsletter.");return;
-  }
-  setBusy(true);
-  try{await api("subscribe");await auth.refresh();setStatus("Inscrição confirmada. Você receberá sua dose diária às 7h.");}
-  catch(e){setStatus(e instanceof Error?e.message:"Não foi possível inscrever.");}finally{setBusy(false);}
- }
- return <section className="cafe-newsletter"><p><strong>Assine a Newsletter:</strong>{" "}<span className="cafe-newsletter-copy">Seu café da manhã com uma dose de IA</span></p>
- {auth.session?.newsletter_active?<p className="cafe-newsletter-status">Você já está inscrito. <a href="/cancelar-newsletter">Cancelar assinatura</a></p>:<><form onSubmit={submit}><input type="email" aria-label="E-mail para newsletter" placeholder="Insira o seu melhor e-mail" required maxLength={254} autoComplete="email" value={email} onChange={e=>{setEmail(e.target.value);setStatus("");}}/><button disabled={busy||!auth.ready}><Mail size={14}/><span className="cafe-newsletter-desktop-label">{busy?"Inscrevendo...":"Assinar Newsletter"}</span><span className="cafe-newsletter-mobile-label">{busy?"Enviando...":"Assine"}</span></button></form><small className="cafe-newsletter-consent">Ao assinar, você concorda em receber a Dose do Dia por e-mail. <a href="/politica-newsletter">Saiba mais</a>.</small></>}
- {status&&<span role="status" className="cafe-newsletter-status">{status}</span>}</section>;
+ const auth=useAuth();const [email,setEmail]=useState(""),[status,setStatus]=useState(""),[busy,setBusy]=useState(false),[token,setToken]=useState(""),[attempt,setAttempt]=useState(0),[confirm,setConfirm]=useState(""),[showCheck,setShowCheck]=useState(false);
+ useEffect(()=>{if(auth.session?.email)setEmail(previous=>previous||auth.session!.email);},[auth.session?.email]);
+ useEffect(()=>{if(location.pathname==="/dose-do-dia"){const t=new URLSearchParams(location.hash.slice(1)).get("confirm")??"";if(/^[0-9a-f-]{36}$/i.test(t))setConfirm(t);}},[]);
+ async function submit(e:FormEvent){e.preventDefault();if(busy)return;if(!showCheck){setShowCheck(true);return;}if(!token)return;setBusy(true);setStatus("");try{await api("subscribe",{email,turnstile_token:token});setStatus("Confira sua caixa de entrada! Enviamos as instruções para confirmar sua Dose Diária de IA, caso necessário.");setShowCheck(false);}catch(e){setStatus(e instanceof Error?e.message:"Não foi possível inscrever.");}finally{setBusy(false);setToken("");setAttempt(n=>n+1);}}
+ async function confirmSignup(){setBusy(true);try{await api("newsletter-confirm",{token:confirm});setConfirm("");history.replaceState(history.state,"",location.pathname+location.search);setStatus("Você está dentro! Sua Dose Diária de IA está confirmada.");if(auth.session)await auth.refresh();}catch(e){setStatus(e instanceof Error?e.message:"Não foi possível confirmar.");}finally{setBusy(false);}}
+ return <section className="cafe-newsletter"><p><strong>Assine a Newsletter:</strong>{" "}<span className="cafe-newsletter-copy">Seu café da manhã com uma dose de IA</span></p>{confirm?<><p>Confirme sua presença na Dose Diária de IA. Não é necessário criar uma conta.</p><button className="cafe-primary" disabled={busy} onClick={()=>void confirmSignup()}>Confirmar inscrição</button></>:auth.session?.newsletter_active?<p className="cafe-newsletter-status">Você já está inscrito. <a href="/cancelar-newsletter">Cancelar assinatura</a></p>:<><form onSubmit={submit}><input type="email" aria-label="E-mail para newsletter" placeholder="Insira o seu melhor e-mail" required maxLength={254} autoComplete="email" value={email} onChange={e=>{setEmail(e.target.value);setStatus("");}}/><button disabled={busy||!configured||(showCheck&&!token)}><Mail size={14}/><span className="cafe-newsletter-desktop-label">{busy?"Enviando...":"Assinar Newsletter"}</span><span className="cafe-newsletter-mobile-label">Assine</span></button></form>{showCheck&&<ContactTurnstile action="newsletter" onToken={setToken} attempt={attempt}/>}<small className="cafe-newsletter-consent">Receba nossa Dose do Dia por e-mail, sem criar uma conta. <a href="/politica-newsletter">Saiba mais</a>.</small></>}{status&&<span role="status" className="cafe-newsletter-status">{status}</span>}</section>;
 }
 function ShareButton({post}:{post:Post}){
  const [open,setOpen]=useState(false),[url,setUrl]=useState(""),[state,setState]=useState<"idle"|"pending"|"copied"|"failed">("idle");
