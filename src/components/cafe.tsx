@@ -74,6 +74,24 @@ function Sidebar({latest}:{latest:Post[]}){return <aside className="cafe-right">
 export function CafeLayout({children,active="/",latest:items=[]}:{children:ReactNode;active?:string;latest?:Post[]}){
  const auth=useAuth();const [mobile,setMobile]=useState(false),[error,setError]=useState("");
  const menuButton=useRef<HTMLButtonElement>(null);const closingForAuth=useRef(false);
+ const desktopMenuFrame=useRef<HTMLDivElement>(null);
+ const desktopMenuContent=useRef<HTMLDivElement>(null);
+ useEffect(()=>{
+  const frame=desktopMenuFrame.current,content=desktopMenuContent.current;
+  if(!frame||!content)return;
+  const fit=()=>{
+   const available=frame.clientHeight;
+   if(available<=0){content.style.removeProperty("--cf-menu-fit");return;}
+   const needed=Math.max(content.offsetHeight,content.scrollHeight);
+   const scale=needed>available?Math.max(0,(available-1)/needed):1;
+   content.style.setProperty("--cf-menu-fit",String(scale));
+  };
+  fit();
+  const observer=new ResizeObserver(fit);
+  observer.observe(frame);observer.observe(content);
+  window.addEventListener("resize",fit);
+  return()=>{observer.disconnect();window.removeEventListener("resize",fit);};
+ },[]);
  const appRoot=useRef<HTMLDivElement>(null);const {revision,message}=useMobileRefresh(appRoot,mobile);
  useEffect(()=>{const mq=window.matchMedia("(max-width: 700px)");const update=()=>{if(!mq.matches)setMobile(false);};mq.addEventListener("change",update);return()=>mq.removeEventListener("change",update);},[]);
  function onMenuClick(e:React.MouseEvent<HTMLAnchorElement>,href:string){if(href==="/para-depois"&&!auth.session?.username&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&e.button===0){e.preventDefault();closingForAuth.current=mobile;setMobile(false);auth.open(undefined,"saved");}else setMobile(false);}
@@ -94,7 +112,7 @@ export function CafeLayout({children,active="/",latest:items=[]}:{children:React
   </Dialog.Content></Dialog.Portal>
  </Dialog.Root>
  <MobileRefreshIndicator message={message}/>
- <div className="cafe-shell"><aside id="cafe-side-menu" className="cafe-left"><div className="cafe-left-sticky"><Brand/>{menuLinks()}{accountControls()}</div></aside><main id="main" className="cafe-center"><Fragment key={revision}>{children}</Fragment></main><Sidebar latest={items}/></div>
+ <div className="cafe-shell"><aside id="cafe-side-menu" className="cafe-left"><div ref={desktopMenuFrame} className="cafe-left-fit"><div ref={desktopMenuContent} className="cafe-left-sticky"><Brand/>{menuLinks()}{accountControls()}</div></div></aside><main id="main" className="cafe-center"><Fragment key={revision}>{children}</Fragment></main><Sidebar latest={items}/></div>
  </div>;
 }
 export { SearchBox } from "@/components/ui/cafe-search";

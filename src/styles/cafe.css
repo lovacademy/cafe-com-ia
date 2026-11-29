@@ -806,3 +806,15 @@ html:has(.cafe-app),body:has(.cafe-app){overflow-x:clip}
  outline:2px solid var(--cf-ink);outline-offset:2px;
 }
 .cafe-auth-dialog .cafe-auth-form>label>input[readonly]{opacity:1}
+
+/* Desktop navigation must fit the real viewport, including signed-in and admin
+   account controls. Measure the intrinsic column before scaling; transforms do
+   not change layout size, so resizing never compounds the scale. */
+@media(min-width:701px){
+ .cafe-left-fit{height:100%;min-height:0;width:100%;overflow:clip;overflow-clip-margin:15px}
+ .cafe-left .cafe-left-sticky{
+  height:auto;min-height:100%;max-height:none;overflow:visible;
+  transform:scale(var(--cf-menu-fit,1));transform-origin:15px top;
+ }
+ .cafe-left .cafe-left-sticky>*{flex-shrink:0}
+}
