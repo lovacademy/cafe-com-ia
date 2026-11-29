@@ -620,3 +620,15 @@ html:has(.cafe-app),body:has(.cafe-app){overflow-x:clip}
  .cafe-app .cafe-post .cafe-title-hover,.cafe-app .cafe-daily-item .cafe-title-hover,.cafe-app .cafe-post-content:hover .cafe-title-hover,.cafe-app .cafe-daily-item:hover .cafe-title-hover{color:var(--cf-ink);background:none;-webkit-text-fill-color:currentColor;text-decoration:none;transition:none}
  .cafe-app .cafe-title-hover:focus-visible{outline:2px solid var(--cf-ink);outline-offset:3px}
 }
+
+/* Desktop initial loader: explicitly blur the rendered page behind the sharp cup. */
+@media(min-width:701px){
+ body:has(> .cafe-loading-initial) .cafe-app{filter:blur(12px);animation:cafe-desktop-loading-blur-fail-open 5s step-end forwards}
+ .cafe-loading-initial{isolation:auto}
+ body:has(.cafe-app)>.cafe-loading-initial{backdrop-filter:none;-webkit-backdrop-filter:none}
+}
+@keyframes cafe-desktop-loading-blur-fail-open{to{filter:none}}
+@media(prefers-reduced-motion:reduce){
+ body:has(> .cafe-loading-initial) .cafe-app{filter:none;animation:none}
+ .cafe-loading-initial{display:none}
+}
