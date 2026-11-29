@@ -767,3 +767,18 @@ html:has(.cafe-app),body:has(.cafe-app){overflow-x:clip}
 }
 .cafe-contact-verification{min-width:0;max-width:100%}
 .cafe-contact-verification iframe{max-width:100%}
+
+/* Keep editorial topics compact at every desktop height; do not distribute
+   five links across the entire viewport when the latest feed is empty. */
+@media(min-width:1001px){
+ .cafe-right-sticky{justify-content:flex-start;gap:clamp(14px,2.4dvh,24px)}
+ .cafe-right-sticky .cafe-topics{flex:0 0 auto;justify-content:flex-start;gap:clamp(10px,1.6dvh,16px)}
+ .cafe-right-sticky .cafe-topics a{flex:0 0 auto}
+ .cafe-right-sticky .cafe-updates{flex:0 0 auto;justify-content:flex-start;margin-top:0}
+}
+@media(min-width:701px){
+ /* Preserve icon/wordmark alignment while extending the entire glass pill
+    to the left, leaving enough room for the edge and shadow. */
+ .cafe-left-sticky{box-sizing:border-box;width:calc(100% + 15px);margin-left:-15px;padding-left:15px}
+ .cafe-left nav a.cafe-menu-link{margin-left:-13px;padding-left:13px;max-width:calc(100% + 13px)}
+}

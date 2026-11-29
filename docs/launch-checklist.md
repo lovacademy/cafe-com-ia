@@ -27,8 +27,10 @@ Atualizado em 29/11/2026. Manter este documento como checklist operacional; marc
 ## Design e contato
 - [ ] Validar alinhamento esquerdo dos ícones do menu com o logo no desktop
 - [ ] Validar título Últimas Atualizações em uma linha no desktop após deploy
-- [ ] Substituir capa Sobre Nós pelo arquivo original em resolução integral, sem recompressão; original PNG 1920 × 1080 recebido; falta enviar ao repositório
+- [ ] Substituir capa Sobre Nós pelo arquivo original em resolução integral, sem recompressão; original PNG enviado; validar qualidade em produção
 - [ ] Validar espaçamento reduzido do formulário Fale Conosco após deploy
-- [ ] Configurar Cloudflare Turnstile no formulário; integração no código, faltam site key, secret e testes
+- [ ] Configurar Cloudflare Turnstile no formulário; integração e chaves cadastradas pelo operador; falta teste real
+- [x] Implementar fila de entrega do formulário no Supabase e rotina SMTP no código
+- [ ] Configurar SMTP privado e destinatários TO/CC informados pelo responsável; executar cron e teste real de entrega/Reply-To
 - [ ] Validar entrega/armazenamento das mensagens de contato, feedback e erros
 - [ ] Revisar URLs canônicas, responsividade e SEO antes do lançamento
