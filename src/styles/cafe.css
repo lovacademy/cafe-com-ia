@@ -548,14 +548,13 @@ html:has(.cafe-app),body:has(.cafe-app){overflow-x:clip}
 @keyframes cafe-refresh-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.cafe-mobile-refresh-indicator,.cafe-mobile-top .cafe-wordmark,.cafe-center{transition:none!important}.cafe-mobile-refresh-indicator svg{animation:none!important}}
  
-/* Editorial separators and compact, right-aligned actions on all screen sizes. */
+/* Editorial separators and original split-aligned actions on all screen sizes. */
 :root{--cf-post-divider:#2D2D2D}
 .cafe-app .cafe-post{border-bottom:0;padding-bottom:0}
 .cafe-app .cafe-post:has(~ .cafe-post){border-bottom:1px solid var(--cf-post-divider);padding-bottom:24px}
 .cafe-app .cafe-daily-list .cafe-daily-item:not(:last-child){border-bottom:1px solid var(--cf-post-divider)}
-.cafe-app .cafe-actions{justify-content:flex-end;align-items:center;gap:6px}
-.cafe-app .cafe-actions>.cafe-action-group{display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-end;gap:8px;margin-left:auto;max-width:100%}
-.cafe-app .cafe-action-status{text-align:right}
+.cafe-app .cafe-actions{justify-content:space-between;align-items:center;gap:8px}
+.cafe-app .cafe-actions>.cafe-action-group{display:flex;flex-wrap:nowrap;align-items:center;gap:15px;max-width:100%}
 @media(max-width:700px){
  /* All seven page links must remain visible; never let flex shrink clip a menu group. */
  .cafe-mobile-drawer{--cf-drawer-row:clamp(44px,7.1dvh,54px);gap:12px;padding:calc(12px + env(safe-area-inset-top,0px)) 18px calc(14px + env(safe-area-inset-bottom,0px));overflow-x:hidden;overflow-y:auto}
@@ -570,7 +569,7 @@ html:has(.cafe-app),body:has(.cafe-app){overflow-x:clip}
  .cafe-mobile-drawer-account .cafe-session button{max-width:100%}
  .cafe-mobile-drawer-account .cafe-legal-footer{grid-column:1/-1;margin:0;line-height:1.4}
  .cafe-app .cafe-post:has(~ .cafe-post){padding-bottom:20px}
- .cafe-app .cafe-actions>.cafe-action-group{gap:4px}
+ .cafe-article h1{font-size:var(--cf-title);line-height:1.26;letter-spacing:0;font-weight:500;overflow-wrap:anywhere}
 }
 @media(max-width:700px) and (max-height:560px){
  .cafe-mobile-drawer{--cf-drawer-row:42px;gap:8px;padding-block:calc(8px + env(safe-area-inset-top,0px)) calc(8px + env(safe-area-inset-bottom,0px))}
