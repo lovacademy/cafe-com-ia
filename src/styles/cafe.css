@@ -486,7 +486,7 @@ html:has(.cafe-app),body:has(.cafe-app){overflow-x:clip}
 .cafe-mobile-drawer,.cafe-mobile-drawer-overlay{display:none}
 @media(max-width:700px){
  .cafe-app{padding-top:0;padding-bottom:env(safe-area-inset-bottom,0px);overflow-x:clip}
- .cafe-mobile-top{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:12px;align-items:center;position:relative;padding:calc(9px + env(safe-area-inset-top,0px)) 16px 9px;min-height:calc(76px + env(safe-area-inset-top,0px));box-sizing:border-box;background:transparent;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+ .cafe-mobile-top{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:12px;align-items:center;position:relative;padding:calc(9px + env(safe-area-inset-top,0px)) 16px 9px;min-height:calc(76px + env(safe-area-inset-top,0px));box-sizing:border-box;background:transparent;border:0;border-bottom:1px solid #2D2D2D;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
  .cafe-mobile-top .cafe-wordmark{justify-self:center;margin:0;display:grid;place-items:center}
  .cafe-mobile-top .cafe-logo-assets,.cafe-mobile-top .cafe-logo-assets img{width:43px;height:49px;object-fit:contain}
  .cafe-mobile-top .cafe-mobile-circle,.cafe-mobile-drawer .cafe-mobile-circle{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;padding:0;border:1px solid var(--cf-glass-edge);background:var(--cf-glass-bg);box-shadow:var(--cf-glass-shadow);color:var(--cf-ink);cursor:pointer}
@@ -582,16 +582,16 @@ html:has(.cafe-app),body:has(.cafe-app){overflow-x:clip}
 .cafe-loading-overlay{display:none}
 @media(max-width:700px){
  :root .cafe-app,:root[data-theme=dark] .cafe-app,:root:not([data-theme=dark]) .cafe-app{background:var(--cf-bg)}
- .cafe-loading-overlay{position:fixed;inset:0;z-index:180;place-items:center;isolation:isolate;background:rgba(255,255,255,.22);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);pointer-events:none}
+ .cafe-loading-overlay{position:fixed;inset:0;z-index:180;place-items:center;isolation:isolate;background:rgba(8,8,8,.40);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);pointer-events:none}
  :root[data-theme=dark] .cafe-loading-overlay{background:rgba(8,8,8,.30)}
- .cafe-loading-initial{display:grid;animation:cafe-loading-fail-open 3s step-end forwards}
+ .cafe-loading-initial{display:grid;animation:cafe-loading-fail-open 5s step-end forwards}
  .cafe-app[data-pull-state=refreshing] .cafe-loading-refresh{display:grid;pointer-events:auto}
  .cafe-app[data-pull-state=refreshing] .cafe-mobile-refresh-indicator{visibility:hidden;opacity:0}
  .cafe-loading-cup{width:44px;height:35.2px;position:relative;display:grid;place-items:center}
  .cafe-loading-cup>svg,.cafe-loading-cup>.cafe-icon-slot{position:absolute;inset:0;width:100%;height:100%}
- .cafe-loading-cup>.cafe-icon-slot img{width:100%;height:100%;object-fit:contain;max-width:none;max-height:none}
- .cafe-loading-liquid{animation:cafe-cup-fill 550ms cubic-bezier(.25,.65,.35,1) both;transform:translateY(12px)}
+ .cafe-loading-cup>.cafe-icon-slot img{width:100%;height:100%;object-fit:contain;max-width:none;max-height:none;filter:brightness(0) invert(1)}
+ .cafe-loading-liquid{animation:cafe-cup-fill 2800ms linear both;transform:translateY(14px)}
 }
-@keyframes cafe-cup-fill{from{transform:translateY(12px)}to{transform:translateY(0)}}
+@keyframes cafe-cup-fill{from{transform:translateY(14px)}to{transform:translateY(-2px)}}
 @keyframes cafe-loading-fail-open{to{visibility:hidden}}
-@media(prefers-reduced-motion:reduce){.cafe-loading-liquid{animation:none!important;transform:none}}
+@media(prefers-reduced-motion:reduce){.cafe-loading-liquid{animation:none!important;transform:translateY(-2px)}}

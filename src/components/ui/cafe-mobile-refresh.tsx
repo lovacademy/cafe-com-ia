@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState,type RefObject} from "react";
 import {useRouter} from "@tanstack/react-router";
 import {LoaderCircle} from "lucide-react";
-import {CafeLoadingOverlay} from "@/components/ui/cafe-loading";
+import {CafeLoadingOverlay,CAFE_LOADING_DURATION} from "@/components/ui/cafe-loading";
 import {PULL_THRESHOLD,pullDistance,isRefreshGesture,resetsEditorialFeed} from "@/lib/cafe-pull";
 
 export function useMobileRefresh(root:RefObject<HTMLDivElement|null>,drawerOpen:boolean){
@@ -58,7 +58,8 @@ export function useMobileRefresh(root:RefObject<HTMLDivElement|null>,drawerOpen:
     }catch{if(active.current)setMessage("Não foi possível atualizar. Puxe novamente para tentar.");}
     finally{
      const complete=()=>{busy.current=false;if(active.current)display(0,"idle");};
-     const remaining=Math.max(0,550-(performance.now()-started));
+     const duration=window.matchMedia("(prefers-reduced-motion: reduce)").matches?0:CAFE_LOADING_DURATION;
+     const remaining=Math.max(0,duration-(performance.now()-started));
      timer=window.setTimeout(complete,remaining);
     }
    })();
