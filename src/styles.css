@@ -156,3 +156,6 @@
     color: var(--color-foreground);
   }
 }
+
+/* Hide the Lovable badge across all routes and themes. */
+#lovable-badge { display: none !important; }
