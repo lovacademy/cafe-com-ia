@@ -6,7 +6,7 @@ import {feed,postHref,topicName,type Post} from "@/lib/cafe";
 
 type Anchor={left:number;top:number;width:number;maxHeight:number};
 type SearchState={query:string;status:"loading"|"ready"|"error";posts:Post[]};
-export function SearchBox({query=""}:{query?:string}){
+export function SearchBox({query="",compact=false}:{query?:string;compact?:boolean}){
  const trigger=useRef<HTMLButtonElement>(null);
  const input=useRef<HTMLInputElement>(null);
  const [open,setOpen]=useState(false);
@@ -20,7 +20,7 @@ export function SearchBox({query=""}:{query?:string}){
   const viewport=window.visualViewport;
   const bottom=(viewport?.offsetTop??0)+(viewport?.height??window.innerHeight);
   const top=Math.max((viewport?.offsetTop??0)+12,Math.min(rect.top,bottom-220));
-  setAnchor({left:rect.left,top,width:rect.width,maxHeight:Math.max(160,bottom-top-12)});
+  setAnchor({left:compact?16:rect.left,top,width:compact?Math.max(0,document.documentElement.clientWidth-32):rect.width,maxHeight:Math.max(160,bottom-top-12)});
  }
  function changeOpen(next:boolean){
   if(next){measure();setValue(query);setResult({query:query.trim(),status:"loading",posts:[]});}
@@ -52,9 +52,8 @@ export function SearchBox({query=""}:{query?:string}){
  const style=anchor?{left:anchor.left,top:anchor.top,width:anchor.width,maxHeight:anchor.maxHeight} satisfies CSSProperties:undefined;
  return <Dialog.Root open={open} onOpenChange={changeOpen}>
   <Dialog.Trigger asChild>
-   <button ref={trigger} type="button" className="cafe-search cafe-glass-pill cafe-search-trigger" aria-label="Pesquisar publicações">
-    <span className="cafe-search-icon"><CafeIcon name="explorar"/></span>
-    <span className="cafe-search-trigger-text">{query||"Um café e uma pesquisa..."}</span>
+   <button ref={trigger} type="button" className={compact?"cafe-mobile-circle cafe-mobile-search-trigger":"cafe-search cafe-glass-pill cafe-search-trigger"} aria-label="Pesquisar publicações">
+    {compact?<CafeIcon name="explorar"/>:<><span className="cafe-search-icon"><CafeIcon name="explorar"/></span><span className="cafe-search-trigger-text">{query||"Um café e uma pesquisa..."}</span></>}
    </button>
   </Dialog.Trigger>
   <Dialog.Portal>

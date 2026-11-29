@@ -459,22 +459,6 @@ html:has(.cafe-app),body:has(.cafe-app){overflow-x:clip}
 /* Consistent editorial author names across themes and public views. */
 .cafe-app .cafe-author .cafe-author-name{color:var(--cf-ink);-webkit-text-fill-color:currentColor}
 
-/* Mobile: one floating glass navigation capsule at the top, with the original brand on its left. */
-@media(max-width:700px){
- .cafe-app{padding-top:calc(72px + env(safe-area-inset-top,0px));padding-bottom:env(safe-area-inset-bottom,0px)}
- .cafe-center{padding-top:16px}
- .cafe-mobile-nav{top:calc(10px + env(safe-area-inset-top,0px));bottom:auto;width:min(420px,calc(100% - 20px));height:58px;box-sizing:border-box;gap:1px;padding:5px 7px;justify-content:space-between}
- .cafe-mobile-nav a,.cafe-mobile-nav .cafe-mobile-more{display:grid;place-items:center;flex:1 1 0;min-width:0;width:auto;height:44px;box-sizing:border-box;border-radius:999px;margin:0}
- .cafe-mobile-nav>.cafe-wordmark{flex:0 0 44px;width:44px;justify-self:start;margin:0}
- .cafe-mobile-nav .cafe-logo-assets,.cafe-mobile-nav .cafe-logo-assets img{width:29px;height:34px;object-fit:contain}
- .cafe-mobile-nav .cafe-mobile-more{border:1px solid transparent;background:transparent;color:var(--cf-ink);cursor:pointer;padding:0}
- .cafe-mobile-nav .cafe-mobile-more[aria-expanded=true]{background:var(--cf-glass-selected);box-shadow:var(--cf-glass-selected-shadow);border-color:var(--cf-glass-edge)}
- .cafe-mobile-nav :is(a,button):focus-visible{outline:2px solid var(--cf-ink);outline-offset:-3px}
- .cafe-left.is-open{inset:calc(78px + env(safe-area-inset-top,0px)) 10px auto auto;width:min(300px,calc(100vw - 20px));max-height:calc(100dvh - 90px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));height:auto;box-sizing:border-box;border-radius:24px;padding:20px;overflow-y:auto;overscroll-behavior:contain}
- .cafe-cookie-notice{bottom:calc(12px + env(safe-area-inset-bottom,0px))}
- html:has(.cafe-app){scroll-padding-top:calc(82px + env(safe-area-inset-top,0px))}
-}
-@media(max-width:350px){.cafe-mobile-nav{width:calc(100% - 12px);padding-inline:3px;gap:0}.cafe-mobile-nav>.cafe-wordmark{flex-basis:36px;width:36px}.cafe-mobile-nav .cafe-icon-slot{max-width:22px}}
 /* Editorial body text: softer contrast in dark theme; preserve readable light theme. */
 :root[data-theme=dark]{--cf-editorial-text:#AEAEAE}
 :root[data-theme=dark] .cafe-app .cafe-summary,
@@ -485,3 +469,62 @@ html:has(.cafe-app),body:has(.cafe-app){overflow-x:clip}
 .cafe-daily-cover-link{display:block;min-width:0;width:100%;border-radius:var(--cf-radius);margin:4px 0 2px}
 .cafe-daily-cover-link .cafe-cover{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:var(--cf-radius)}
 .cafe-daily-cover-link .cafe-cover-fallback{display:grid;place-items:center;text-align:center}
+
+/* Legal documents: native accessible accordions; keep each document's permanent URL. */
+.cafe-policy-list,.cafe-policy-body{display:grid;gap:12px;min-width:0}
+.cafe-policy-accordion{border:1px solid var(--cf-glass-edge);border-radius:18px;min-width:0;background:transparent;overflow:hidden}
+.cafe-policy-accordion summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:50px;padding:13px 16px;box-sizing:border-box;background:var(--cf-glass-bg);box-shadow:var(--cf-glass-shadow);color:var(--cf-ink);font-weight:500;cursor:pointer}
+.cafe-policy-accordion summary::-webkit-details-marker{display:none}
+.cafe-policy-accordion summary svg{flex:none;transition:transform 180ms ease}
+.cafe-policy-accordion[open]>summary svg{transform:rotate(180deg)}
+.cafe-policy-accordion summary:focus-visible{outline:2px solid var(--cf-ink);outline-offset:-4px}
+.cafe-policy-panel{padding:18px;display:grid;gap:14px;border-top:1px solid var(--cf-line);min-width:0}
+.cafe-policy-body section h3{font-size:18px;font-weight:600;line-height:1.4;margin:0 0 6px}
+.cafe-policy-body p,.cafe-policy-panel p{margin:0;line-height:1.7}
+.cafe-policy-permalink,.cafe-legal-related{font-size:13px}
+.cafe-legal-cancel{display:grid;gap:12px}
+.cafe-mobile-drawer,.cafe-mobile-drawer-overlay{display:none}
+@media(max-width:700px){
+ .cafe-app{padding-top:calc(76px + env(safe-area-inset-top,0px));padding-bottom:calc(78px + env(safe-area-inset-bottom,0px));overflow-x:clip}
+ .cafe-mobile-top{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:12px;align-items:center;position:fixed;top:0;left:0;right:0;z-index:81;padding:calc(9px + env(safe-area-inset-top,0px)) 16px 9px;min-height:76px;box-sizing:border-box;background:var(--cf-bg);border:0;backdrop-filter:none}
+ .cafe-mobile-top .cafe-wordmark{justify-self:center;margin:0;display:grid;place-items:center}
+ .cafe-mobile-top .cafe-logo-assets,.cafe-mobile-top .cafe-logo-assets img{width:43px;height:49px;object-fit:contain}
+ .cafe-mobile-top .cafe-mobile-circle,.cafe-mobile-drawer .cafe-mobile-circle{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;padding:0;border:1px solid var(--cf-glass-edge);background:var(--cf-glass-bg);box-shadow:var(--cf-glass-shadow);color:var(--cf-ink);cursor:pointer}
+ .cafe-mobile-top .cafe-mobile-search-trigger{justify-self:end}
+ .cafe-mobile-top .cafe-icon-slot{width:24px;height:24px;display:grid;place-items:center}
+ .cafe-mobile-top .cafe-icon-slot img{width:24px;height:24px;object-fit:contain}
+ .cafe-center{padding-top:16px}
+ .cafe-center>.cafe-search-trigger{display:none}
+ .cafe-mobile-nav{top:auto;bottom:calc(10px + env(safe-area-inset-bottom,0px));height:58px;width:min(390px,calc(100% - 32px));padding:5px;gap:3px;box-sizing:border-box}
+ .cafe-mobile-nav a{flex:1 1 0;min-width:0;width:auto;height:46px;margin:0}
+ .cafe-mobile-drawer-overlay{display:block;position:fixed;inset:0;z-index:110;background:rgba(0,0,0,.50);animation:cafe-drawer-fade 220ms ease}
+ .cafe-mobile-drawer{--cf-drawer-width:min(340px,82vw);display:flex;flex-direction:column;gap:18px;position:fixed;inset:0 auto 0 0;z-index:111;width:var(--cf-drawer-width);box-sizing:border-box;max-height:100dvh;overflow:auto;overscroll-behavior:contain;padding:calc(18px + env(safe-area-inset-top,0px)) 18px calc(24px + env(safe-area-inset-bottom,0px));background:var(--cf-bg);color:var(--cf-ink);font-family:var(--cf-font);font-size:15px;line-height:1.5;border-right:1px solid var(--cf-line);border-radius:0 30px 30px 0;outline:none;animation:cafe-drawer-slide 240ms cubic-bezier(.2,.8,.2,1)}
+ .cafe-mobile-drawer[data-state=closed]{animation:cafe-drawer-out 200ms ease both}
+ .cafe-mobile-drawer-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+ .cafe-mobile-drawer-heading h2{font-size:26px;margin:0;font-weight:600}
+ .cafe-mobile-drawer-group,.cafe-mobile-drawer-topics{display:grid;border:1px solid var(--cf-line);border-radius:22px;overflow:hidden;background:var(--cf-soft)}
+ .cafe-mobile-drawer .cafe-menu-stack{display:grid}
+ .cafe-mobile-drawer a{color:var(--cf-ink);text-decoration:none}
+ .cafe-mobile-drawer .cafe-menu-link,.cafe-mobile-drawer-topics a{display:flex;align-items:center;gap:12px;min-height:50px;padding:12px 16px;box-sizing:border-box;border-bottom:1px solid var(--cf-line)}
+ .cafe-mobile-drawer .cafe-menu-link:last-child,.cafe-mobile-drawer-topics a:last-child{border-bottom:0}
+ .cafe-mobile-drawer a[aria-current=page]{background:var(--cf-glass-selected);font-weight:600}
+ .cafe-mobile-drawer .cafe-dose-link{color:var(--cf-pink)}
+ .cafe-mobile-drawer>h2{font-size:16px;font-weight:600;margin:0}
+ .cafe-mobile-drawer .cafe-asset-dark{display:none}
+ :root[data-theme=dark] .cafe-mobile-drawer .cafe-asset-dark{display:block}
+ :root[data-theme=dark] .cafe-mobile-drawer .cafe-asset-light{display:none}
+ .cafe-mobile-drawer .cafe-icon-slot{display:grid;place-items:center;width:24px;height:24px;flex:none}
+ .cafe-mobile-drawer-account{display:grid;gap:12px;margin-top:auto}
+ .cafe-mobile-drawer-account .cafe-theme-toggle{margin:0}
+ .cafe-mobile-drawer-account .cafe-legal-footer{font-size:12px;color:var(--cf-ink);opacity:.75}
+ .cafe-mobile-drawer :is(a,button):focus-visible{outline:2px solid var(--cf-ink);outline-offset:-3px}
+ .cafe-shell,.cafe-mobile-top,.cafe-mobile-nav{transition:translate 240ms cubic-bezier(.2,.8,.2,1)}
+ .cafe-mobile-drawer-open .cafe-shell,.cafe-mobile-drawer-open .cafe-mobile-top,.cafe-mobile-drawer-open .cafe-mobile-nav{translate:min(340px,82vw) 0}
+ .cafe-cookie-notice{bottom:calc(78px + env(safe-area-inset-bottom,0px))}
+ html:has(.cafe-app){scroll-padding-top:calc(82px + env(safe-area-inset-top,0px))}
+ .cafe-policy-panel{padding:14px}
+}
+@keyframes cafe-drawer-slide{from{transform:translateX(-100%)}to{transform:translateX(0)}}
+@keyframes cafe-drawer-out{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+@keyframes cafe-drawer-fade{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.cafe-mobile-drawer,.cafe-mobile-drawer-overlay,.cafe-policy-accordion summary svg{animation:none!important;transition:none!important}}
