@@ -782,3 +782,26 @@ html:has(.cafe-app),body:has(.cafe-app){overflow-x:clip}
  .cafe-left-sticky{box-sizing:border-box;width:calc(100% + 15px);margin-left:-15px;padding-left:15px}
  .cafe-left nav a.cafe-menu-link{margin-left:-13px;padding-left:13px;max-width:calc(100% + 13px)}
 }
+
+/* Authentication: one glass surface and one focus indicator per field. */
+.cafe-auth-dialog .cafe-auth-form{--cafe-auth-field-radius:18px;--cafe-auth-field-height:52px}
+.cafe-auth-dialog .cafe-auth-form>label>input:not([type=checkbox]),
+.cafe-auth-dialog .cafe-auth-form .cafe-username-field{
+ box-sizing:border-box;width:100%;height:var(--cafe-auth-field-height);min-height:var(--cafe-auth-field-height);
+ border-radius:var(--cafe-auth-field-radius);border:1px solid var(--cf-glass-edge);
+ background:var(--cf-glass-bg);box-shadow:var(--cf-glass-shadow);
+}
+.cafe-auth-dialog .cafe-auth-form .cafe-username-field{padding-left:16px;overflow:hidden}
+.cafe-auth-dialog .cafe-auth-form .cafe-username-field input{
+ flex:1;min-width:0;min-height:0;height:100%;box-sizing:border-box;
+ padding:0 16px 0 4px;border:0;border-radius:0;background:transparent;box-shadow:none;
+ backdrop-filter:none;-webkit-backdrop-filter:none;outline:none;
+}
+.cafe-auth-dialog .cafe-auth-form .cafe-username-field input:focus,
+.cafe-auth-dialog .cafe-auth-form .cafe-username-field input:focus-visible{outline:none;box-shadow:none}
+.cafe-auth-dialog .cafe-auth-form>label>input:focus,
+.cafe-auth-dialog .cafe-auth-form>label>input:focus-visible,
+.cafe-auth-dialog .cafe-auth-form .cafe-username-field:focus-within{
+ outline:2px solid var(--cf-ink);outline-offset:2px;
+}
+.cafe-auth-dialog .cafe-auth-form>label>input[readonly]{opacity:1}

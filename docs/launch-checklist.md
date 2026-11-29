@@ -17,7 +17,7 @@ Atualizado em 29/11/2026. Manter este documento como checklist operacional; marc
 - [ ] Limpar todos os conteúdos demonstrativos, sem apagar dados reais
 - [ ] Criar CRON e inteligência editorial; verificar fontes, duplicatas e publicação
 - [ ] Configurar criação de conta com Google
-- [ ] Configurar criação de conta com e-mail e verificação
+- [ ] Configurar criação de conta com e-mail e verificação (SMTP e OTP recebidos no Gmail; etapa de escolha de usuário alcançada; concluir cadastro e testar login)
 - [ ] Configurar login
 - [ ] Configurar cadastro e cancelamento da newsletter
 - [ ] Configurar estrutura de envio dos e-mails diários
@@ -25,6 +25,8 @@ Atualizado em 29/11/2026. Manter este documento como checklist operacional; marc
 - [ ] Enviar e-mails diários de teste antes de ativar a automação
 
 ## Design e contato
+- [ ] Validar campos de autenticação com raio, altura e foco uniformes após deploy
+- [ ] Aplicar templates editoriais de cadastro e login com logo branco PNG e testar entrega
 - [ ] Validar alinhamento esquerdo dos ícones do menu com o logo no desktop
 - [ ] Validar título Últimas Atualizações em uma linha no desktop após deploy
 - [ ] Substituir capa Sobre Nós pelo arquivo original em resolução integral, sem recompressão; original PNG enviado; validar qualidade em produção
