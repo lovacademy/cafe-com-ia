@@ -674,7 +674,8 @@ html:has(.cafe-app),body:has(.cafe-app){overflow-x:clip}
  .cafe-left-sticky>.cafe-wordmark{margin-bottom:12px}
  .cafe-left nav{flex:1 0 auto;min-height:0;margin:8px 0 12px;justify-content:center}
  .cafe-left .cafe-menu-stack{gap:clamp(3px,calc(2dvh - 8px),10px);height:auto;min-height:0}
- .cafe-left nav a.cafe-menu-link{height:clamp(30px,5dvh,43px);font-size:clamp(14px,1.2vw,18px);gap:11px;padding-inline:11px 15px}
+ /* Match the approved large-screen glass pill; keep short-window height responsive. */
+ .cafe-left nav a.cafe-menu-link{height:clamp(32px,5.8dvh,48px);font-size:clamp(14px,1.2vw,18px);gap:12px;padding-inline:13px 19px}
  .cafe-left nav .cafe-icon-slot{width:24px;height:24px}
  .cafe-left-sticky>.cafe-theme-toggle{margin:6px 0 12px}
  .cafe-left .cafe-theme-toggle{width:60px;height:31px}
