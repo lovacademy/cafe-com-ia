@@ -116,16 +116,6 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
    if(action==="admin-unpublish"){await rest("cafe_posts?id=eq."+id(body.id),"PATCH",{status:"withdrawn",updated_at:new Date().toISOString()});await invalidatePublic("posts");return json({ok:true});}
    if(action==="admin-settings"){const hour=str(body.send_hour,5);if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(hour))bad("Horário inválido.");if(body.enabled===true&&env.CAFE_SMTP_READY!=="true")bad("Configure o SMTP antes de ativar.");await rest("cafe_settings?id=eq.1","PATCH",{sender_name:str(body.sender_name,120),sender_email:mail(body.sender_email),send_hour:hour,enabled:body.enabled===true});return json({ok:true});}
   }
-  if(action==="subscribe"){
-   const email=mail(body.email);await limit("newsletter-ip",ip,12);await limit("newsletter-email",email,3);
-   if(!env.CAFE_TURNSTILE_SECRET_KEY)throw new ApiError(503,"Verificação indisponível.");
-   const payload=new URLSearchParams({secret:env.CAFE_TURNSTILE_SECRET_KEY,response:str(body.turnstile_token,2048)});if(ip!=="unknown")payload.set("remoteip",ip);
-   const response=await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify",{method:"POST",body:payload,signal:AbortSignal.timeout(8000)});
-   if(!response.ok)throw new ApiError(503,"Verificação indisponível.");const check=await response.json() as {success?:boolean;hostname?:string;action?:string};
-   if(!check.success||check.hostname!=="cafecomia.cc"||check.action!=="newsletter")bad("Verificação inválida ou expirada.");
-   await rest("rpc/cafe_newsletter_request","POST",{p_email:email});return json({ok:true});
-  }
-  if(action==="newsletter-confirm"){const token=id(body.token);await limit("newsletter-confirm",ip,30);const rows=await rest<{id:string}[]>("cafe_newsletter_subscriptions?confirm_token=eq."+token+"&cancelled_at=is.null&expires_at=gt."+encodeURIComponent(new Date().toISOString())+"&active=eq.false","PATCH",{active:true,confirmed_at:new Date().toISOString()},"return=representation");if(!rows.length){const existing=await rest<{active:boolean}[]>("cafe_newsletter_subscriptions?confirm_token=eq."+token+"&select=active&limit=1");if(!existing[0]?.active)bad("Link expirado ou inválido. Faça uma nova inscrição.");}return json({ok:true});}
   if(action==="unsubscribe-token"){const token=id(body.token);await limit("unsubscribe-token",ip,100);await rest("cafe_newsletter_subscriptions?unsubscribe_token=eq."+token,"PATCH",{active:false,cancelled_at:new Date().toISOString()},"return=minimal");return json({ok:true});}
   const u=await user();if(!u)throw new ApiError(401,"Entre com seu e-mail.");
   if(action==="complete-profile"){
@@ -137,6 +127,15 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
   }
   if(["reactions","reactions-batch","react","saved"].includes(action)&&!await profile(u))throw new ApiError(403,"Conclua seu cadastro com um nome de usuário.");
 
+  if(action==="subscribe"){
+   if(!await profile(u))throw new ApiError(403,"Conclua seu cadastro antes de assinar.");
+   await limit("newsletter-subscribe",u.id,10);
+   const email=mail(u.email),now=new Date().toISOString();
+   const subscription={email,active:true,consented_at:now,confirmed_at:now,cancelled_at:null,welcome_status:"pending",welcome_updated_at:now,unsubscribe_token:crypto.randomUUID(),confirm_token:crypto.randomUUID()};
+   await rest("cafe_newsletter_subscriptions?on_conflict=email","POST",subscription,"resolution=ignore-duplicates,return=minimal");
+   await rest("cafe_newsletter_subscriptions?email=eq."+encodeURIComponent(email)+"&active=eq.false","PATCH",subscription,"return=minimal");
+   return json({ok:true});
+  }
   if(action==="unsubscribe"){await rest("cafe_newsletter_subscriptions?email=eq."+encodeURIComponent(u.email.toLowerCase()),"PATCH",{active:false,cancelled_at:new Date().toISOString()});return json({ok:true});}
   if(action==="reactions-batch"){
    if(!Array.isArray(body.ids)||body.ids.length<1||body.ids.length>40)bad("Selecione até 40 publicações.");

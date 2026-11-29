@@ -16,13 +16,14 @@ import {api,feed,configured,authorName,postHref,topicHref,editionLabel,topicName
 import {editionImage,fallbackEditionImage,type EditionItem} from "@/lib/cafe-edition-images";
 import {relativePublicationLabel} from "@/lib/cafe-publication-time";
 
-type Auth={session:Session|null;ready:boolean;open:(email?:string,destination?:"saved")=>void;refresh:()=>Promise<void>;logout:()=>Promise<void>};
+type Auth={session:Session|null;ready:boolean;open:(email?:string,destination?:"saved"|"newsletter")=>void;refresh:()=>Promise<void>;logout:()=>Promise<void>};
 const AuthContext=createContext<Auth|null>(null);
 export function useAuth(){const a=useContext(AuthContext);if(!a)throw Error("Auth provider missing");return a;}
 export function CafeProvider({children}:{children:ReactNode}){
  const [session,setSession]=useState<Session|null>(null),[ready,setReady]=useState(false),[open,setOpen]=useState(false);
  const [email,setEmail]=useState(""),[code,setCode]=useState(""),[username,setUsername]=useState(""),[step,setStep]=useState<"email"|"code"|"username">("email"),[busy,setBusy]=useState(false),[error,setError]=useState("");
- const destination=useRef<"saved"|undefined>(undefined);
+ const destination=useRef<"saved"|"newsletter"|undefined>(undefined);
+ const newsletterEmail=useRef<string>("");
  const focusReturn=useRef<HTMLElement|null>(null);
  const authTitle=useRef<HTMLHeadingElement>(null);
  async function refresh(){if(!configured){setReady(true);return;}try{setSession(await api<Session|null>("session"));}catch{setSession(null);}finally{setReady(true);}}
@@ -46,20 +47,20 @@ export function CafeProvider({children}:{children:ReactNode}){
   try{rememberAuthReturn();const next=destination.current==="saved"?"/para-depois":location.pathname+location.search;const result=await api<{url:string}>("google-start",{next});location.assign(result.url);}
   catch(e){setError(e instanceof Error?e.message:"Não foi possível iniciar o acesso com Google.");setBusy(false);}
  }
- function begin(prefill?:string,next?:"saved"){
+ function begin(prefill?:string,next?:"saved"|"newsletter"){
   if(open)return;
   focusReturn.current=document.activeElement instanceof HTMLElement?document.activeElement:null;
-  destination.current=next;setError("");setCode("");setUsername("");
+  destination.current=next;newsletterEmail.current=next==="newsletter"?(prefill??"").trim().toLowerCase():"";setError("");setCode("");setUsername("");
   setEmail(prefill??session?.email??"");
   setStep(session&&!session.username&&(!prefill||prefill.toLowerCase()===session.email.toLowerCase())?"username":"email");
   setOpen(true);
  }
- function complete(s:Session){setSession(s);setOpen(false);setStep("email");setCode("");setUsername("");const next=destination.current;destination.current=undefined;if(next==="saved"&&location.pathname!=="/para-depois")location.assign("/para-depois");}
+ async function complete(s:Session){if(destination.current==="newsletter"&&newsletterEmail.current===s.email.toLowerCase()&&!s.newsletter_active){await api("subscribe");s={...s,newsletter_active:true};}setSession(s);setOpen(false);setStep("email");setCode("");setUsername("");const next=destination.current;destination.current=undefined;if(next==="saved"&&location.pathname!=="/para-depois")location.assign("/para-depois");}
  async function submit(e:FormEvent){e.preventDefault();if(!configured||busy)return;setError("");setBusy(true);
   try{
    if(step==="email"){await api("otp",{email});setStep("code");}
-   else if(step==="code"){const s=await api<Session>("verify",{email,code});if(s.username)complete(s);else{setSession(s);setStep("username");}}
-   else{const s=await api<Session>("complete-profile",{username});complete(s);}
+   else if(step==="code"){const s=await api<Session>("verify",{email,code});if(s.username)await complete(s);else{setSession(s);setStep("username");}}
+   else{const s=await api<Session>("complete-profile",{username});await complete(s);}
   }catch(e){setError(e instanceof Error?e.message:"Erro ao entrar.");}finally{setBusy(false);}
  }
  async function logout(){await api("logout");setSession(null);destination.current=undefined;setStep("email");}
@@ -118,12 +119,14 @@ export function CafeLayout({children,active="/",latest:items=[]}:{children:React
 }
 export { SearchBox } from "@/components/ui/cafe-search";
 export function Newsletter(){
- const auth=useAuth();const [email,setEmail]=useState(""),[status,setStatus]=useState(""),[busy,setBusy]=useState(false),[token,setToken]=useState(""),[attempt,setAttempt]=useState(0),[confirm,setConfirm]=useState(""),[showCheck,setShowCheck]=useState(false);
- useEffect(()=>{if(auth.session?.email)setEmail(previous=>previous||auth.session!.email);},[auth.session?.email]);
- useEffect(()=>{if(location.pathname==="/dose-do-dia"){const t=new URLSearchParams(location.hash.slice(1)).get("confirm")??"";if(/^[0-9a-f-]{36}$/i.test(t))setConfirm(t);}},[]);
- async function submit(e:FormEvent){e.preventDefault();if(busy)return;if(!showCheck){setShowCheck(true);setStatus("Conclua a verificação de segurança e clique novamente em Assinar.");return;}if(!token)return;setBusy(true);setStatus("");try{await api("subscribe",{email,turnstile_token:token});setStatus("Tudo certo! Confira sua caixa de entrada para confirmar sua inscrição, se ainda não estiver inscrito.");setShowCheck(false);}catch(e){setStatus(e instanceof Error?e.message:"Não foi possível inscrever.");}finally{setBusy(false);setToken("");setAttempt(n=>n+1);}}
- async function confirmSignup(){setBusy(true);try{await api("newsletter-confirm",{token:confirm});setConfirm("");history.replaceState(history.state,"",location.pathname+location.search);setStatus("Você está dentro! Sua Dose Diária de IA está confirmada.");if(auth.session)await auth.refresh();}catch(e){setStatus(e instanceof Error?e.message:"Não foi possível confirmar.");}finally{setBusy(false);}}
- return <section className="cafe-newsletter"><p><strong>Assine a Newsletter:</strong>{" "}<span className="cafe-newsletter-copy">Seu café da manhã com uma dose de IA</span></p>{confirm?<><p>Confirme sua presença na Dose Diária de IA. Não é necessário criar uma conta.</p><button className="cafe-primary" disabled={busy} onClick={()=>void confirmSignup()}>Confirmar inscrição</button></>:auth.session?.newsletter_active?<p className="cafe-newsletter-status">Você já está inscrito. <a href="/cancelar-newsletter">Cancelar assinatura</a></p>:<><form onSubmit={submit}><input type="email" aria-label="E-mail para newsletter" placeholder="Insira o seu melhor e-mail" required maxLength={254} autoComplete="email" value={email} onChange={e=>{setEmail(e.target.value);setStatus("");}}/><button disabled={busy||!configured||(showCheck&&!token)}><Mail size={14}/><span className="cafe-newsletter-desktop-label">{busy?"Enviando...":"Assinar Newsletter"}</span><span className="cafe-newsletter-mobile-label">Assine</span></button></form>{showCheck&&<ContactTurnstile action="newsletter" onToken={setToken} attempt={attempt}/>}<small className="cafe-newsletter-consent">Receba nossa Dose do Dia por e-mail, sem criar uma conta. <a href="/politica-newsletter">Saiba mais</a>.</small></>}{status&&<span role="status" className="cafe-newsletter-status">{status}</span>}</section>;
+ const auth=useAuth();const [email,setEmail]=useState(""),[status,setStatus]=useState(""),[busy,setBusy]=useState(false);
+ useEffect(()=>{if(auth.session?.email)setEmail(auth.session.email);},[auth.session?.email]);
+ async function submit(e:FormEvent){e.preventDefault();if(busy)return;setStatus("");
+  if(!configured){setStatus("A newsletter ainda não está disponível nesta prévia.");return;}
+  if(!auth.session||!auth.session.username||auth.session.email.toLowerCase()!==email.trim().toLowerCase()){auth.open(email.trim(),"newsletter");setStatus("Conclua o cadastro e confirme seu e-mail para assinar a newsletter.");return;}
+  setBusy(true);try{await api("subscribe");await auth.refresh();setStatus("Você está dentro! Sua Dose Diária de IA está confirmada.");}catch(e){setStatus(e instanceof Error?e.message:"Não foi possível inscrever.");}finally{setBusy(false);}
+ }
+ return <section className="cafe-newsletter"><p><strong>Assine a Newsletter:</strong>{" "}<span className="cafe-newsletter-copy">Seu café da manhã com uma dose de IA</span></p>{auth.session?.newsletter_active?<p className="cafe-newsletter-status">Sua Dose Diária de IA está confirmada! <a href="/cancelar-newsletter">Cancelar assinatura</a></p>:<><form onSubmit={submit}><input type="email" aria-label="E-mail para newsletter" placeholder="Insira o seu melhor e-mail" required maxLength={254} autoComplete="email" value={email} onChange={e=>{setEmail(e.target.value);setStatus("");}}/><button disabled={busy||!auth.ready||!configured}><Mail size={14}/><span className="cafe-newsletter-desktop-label">{busy?"Inscrevendo...":"Assinar Newsletter"}</span><span className="cafe-newsletter-mobile-label">Assine</span></button></form><small className="cafe-newsletter-consent">Ao assinar, você concorda em receber a Dose do Dia por e-mail após confirmar sua conta. <a href="/politica-newsletter">Saiba mais</a>.</small></>}{status&&!auth.session?.newsletter_active&&<span role="status" className="cafe-newsletter-status">{status}</span>}</section>;
 }
 function ShareButton({post}:{post:Post}){
  const [open,setOpen]=useState(false),[url,setUrl]=useState(""),[state,setState]=useState<"idle"|"pending"|"copied"|"failed">("idle");

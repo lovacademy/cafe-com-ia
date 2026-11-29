@@ -240,7 +240,7 @@ export const legalPages:Record<string,LegalSection>={
     "sections": [
       [
         "Inscrição",
-        "A newsletter é opcional e independente da leitura do site. Não é necessário criar uma conta. A inscrição depende apenas da solicitação voluntária e da confirmação pelo link enviado ao e-mail. O serviço prevê um resumo diário por volta das 7h, horário de Brasília."
+        "A newsletter é opcional e independente da leitura do site. A inscrição depende de uma solicitação voluntária e de uma conta com e-mail confirmado. A confirmação da conta é suficiente; não é necessário confirmar a newsletter por um segundo link. O serviço prevê um resumo diário por volta das 7h, horário de Brasília."
       ],
       [
         "Conteúdo e entrega",
