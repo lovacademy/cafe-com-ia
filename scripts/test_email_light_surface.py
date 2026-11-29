@@ -12,8 +12,9 @@ class LightEmailTests(unittest.TestCase):
         for html in (contact,daily,welcome):
             self.assertIn('class="cafe-mail"',html)
             self.assertIn('background-image:linear-gradient(#ffffff,#ffffff)',html)
-            self.assertIn('u + .cafe-mail .cafe-copy',html)
-            self.assertIn('background-clip:text',html)
+            self.assertIn('name="color-scheme" content="light only"',html)
+            self.assertNotIn('background-clip:text',html)
+            self.assertNotIn('color:transparent',html)
             self.assertIn('max-width:640px',html)
             self.assertIn(send_daily.BG,html)
             self.assertIn('https://assets.cafecomia.cc/email/Logo.png',html)

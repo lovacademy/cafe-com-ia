@@ -831,3 +831,13 @@ html:has(.cafe-app),body:has(.cafe-app){overflow-x:clip}
 }
 
 .cafe-newsletter .cafe-newsletter-consent{display:block;font-size:11px;line-height:1.5;margin-top:10px;opacity:.75}.cafe-newsletter-consent a,.cafe-newsletter-status a{text-decoration:underline;text-underline-offset:2px}
+
+/* Preserve the newsletter glass field when browser autofills it. */
+.cafe-newsletter input{background-color:transparent!important;appearance:none;-webkit-appearance:none;caret-color:#fff}
+.cafe-newsletter input:-webkit-autofill,.cafe-newsletter input:-webkit-autofill:hover,.cafe-newsletter input:-webkit-autofill:focus,.cafe-newsletter input:-webkit-autofill:active{-webkit-text-fill-color:#fff!important;-webkit-box-shadow:0 0 0 1000px transparent inset!important;box-shadow:0 0 0 1000px transparent inset!important;transition:background-color 999999s ease-in-out 0s;caret-color:#fff}
+.cafe-newsletter input:autofill{color:#fff!important;background-color:transparent!important}
+.cafe-newsletter input::selection{background:#ffffff38;color:#fff}
+.cafe-auth-dialog .cafe-otp-actions{display:flex;flex-direction:column;align-items:center;gap:3px;margin-top:2px}
+.cafe-auth-dialog .cafe-otp-time{font-size:12px;line-height:1.4;color:var(--cf-text);opacity:.75;text-align:center;margin:0 0 3px;font-variant-numeric:tabular-nums}
+.cafe-auth-dialog .cafe-otp-actions .cafe-auth-secondary{min-height:30px;font-variant-numeric:tabular-nums}
+.cafe-auth-dialog .cafe-otp-actions button:disabled{opacity:.55;cursor:not-allowed}
