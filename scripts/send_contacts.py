@@ -43,7 +43,7 @@ def render_contact_html(row):
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light">
-<style>@media only screen and (max-width:480px){.email-edge{padding:12px!important}.email-content{padding:32px 22px!important}.email-title{font-size:25px!important;line-height:1.12!important}}</style>
+<style>@media only screen and (max-width:480px){{.email-edge{{padding:12px!important}}.email-content{{padding:32px 22px!important}}.email-title{{font-size:25px!important;line-height:1.12!important}}}}</style>
 </head><body style="margin:0;padding:0;background:#131313;font-family:Arial,Helvetica,sans-serif;color:#131313;">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;">Uma nova mensagem chegou pelo Fale Conosco.</div>
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#131313" style="width:100%;border-collapse:collapse;background-color:#131313;">
