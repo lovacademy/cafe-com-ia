@@ -124,9 +124,18 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
    try{await rest("cafe_reader_profiles","POST",{user_id:u.id,username});}catch(e){if(e instanceof ApiError&&e.status===409){const saved=await profile(u);if(saved)return json({email:u.email,admin:isAdmin(u),username:saved});throw new ApiError(409,"Esse usuário já está em uso. Escolha outro.");}throw e;}
    return json(await session(u));
   }
-  if(["reactions","react","saved"].includes(action)&&!await profile(u))throw new ApiError(403,"Conclua seu cadastro com um nome de usuário.");
+  if(["reactions","reactions-batch","react","saved"].includes(action)&&!await profile(u))throw new ApiError(403,"Conclua seu cadastro com um nome de usuário.");
   if(action==="subscribe"){await rest("cafe_subscribers?on_conflict=user_id","POST",{user_id:u.id,email:u.email,active:true,consented_at:new Date().toISOString()},"resolution=merge-duplicates,return=minimal");return json({ok:true});}
   if(action==="unsubscribe"){await rest("cafe_subscribers?user_id=eq."+u.id,"PATCH",{active:false});return json({ok:true});}
+  if(action==="reactions-batch"){
+   if(!Array.isArray(body.ids)||body.ids.length<1||body.ids.length>40)bad("Selecione até 40 publicações.");
+   const ids=[...new Set((body.ids as unknown[]).map(id))];
+   const rows=await rest<{kind:string;post_id:string}[]>("cafe_reactions?select=kind,post_id&user_id=eq."+u.id+"&post_id=in.("+ids.join(",")+")");
+   const out:Record<string,{liked:boolean;saved:boolean}>={};
+   for(const postId of ids)out[postId]={liked:false,saved:false};
+   for(const row of rows){const state=out[row.post_id];if(state){if(row.kind==="like")state.liked=true;if(row.kind==="save")state.saved=true;}}
+   return json(out);
+  }
   if(action==="reactions"){const rows=await rest<{kind:string}[]>("cafe_reactions?select=kind&user_id=eq."+u.id+"&post_id=eq."+id(body.id));return json({liked:rows.some(r=>r.kind==="like"),saved:rows.some(r=>r.kind==="save")});}
   if(action==="react"){if(body.kind!=="like"&&body.kind!=="save"||typeof body.enabled!=="boolean")bad("Reação inválida.");await limit("reaction",u.id,200);await rest("rpc/cafe_react","POST",{p_user:u.id,p_post:id(body.id),p_kind:body.kind,p_enabled:body.enabled});return json({ok:true});}
   if(action==="saved"){const rows=await rest<{cafe_posts:Record<string,unknown>|null}[]>("cafe_reactions?select=cafe_posts(*)&user_id=eq."+u.id+"&kind=eq.save&order=created_at.desc&limit=200");return json(rows.map(r=>r.cafe_posts).filter(p=>p&&p.status==="published"&&typeof p.published_at==="string"&&p.published_at<=new Date().toISOString()));}
