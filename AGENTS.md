@@ -81,3 +81,5 @@ Mobile navigation now follows the Threads reference: separate round menu/search 
 Mobile: only the Threads-inspired top header and left drawer; do not render a bottom navigation dock or reserve space for one. Keep safe-area padding and cookie notice near the bottom; desktop remains unchanged.
 
 Mobile header: transparent; only menu and search circles remain fixed during scroll. Center brand hides when scrolling beyond the top and returns at scrollY <= 2. Pull down from top of mobile content to refresh current route loaders, with resisted drag, spinner until completion and editorial list reset; no native double reload, no interaction with open dialogs or form controls. Keep desktop and no-bottom-dock rule. Test touch on real iOS/Android.
+
+Mobile drawer: only the seven shared page links, no AI category section. Keep menu groups non-shrinking and compact account controls; fit regular portrait viewports without scrolling, allow overflow on unusually short screens or enlarged text rather than clipping links. Editorial posts and daily entries use 1px #2D2D2D dividers between items; like/share/save stay together right-aligned in all layouts.
