@@ -60,7 +60,7 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
   }
   const rest=<T>(table:string,method="GET",data?:unknown,prefer?:string)=>call<T>("/rest/v1/"+table,method,data,{prefer});
   const auth=<T>(path:string,method="GET",data?:unknown,token?:string)=>call<T>("/auth/v1/"+path,method,data,{key:env.SUPABASE_ANON_KEY,token});
-  const isAdmin=(u:User)=>Boolean(u.email_confirmed_at&&env.CAFE_ADMIN_EMAILS?.split(",").map(e=>e.trim().toLowerCase()).includes(u.email.toLowerCase()));
+  const isAdmin=(u:User)=>Boolean(u.email_confirmed_at&&["lovacademyoficial@gmail.com",...(env.CAFE_ADMIN_EMAILS??"").split(",").map(e=>e.trim().toLowerCase())].includes(u.email.toLowerCase()));
   async function profile(u:User){const rows=await rest<{username:string}[]>("cafe_reader_profiles?select=username&user_id=eq."+u.id+"&limit=1");return rows[0]?.username??null;}
   const session=async(u:User)=>{const [username,rows]=await Promise.all([profile(u),rest<{active:boolean;welcome_status:string;source:string}[]>("cafe_newsletter_subscriptions?select=active,welcome_status,source&email=eq."+encodeURIComponent(u.email.toLowerCase())+"&limit=1")]);const sub=rows[0];if(username&&u.email_confirmed_at&&sub?.active&&sub.source==="extension"&&sub.welcome_status==="deferred"){await rest("rpc/cafe_queue_imported_account_welcome","POST",{p_user_id:u.id,p_email:u.email,p_verified_at:u.email_confirmed_at});}return {email:u.email,admin:isAdmin(u),username,newsletter_active:sub?.active===true};};
   async function user(required=true):Promise<User|null>{
