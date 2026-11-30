@@ -55,7 +55,7 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
   async function call<T>(path:string,method="GET",data?:unknown,options:{key?:string;token?:string;prefer?:string}={}):Promise<T>{
    const key=options.key??env.SUPABASE_SERVICE_ROLE_KEY!;
    const resp=await fetch(base+path,{method,headers:{apikey:key,Authorization:"Bearer "+(options.token??key),"Content-Type":"application/json",...(options.prefer?{Prefer:options.prefer}:{})},...(data!==undefined?{body:JSON.stringify(data)}:{})});
-   if(!resp.ok){if(resp.status===401||resp.status===403)throw new ApiError(401,"Acesso não autorizado.");if(resp.status===429){if(path==="/auth/v1/otp"){const detail=await resp.json().catch(()=>null) as {code?:string;error_code?:string}|null;const code=detail?.error_code??detail?.code;if(code==="over_email_send_rate_limit")throw new ApiError(429,"Aguarde pelo menos 60 segundos desde o último pedido de código e tente novamente. Se persistir, tente mais tarde.");}throw new ApiError(429,"Limite temporário de solicitações atingido. Aguarde antes de tentar novamente.");}if(resp.status===409)throw new ApiError(409,"Registro já existente.");throw new ApiError(502,"O serviço não conseguiu concluir a operação.");}
+   if(!resp.ok){if(resp.status===401||resp.status===403)throw new ApiError(401,"Acesso não autorizado.");if(resp.status===429){if(path==="/auth/v1/otp"){const detail=await resp.json().catch(()=>null) as {code?:string;error_code?:string}|null;const code=detail?.error_code??detail?.code;if(code==="over_email_send_rate_limit")throw new ApiError(429,"Aguarde pelo menos 60 segundos desde o último pedido de código e tente novamente. Se persistir, tente mais tarde.");}throw new ApiError(429,"Limite temporário de solicitações atingido. Aguarde antes de tentar novamente.");}if(resp.status===409)throw new ApiError(409,"Registro já existente.");if(path==="/rest/v1/rpc/cafe_react"&&resp.status===400){const detail=await resp.json().catch(()=>null) as {code?:string;message?:string}|null;if(detail?.code==="P0001"&&detail.message==="Post unavailable")throw new ApiError(410,"Esta matéria não está mais disponível. Atualize o feed.");}throw new ApiError(502,"O serviço não conseguiu concluir a operação.");}
    const text=await resp.text();return text?JSON.parse(text) as T:undefined as T;
   }
   const rest=<T>(table:string,method="GET",data?:unknown,prefer?:string)=>call<T>("/rest/v1/"+table,method,data,{prefer});
@@ -142,12 +142,17 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
   }
   if(action==="unsubscribe-token"){const token=id(body.token);await limit("unsubscribe-token",ip,100);await rest("cafe_newsletter_subscriptions?unsubscribe_token=eq."+token,"PATCH",{active:false,cancelled_at:new Date().toISOString()},"return=minimal");return json({ok:true});}
   const u=await user();if(!u)throw new ApiError(401,"Entre com seu e-mail.");
+  async function signupNewsletter(){
+   if(body.newsletter_consent!==true)return;
+   const email=mail(u!.email),now=new Date().toISOString();
+   await rest("cafe_newsletter_subscriptions?on_conflict=email","POST",{email,active:true,consented_at:now,confirmed_at:u!.email_confirmed_at??now,cancelled_at:null,welcome_status:"pending",welcome_updated_at:now,unsubscribe_token:crypto.randomUUID(),confirm_token:crypto.randomUUID()},"resolution=ignore-duplicates,return=minimal");
+  }
   if(action==="complete-profile"){
-   const current=await profile(u);if(current)return json(await session(u));
+   const current=await profile(u);if(current){await signupNewsletter();return json(await session(u));}
    const username=normalizeUsername(body.username);if(!username)bad("Escolha um usuário válido e não reservado, com 3 a 24 caracteres.");
    await limit("profile",u.id,20);
-   try{await rest("cafe_reader_profiles","POST",{user_id:u.id,username});}catch(e){if(e instanceof ApiError&&e.status===409){const saved=await profile(u);if(saved)return json(await session(u));throw new ApiError(409,"Esse usuário já está em uso. Escolha outro.");}throw e;}
-   return json(await session(u));
+   try{await rest("cafe_reader_profiles","POST",{user_id:u.id,username});}catch(e){if(e instanceof ApiError&&e.status===409){const saved=await profile(u);if(saved){await signupNewsletter();return json(await session(u));}throw new ApiError(409,"Esse usuário já está em uso. Escolha outro.");}throw e;}
+   await signupNewsletter();return json(await session(u));
   }
   if(["reactions","reactions-batch","react","saved"].includes(action)&&!await profile(u))throw new ApiError(403,"Conclua seu cadastro com um nome de usuário.");
 
