@@ -4,7 +4,7 @@ import {typeForMode,type ContentType} from "./cafe-content-type";
 import {illustratedEditionItem,type EditionItem} from "./cafe-edition-images";
 export type {EditionItem} from "./cafe-edition-images";
 export {topics,topicName};
-export type Post={id:string;slug:string;title:string;summary:string;paragraphs:string[];topic:string;content_type?:ContentType|null;author:"manual"|"automatic";source_url:string;source_name:string;image_url:string|null;image_alt:string|null;youtube_id?:string|null;video_url?:string|null;published_at:string|null;likes:number;saves:number;reads:number;demo?:boolean};
+export type Post={id:string;slug:string;title:string;summary:string;paragraphs:string[];topic:string;content_type?:ContentType|null;author:"manual"|"automatic";source_url:string;source_name:string;image_url:string|null;image_alt:string|null;youtube_id?:string|null;video_url?:string|null;published_at:string|null;updated_at?:string|null;likes:number;saves:number;reads:number;demo?:boolean};
 export type FeedMode="feed"|"latest"|"trending"|"saved"|"tips"|"updates";
 export const pageSize=8;
 export const configured=Boolean(import.meta.env.VITE_SUPABASE_URL&&import.meta.env.VITE_SUPABASE_ANON_KEY);
