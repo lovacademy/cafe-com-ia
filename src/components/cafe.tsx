@@ -33,7 +33,7 @@ export function CafeProvider({children}:{children:ReactNode}){
  const newsletterEmail=useRef<string>("");
  const focusReturn=useRef<HTMLElement|null>(null);
  const authTitle=useRef<HTMLHeadingElement>(null);
- async function refresh(){if(!configured){setReady(true);return;}try{setSession(await api<Session|null>("session"));}catch{setSession(null);}finally{setReady(true);}}
+ async function refresh(){if(!configured){setReady(true);return;}try{setSession(await api<Session|null>("session"));}catch{/* Temporary network or refresh failures must not clear a known session. */}finally{setReady(true);}}
  useEffect(()=>{
   if(!configured){setReady(true);return;}
   const current=new URL(location.href);const outcome=current.searchParams.get("cafe_auth");
