@@ -111,6 +111,22 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
     if(bytes.length<20||bytes.length>27000||bytes.slice(0,4)!=="RIFF"||bytes.slice(8,12)!=="WEBP"||!["VP8 ","VP8L","VP8X"].includes(bytes.slice(12,16)))bad("Imagem WebP inválida.");
     await rest("cafe_editorial_profiles?on_conflict=author","POST",{author:body.author,avatar,updated_at:new Date().toISOString()},"resolution=merge-duplicates,return=minimal");await invalidatePublic("profiles");return json({ok:true});
    }
+   if(action==="admin-radar-list"){
+    const status=body.status??"pending_review";
+    if(typeof status!=="string"||!["pending_review","approved","rejected","published","all"].includes(status))bad("Filtro inválido.");
+    const offset=body.offset??0;if(typeof offset!=="number"||!Number.isInteger(offset)||offset<0||offset>50000)bad("Página inválida.");
+    const columns="event_key,headline,summary,paragraphs,topic,content_type,source_name,source_url,source_published_at,source_date_precision,editorial_score,relevance_reason,newsletter_eligible,status,discovered_at,youtube_url,evidence";
+    const rows=await rest<unknown[]>("cafe_editorial_candidates?select="+columns+(status==="all"?"":"&status=eq."+status)+"&order=discovered_at.desc,event_key.asc&limit=21&offset="+offset);
+    return json({rows:rows.slice(0,20),hasMore:rows.length>20});
+   }
+   if(action==="admin-radar-review"){
+    const key=str(body.event_key,500),previous=body.previous,status=body.status;
+    if(typeof previous!=="string"||!["pending_review","approved","rejected"].includes(previous)||typeof status!=="string"||!["pending_review","approved","rejected"].includes(status)||previous===status)bad("Revisão inválida.");
+    const filter="eq.\""+key.replace(/\\/g,"\\\\").replace(/"/g,'\\"')+"\"";
+    const rows=await rest<{event_key:string}[]>("cafe_editorial_candidates?event_key="+encodeURIComponent(filter)+"&status=eq."+previous+"&published_post_id=is.null","PATCH",{status},"return=representation");
+    if(rows.length!==1)throw new ApiError(409,"A notícia mudou. Atualize a lista e tente novamente.");
+    return json({ok:true});
+   }
    if(action==="admin-list"){const [posts,settings]=await Promise.all([rest<unknown[]>("cafe_posts?select=*&order=published_at.desc&limit=100"),rest<Record<string,unknown>[]>("cafe_settings?id=eq.1")]);return json({posts,settings:{...settings[0],send_hour:String(settings[0]?.send_hour??"07:00").slice(0,5),smtp_ready:env.CAFE_SMTP_READY==="true"}});}
    if(action==="admin-post"){const post=parsePost(body,"manual",env.CAFE_MEDIA_PUBLIC_URL);if(body.id){const original=await rest<{author:string;slug:string}[]>("cafe_posts?select=author,slug&id=eq."+id(body.id));if(!original.length)bad("Publicação não encontrada.");await rest("cafe_posts?id=eq."+id(body.id),"PATCH",{...post,slug:original[0].slug,author:original[0].author,updated_at:new Date().toISOString()});}else await rest("cafe_posts","POST",post);await invalidatePublic("posts");return json({ok:true});}
    if(action==="admin-unpublish"){await rest("cafe_posts?id=eq."+id(body.id),"PATCH",{status:"withdrawn",updated_at:new Date().toISOString()});await invalidatePublic("posts");return json({ok:true});}
