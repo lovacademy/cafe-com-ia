@@ -17,14 +17,14 @@ export function queryParams(q:PublicQuery){const p=new URLSearchParams();for(con
 export function publicConfig():PublicConfig{
  return {url:import.meta.env.VITE_SUPABASE_URL??"",key:import.meta.env.VITE_SUPABASE_ANON_KEY??"",origin:import.meta.env.VITE_CAFE_PUBLIC_URL??"https://lovacademyhub.lovable.app"};
 }
-const columns="id,slug,title,summary,paragraphs,topic,content_type,author,source_url,source_name,image_url,image_alt,youtube_id,video_url,published_at,likes,saves,reads";
+const columns="id,slug,title,summary,paragraphs,topic,content_type,author,source_url,source_name,image_url,image_alt,youtube_id,video_url,published_at,likes,saves,reads,clicks,views";
 export function upstreamQuery(q:PublicQuery):{path:string;body?:Record<string,unknown>}{
  if(q.kind==="feed"){const base={p_topic:q.topic,p_query:q.q,p_offset:q.offset,p_limit:q.limit};return q.mode==="tips"||q.mode==="updates"?{path:"rpc/cafe_editorial_feed?select="+columns,body:{...base,p_content_type:q.mode==="tips"?"tip":"update"}}:{path:"rpc/cafe_feed?select="+columns,body:{...base,p_mode:q.mode}};}
  if(q.kind==="post")return {path:"cafe_posts?select="+columns+"&slug=eq."+encodeURIComponent(q.slug!)+"&limit=1"};
  if(q.kind==="edition")return {path:"cafe_editions?select=edition_date,published_at,title,items&edition_date=eq."+encodeURIComponent(q.date!)+"&limit=1"};
  return {path:"cafe_editorial_profiles?select=author,avatar"};
 }
-export function cacheSeconds(q:PublicQuery){return q.kind==="post"?120:q.kind==="edition"?60:q.kind==="profiles"?300:q.q?0:180;}
+export function cacheSeconds(q:PublicQuery){return q.kind==="post"?120:q.kind==="edition"?60:q.kind==="profiles"?300:q.q?0:q.mode==="trending"?30:60;}
 type EdgeCache={match:(key:Request)=>Promise<Response|undefined>;put:(key:Request,value:Response)=>Promise<void>;delete:(key:Request)=>Promise<boolean>};
 function edge(){try{return (globalThis.caches as unknown as {default?:EdgeCache}|undefined)?.default;}catch{return undefined;}}
 const memory=new Map<string,{until:number;data:unknown}>();
@@ -33,7 +33,7 @@ const known=new Map<string,PublicQuery>();
 const MAX=128;
 let generation=0;
 function remember<T>(map:Map<string,T>,k:string,v:T){map.delete(k);map.set(k,v);while(map.size>MAX){const first=map.keys().next().value;if(first===undefined)break;map.delete(first);}}
-function keyFor(config:PublicConfig,q:PublicQuery){const u=new URL("/__cafe_public_cache/v3",config.origin);u.search=queryParams(q).toString();u.searchParams.set("project",new URL(config.url).hostname);return u.href;}
+function keyFor(config:PublicConfig,q:PublicQuery){const u=new URL("/__cafe_public_cache/v4",config.origin);u.search=queryParams(q).toString();u.searchParams.set("project",new URL(config.url).hostname);return u.href;}
 async function upstream(config:PublicConfig,q:PublicQuery,signal?:AbortSignal){
  const {path,body}=upstreamQuery(q);
  const res=await fetch(config.url.replace(/\/$/,"")+"/rest/v1/"+path,{method:body?"POST":"GET",signal,headers:{apikey:config.key,Authorization:"Bearer "+config.key,"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});
