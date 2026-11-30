@@ -104,6 +104,12 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
   if(action.startsWith("admin-")){
    const editor=await admin();
    if(action==="admin-upload-image"){await limit("admin-upload",editor.id,40);try{return json({url:await uploadCover(request,runtime,env.CAFE_MEDIA_PUBLIC_URL)});}catch(e){throw new ApiError(400,e instanceof Error?e.message:"Falha no upload.");}}
+   if(action==="admin-subscribers"){
+    const offset=typeof body.offset==="number"&&Number.isInteger(body.offset)&&body.offset>=0&&body.offset<=50000?body.offset:0;
+    const filter=body.filter==="all"?"":body.filter==="inactive"?"&active=eq.false":"&active=eq.true";
+    const rows=await rest<unknown[]>("cafe_newsletter_subscriptions?select=id,email,active,consented_at,welcome_status,source"+filter+"&order=consented_at.desc,id.asc&limit=31&offset="+offset);
+    return json({rows:rows.slice(0,30),hasMore:rows.length>30});
+   }
    if(action==="admin-metrics")return json(await rest("rpc/cafe_admin_metrics","POST",{}));
    if(action==="admin-media-list"){try{return json(await listCovers(runtime,env.CAFE_MEDIA_PUBLIC_URL,typeof body.cursor==="string"?body.cursor:undefined));}catch(e){throw new ApiError(400,e instanceof Error?e.message:"Biblioteca indisponível.");}}
    if(action==="admin-avatar"){
