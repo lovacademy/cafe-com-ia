@@ -33,7 +33,7 @@ function parsePost(body:Record<string,unknown>,author:"manual"|"automatic",media
  if(body.youtube_url&&!youtube)bad("Informe um link válido do YouTube.");
  if(body.video_url&&!video)bad("Use um MP4 autorizado no domínio de mídia.");
  if(youtube&&video)bad("Escolha apenas um vídeo.");
- return {youtube_id:youtube,video_url:video,content_type:contentType,slug,title:str(body.title,180),summary:str(body.summary,600),paragraphs,topic,author,source_url:url(body.source_url),source_name:str(body.source_name,160),image_url:paragraphs.length>1&&body.image_url?url(body.image_url):null,image_alt:paragraphs.length>1&&body.image_url?str(body.image_alt,300):null,status:"published",...(author==="automatic"?{source_event_key:str(body.source_event_key,500)}:{})};
+ return {youtube_id:youtube,video_url:video,content_type:contentType,slug,title:str(body.title,180),summary:str(body.summary,600),paragraphs,topic,author,source_url:url(body.source_url),source_name:str(body.source_name,160),image_url:body.image_url?url(body.image_url):null,image_alt:body.image_url?str(body.image_alt,300):null,status:"published",...(author==="automatic"?{source_event_key:str(body.source_event_key,500)}:{})};
 }
 export async function cafeApi(request:Request,runtime:unknown):Promise<Response>{
  const env:Env={...(typeof process!=="undefined"?process.env:{}),...(runtime&&typeof runtime==="object"?runtime as Env:{})};
