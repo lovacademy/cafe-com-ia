@@ -33,7 +33,7 @@ const known=new Map<string,PublicQuery>();
 const MAX=128;
 let generation=0;
 function remember<T>(map:Map<string,T>,k:string,v:T){map.delete(k);map.set(k,v);while(map.size>MAX){const first=map.keys().next().value;if(first===undefined)break;map.delete(first);}}
-function keyFor(config:PublicConfig,q:PublicQuery){const u=new URL("/__cafe_public_cache/v6",config.origin);u.search=queryParams(q).toString();u.searchParams.set("project",new URL(config.url).hostname);return u.href;}
+function keyFor(config:PublicConfig,q:PublicQuery){const u=new URL("/__cafe_public_cache/v8",config.origin);u.search=queryParams(q).toString();u.searchParams.set("project",new URL(config.url).hostname);return u.href;}
 async function upstream(config:PublicConfig,q:PublicQuery,signal?:AbortSignal){
  const {path,body}=upstreamQuery(q);
  const res=await fetch(config.url.replace(/\/$/,"")+"/rest/v1/"+path,{method:body?"POST":"GET",signal,headers:{apikey:config.key,Authorization:"Bearer "+config.key,"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});
