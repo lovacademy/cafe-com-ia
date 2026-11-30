@@ -1,0 +1,11 @@
+import {publicConfig} from "./cafe-public-cache";
+const origin="https://cafecomia.cc";
+const xml=(v:string)=>v.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;");
+export function robots(request:Request){const live=new URL(request.url).hostname==="cafecomia.cc";return new Response(live?"User-agent: *\nAllow: /\nDisallow: /backend/\nDisallow: /api/\nDisallow: /para-depois\nDisallow: /cancelar-newsletter\nSitemap: "+origin+"/sitemap.xml\n":"User-agent: *\nDisallow: /\n",{headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"public, max-age=300"}});}
+export async function sitemap(request:Request){if(new URL(request.url).hostname!=="cafecomia.cc")return new Response("Not found",{status:404});const config=publicConfig();if(!config.url||!config.key)return new Response("Unavailable",{status:503});const rows:{slug:string;published_at:string;updated_at?:string}[]=[];try{
+ for(let offset=0;offset<50000;offset+=500){const u=new URL(config.url.replace(/\/$/,"")+"/rest/v1/cafe_posts");u.search=new URLSearchParams({select:"slug,published_at,updated_at",status:"eq.published",published_at:"lte."+new Date().toISOString(),order:"published_at.desc,slug.asc",limit:"500",offset:String(offset)}).toString();const res=await fetch(u,{headers:{apikey:config.key,Authorization:"Bearer "+config.key},signal:AbortSignal.timeout(8000)});if(!res.ok)throw Error("sitemap upstream");const page=await res.json() as typeof rows;rows.push(...page);if(page.length<500)break;}
+ const nodes=["/","/atualizacoes","/dicas","/em-alta","/explorar"].map(path=>"<url><loc>"+origin+path+"</loc></url>");
+ for(const p of rows){if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(p.slug))continue;const d=p.updated_at??p.published_at;nodes.push("<url><loc>"+xml(origin+"/noticia/"+p.slug)+"</loc>"+(Number.isFinite(Date.parse(d))?"<lastmod>"+new Date(d).toISOString()+"</lastmod>":"")+"</url>");}
+ return new Response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+nodes.join("")+"</urlset>",{headers:{"Content-Type":"application/xml; charset=utf-8","Cache-Control":"public, max-age=60"}});
+ }catch{return new Response("Sitemap temporarily unavailable",{status:503,headers:{"Cache-Control":"no-store"}});}
+}
