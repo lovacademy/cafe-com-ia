@@ -16,3 +16,11 @@ export async function uploadCover(request:Request,runtime:unknown,origin:string|
  await bucket.put(key,bytes.buffer,{httpMetadata:{contentType:"image/webp",cacheControl:"public, max-age=31536000, immutable"}});
  return new URL("/"+key,base).href;
 }
+
+export async function listCovers(runtime:unknown,origin:string|undefined,cursor?:string){
+ const bucket=(runtime as {CAFE_MEDIA?:{list:(opts:{prefix:string;limit:number;cursor?:string})=>Promise<{objects:{key:string;size:number}[];truncated:boolean;cursor?:string}>}}|undefined)?.CAFE_MEDIA;
+ if(!bucket||!origin)throw Error("Armazenamento R2 não configurado.");
+ const base=new URL(origin);if(base.protocol!=="https:"||base.username||base.password)throw Error("Origem inválida.");
+ const page=await bucket.list({prefix:"covers/",limit:60,...(cursor?{cursor}:{})});
+ return {items:page.objects.filter(o=>/^covers\/[a-f0-9]{64}\.webp$/.test(o.key)).map(o=>({...o,url:new URL("/"+o.key,base).href})),cursor:page.truncated?page.cursor??null:null};
+}

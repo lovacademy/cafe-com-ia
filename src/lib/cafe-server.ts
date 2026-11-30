@@ -1,6 +1,6 @@
 import {invalidatePublic} from "./cafe-public-cache";
 import {youtubeId,approvedVideoUrl} from "./cafe-video";
-import {uploadCover} from "./cafe-media";
+import {uploadCover,listCovers} from "./cafe-media";
 import {isContentType} from "./cafe-content-type";
 import {safeReturnPath,newPkce} from "./cafe-oauth";
 import {normalizeUsername} from "./cafe-username";
@@ -104,6 +104,8 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
   if(action.startsWith("admin-")){
    const editor=await admin();
    if(action==="admin-upload-image"){await limit("admin-upload",editor.id,40);try{return json({url:await uploadCover(request,runtime,env.CAFE_MEDIA_PUBLIC_URL)});}catch(e){throw new ApiError(400,e instanceof Error?e.message:"Falha no upload.");}}
+   if(action==="admin-metrics")return json(await rest("rpc/cafe_admin_metrics","POST",{}));
+   if(action==="admin-media-list"){try{return json(await listCovers(runtime,env.CAFE_MEDIA_PUBLIC_URL,typeof body.cursor==="string"?body.cursor:undefined));}catch(e){throw new ApiError(400,e instanceof Error?e.message:"Biblioteca indisponível.");}}
    if(action==="admin-avatar"){
     if(body.author!=="manual"&&body.author!=="automatic")bad("Perfil editorial inválido.");
     const avatar=str(body.avatar,36000);const prefix="data:image/webp;base64,";if(!/^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/.test(avatar))bad("Envie uma imagem WebP válida.");
@@ -127,8 +129,8 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
     if(rows.length!==1)throw new ApiError(409,"A notícia mudou. Atualize a lista e tente novamente.");
     return json({ok:true});
    }
-   if(action==="admin-list"){const [posts,settings]=await Promise.all([rest<unknown[]>("cafe_posts?select=*&order=published_at.desc&limit=100"),rest<Record<string,unknown>[]>("cafe_settings?id=eq.1")]);return json({posts,settings:{...settings[0],send_hour:String(settings[0]?.send_hour??"07:00").slice(0,5),smtp_ready:env.CAFE_SMTP_READY==="true"}});}
-   if(action==="admin-post"){const post=parsePost(body,"manual",env.CAFE_MEDIA_PUBLIC_URL);if(body.id){const original=await rest<{author:string;slug:string}[]>("cafe_posts?select=author,slug&id=eq."+id(body.id));if(!original.length)bad("Publicação não encontrada.");await rest("cafe_posts?id=eq."+id(body.id),"PATCH",{...post,slug:original[0].slug,author:original[0].author,updated_at:new Date().toISOString()});}else await rest("cafe_posts","POST",post);await invalidatePublic("posts");return json({ok:true});}
+   if(action==="admin-list"){const offset=typeof body.offset==="number"&&Number.isInteger(body.offset)&&body.offset>=0&&body.offset<=50000?body.offset:0;const q=typeof body.q==="string"?body.q.trim().slice(0,120):"";const filter=q?"&title=ilike."+encodeURIComponent("*"+q.replace(/[*,()]/g,"")+"*"):"";const [posts,settings]=await Promise.all([rest<unknown[]>("cafe_posts?select=*&order=published_at.desc,id.asc&limit=31&offset="+offset+filter),rest<Record<string,unknown>[]>("cafe_settings?id=eq.1")]);return json({posts:posts.slice(0,30),hasMore:posts.length>30,settings:{...settings[0],send_hour:String(settings[0]?.send_hour??"07:00").slice(0,5),smtp_ready:env.CAFE_SMTP_READY==="true"}});}
+   if(action==="admin-post"){const post={...parsePost(body,"manual",env.CAFE_MEDIA_PUBLIC_URL),editorial_scope:body.editorial_scope==="general"?"general":"core"};if(body.id){const original=await rest<{author:string;slug:string;status:string}[]>("cafe_posts?select=author,slug,status&id=eq."+id(body.id));if(!original.length)bad("Publicação não encontrada.");await rest("cafe_posts?id=eq."+id(body.id),"PATCH",{...post,slug:original[0].slug,author:original[0].author,status:original[0].status,updated_at:new Date().toISOString()});}else await rest("cafe_posts","POST",post);await invalidatePublic("posts");return json({ok:true});}
    if(action==="admin-unpublish"){await rest("cafe_posts?id=eq."+id(body.id),"PATCH",{status:"withdrawn",updated_at:new Date().toISOString()});await invalidatePublic("posts");return json({ok:true});}
    if(action==="admin-settings"){const hour=str(body.send_hour,5);if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(hour))bad("Horário inválido.");if(body.enabled===true&&env.CAFE_SMTP_READY!=="true")bad("Configure o SMTP antes de ativar.");await rest("cafe_settings?id=eq.1","PATCH",{sender_name:str(body.sender_name,120),sender_email:mail(body.sender_email),send_hour:hour,enabled:body.enabled===true});return json({ok:true});}
   }
