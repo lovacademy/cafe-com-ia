@@ -155,10 +155,10 @@ function Actions({post,onSavedChange}:{post:Post;onSavedChange?:(saved:boolean)=
  return <div className="cafe-actions"><GlassIconButton tooltip={liked?"Remover curtida":"Curtir"} className="cafe-action-button" aria-pressed={liked} disabled={busy} onClick={()=>void toggle("like")}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><defs><linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stopColor="#F79EF3"/><stop offset="55%" stopColor="#FD2683"/><stop offset="100%" stopColor="#F79EF3"/></linearGradient></defs><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78Z" fill={liked?"url(#"+gradientId+")":"none"} stroke={liked?"url(#"+gradientId+")":"currentColor"}/></svg>{likes>0&&<span>{likes}</span>}</GlassIconButton><div className="cafe-action-group"><ShareButton post={post}/><GlassIconButton tooltip={saved?"Remover dos salvos":"Salvar para depois"} className="cafe-action-button cafe-save-button" aria-pressed={saved} disabled={busy} onClick={()=>void toggle("save")}><Bookmark size={20} fill={saved?"#FFFFFF":"none"} stroke={saved?"#FFFFFF":"currentColor"} style={saved?{filter:"drop-shadow(0 0 0.6px #444)"}:undefined}/></GlassIconButton></div>{message&&<span role="status" className="cafe-action-status">{message}</span>}</div>;
 }
 function Cover({post,priority=false}:{post:Post;priority?:boolean}){const [failed,setFailed]=useState(false);if(!post.image_url||post.paragraphs.length<=1)return null;return failed?<div className="cafe-cover cafe-cover-fallback" role="img" aria-label={post.image_alt||"Imagem indisponível"}><span>Imagem indisponível</span></div>:<img className="cafe-cover" src={post.image_url} alt={post.image_alt??""} width={597} height={337} loading={priority?"eager":"lazy"} fetchPriority={priority?"high":"auto"} decoding="async" onError={()=>setFailed(true)}/>;}
-type FeedReturn={path:string;slug:string;top:number;offset:number};
+type FeedReturn={path:string;slug:string;top:number;offset:number;scrollY?:number;at?:number};
 const FEED_RETURN="cafe-feed-return-v1";
 function readFeedReturn():FeedReturn|null{
- try{const v=JSON.parse(sessionStorage.getItem(FEED_RETURN)??"null");return v&&typeof v.path==="string"&&/^\/(?:\?[^#]*)?$/.test(v.path)&&typeof v.slug==="string"&&/^[a-z0-9-]+$/.test(v.slug)&&Number.isFinite(v.top)&&Number.isSafeInteger(v.offset)&&v.offset>=0?v:null;}catch{return null;}
+ try{const v=history.state?.cafeFeedReturn??JSON.parse(sessionStorage.getItem(FEED_RETURN)??"null");return v&&typeof v.path==="string"&&/^\/(?:em-alta|atualizacoes|dicas|explorar|novidades|topico\/[a-z0-9-]+)?(?:\?[^#]*)?$/.test(v.path)&&typeof v.slug==="string"&&/^[a-z0-9-]+$/.test(v.slug)&&Number.isFinite(v.top)&&Number.isSafeInteger(v.offset)&&v.offset>=0?v:null;}catch{return null;}
 }
 function plainClick(e:MouseEvent){return e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.shiftKey&&!e.defaultPrevented;}
 function returnToFeed(e:MouseEvent<HTMLAnchorElement>,slug:string){
@@ -168,32 +168,37 @@ function returnToFeed(e:MouseEvent<HTMLAnchorElement>,slug:string){
 }
 export function PostCard({post,onSavedChange,priority=false}:{post:Post;onSavedChange?:(saved:boolean)=>void;priority?:boolean}){return <article className="cafe-post" data-feed-slug={post.slug} data-post-id={post.demo?undefined:post.id}><div className="cafe-post-content"><div className="cafe-post-inner"><Author post={post} priority={priority}/><h2><a className="cafe-title-hover" href={postHref(post)} aria-label={post.title}>{post.title}</a></h2><p className="cafe-summary">{post.summary}</p>{(post.paragraphs.length>1||post.youtube_id||post.video_url)&&<a className="cafe-read" href={postHref(post)}>{post.youtube_id||post.video_url?"Ler e assistir":"Ler mais"}</a>}{post.paragraphs.length>1&&post.image_url&&<a href={postHref(post)} aria-label={"Ler "+post.title}><Cover post={post} priority={priority}/></a>}<Actions post={post} onSavedChange={onSavedChange}/></div></div></article>;}
 export function Timeline({initial,mode="feed",topic="",query="",showNewsletter=true,heading="",startOffset=0}:{initial:Post[];mode?:FeedMode;topic?:string;query?:string;showNewsletter?:boolean;heading?:string;startOffset?:number}){
+ const auth=useAuth();const showSignup=showNewsletter&&auth.ready&&!auth.session?.newsletter_active;
  const [posts,setPosts]=useState(initial),[offset,setOffset]=useState(startOffset+initial.length),[more,setMore]=useState(initial.length===pageSize),[busy,setBusy]=useState(false),[error,setError]=useState("");const sentinel=useRef<HTMLDivElement>(null),loading=useRef(false),pendingFeed=useRef<AbortController|null>(null);const [restore,setRestore]=useState<FeedReturn|null>(null);const timeline=useRef<HTMLDivElement>(null);
  useEffect(()=>()=>pendingFeed.current?.abort(),[]);
  async function load(){if(loading.current||!more)return;loading.current=true;const controller=new AbortController();pendingFeed.current=controller;setBusy(true);setError("");try{const rows=await feed(mode,topic,query,offset,controller.signal);if(controller.signal.aborted)return;setOffset(v=>v+rows.length);setPosts(v=>{const ids=new Set(v.map(p=>p.id));return [...v,...rows.filter(p=>!ids.has(p.id))];});setMore(rows.length===pageSize);}catch(e){if(!controller.signal.aborted)setError(e instanceof Error?e.message:"Erro ao carregar.");}finally{loading.current=false;if(!controller.signal.aborted)setBusy(false);if(pendingFeed.current===controller)pendingFeed.current=null;}}
  useEffect(()=>{
-  if(mode!=="feed"||location.pathname!=="/")return;
-  const saved=readFeedReturn();if(!saved)return;
+  function recover(persisted=false){
+  const saved=readFeedReturn();if(!saved||saved.path!==location.pathname+location.search)return;
   let explicit=false,fromArticle=false;
   try{explicit=sessionStorage.getItem("cafe-feed-return-explicit")===saved.slug;sessionStorage.removeItem("cafe-feed-return-explicit");const ref=new URL(document.referrer);fromArticle=ref.origin===location.origin&&ref.pathname==="/noticia/"+saved.slug;}catch{}
   const back=performance.getEntriesByType("navigation").some(n=>(n as PerformanceNavigationTiming).type==="back_forward");
-  try{sessionStorage.removeItem(FEED_RETURN);}catch{}
-  if(saved.path===location.pathname+location.search&&(explicit||fromArticle||back))setRestore(saved);
+  if(explicit||fromArticle||back||persisted){setRestore({...saved});}
+  }
+  const onShow=(e:PageTransitionEvent)=>recover(e.persisted);
+  const onPop=()=>recover(true);
+  recover();window.addEventListener("pageshow",onShow);window.addEventListener("popstate",onPop);
+  return()=>{window.removeEventListener("pageshow",onShow);window.removeEventListener("popstate",onPop);};
  },[mode,query,startOffset]);
  useEffect(()=>{
   if(!restore)return;
   const card=timeline.current?.querySelector<HTMLElement>('[data-feed-slug="'+restore.slug+'"]');
-  if(card){const frame=requestAnimationFrame(()=>{window.scrollTo({top:window.scrollY+card.getBoundingClientRect().top-restore.top,behavior:"instant"});setRestore(null);});return()=>cancelAnimationFrame(frame);}
-  if(error||!more||offset>=restore.offset+pageSize*2){setRestore(null);return;}
+  if(card){let frame=0;let attempts=0;const adjust=()=>{window.scrollTo({top:window.scrollY+card.getBoundingClientRect().top-restore.top,behavior:"instant"});if(++attempts<4)frame=requestAnimationFrame(adjust);else setRestore(null);};frame=requestAnimationFrame(adjust);return()=>cancelAnimationFrame(frame);}
+  if(error||!more||offset>=restore.offset+pageSize*2){if(Number.isFinite(restore.scrollY))window.scrollTo({top:restore.scrollY,behavior:"instant"});setRestore(null);return;}
   if(!busy&&!loading.current)void load();
  },[restore,offset,posts,more,busy,error]);
  function rememberFeedClick(e:MouseEvent<HTMLDivElement>){
-  if(mode!=="feed"||location.pathname!=="/"||!plainClick(e))return;
+  if(!plainClick(e))return;
   const target=e.target;if(!(target instanceof Element))return;
   const link=target.closest<HTMLAnchorElement>("a[href]"),card=target.closest<HTMLElement>("[data-feed-slug]");
   const slug=card?.dataset.feedSlug;
   if(!slug||!link||link.origin!==location.origin||link.pathname!=="/noticia/"+slug||link.target&&link.target!=="_self")return;
-  try{sessionStorage.setItem(FEED_RETURN,JSON.stringify({path:location.pathname+location.search,slug,top:card.getBoundingClientRect().top,offset}));}catch{}
+  try{const snapshot={path:location.pathname+location.search,slug,top:card.getBoundingClientRect().top,offset,scrollY:window.scrollY,at:Date.now()};history.replaceState({...history.state,cafeFeedReturn:snapshot},"");sessionStorage.setItem(FEED_RETURN,JSON.stringify(snapshot));}catch{}
  }
  useEffect(()=>{if(restore||!sentinel.current||!more||error||typeof IntersectionObserver==="undefined")return;const observer=new IntersectionObserver(v=>{if(v.some(e=>e.isIntersecting))void load();},{rootMargin:"240px"});observer.observe(sentinel.current);return()=>observer.disconnect();},[offset,more,error,restore]);
  useEffect(()=>{
@@ -205,7 +210,7 @@ export function Timeline({initial,mode="feed",topic="",query="",showNewsletter=t
   observe();window.addEventListener(COOKIE_CHOICE_EVENT,observe);return()=>{disposed=true;observer.disconnect();window.removeEventListener(COOKIE_CHOICE_EVENT,observe);if(timer!==undefined)clearTimeout(timer);};
  },[posts]);
  const next=new URLSearchParams({page:String(Math.floor(offset/pageSize)+1)});if(query)next.set("q",query);
- return <><SearchBox query={query}/>{heading?<h1 className="cafe-heading">{heading}</h1>:(mode==="latest"||mode==="trending"||mode==="tips"||mode==="updates")?<h1 className="cafe-search-sr">{mode==="latest"?"Últimas publicações":mode==="trending"?"Em alta":mode==="tips"?"Dicas":"Atualizações"}</h1>:null}{!posts.length&&<><p className="cafe-empty">Nenhuma publicação encontrada.</p>{showNewsletter&&mode==="feed"&&!query&&<Newsletter/>}</>}<div className="cafe-timeline" ref={timeline} onClickCapture={rememberFeedClick}>{posts.map((post,i)=><Fragment key={post.id}><PostCard post={post} priority={i===0}/>{showNewsletter&&(i===0||i%5===0)&&<Newsletter/>}</Fragment>)}</div>{more&&<div ref={sentinel} className="cafe-more"><a href={"?"+next.toString()} onClick={e=>{e.preventDefault();void load();}}>{busy?"Carregando...":"Carregar mais"}</a></div>}{error&&<p role="alert">{error}</p>}{posts.length>0&&!more&&<p className="cafe-end">Você está em dia com seu café.</p>}</>;
+ return <><SearchBox query={query}/>{heading?<h1 className="cafe-heading">{heading}</h1>:(mode==="latest"||mode==="trending"||mode==="tips"||mode==="updates")?<h1 className="cafe-search-sr">{mode==="latest"?"Últimas publicações":mode==="trending"?"Em alta":mode==="tips"?"Dicas":"Atualizações"}</h1>:null}{!posts.length&&<><p className="cafe-empty">Nenhuma publicação encontrada.</p>{showSignup&&mode==="feed"&&!query&&<Newsletter/>}</>}<div className="cafe-timeline" ref={timeline} onClickCapture={rememberFeedClick}>{posts.map((post,i)=><Fragment key={post.id}><PostCard post={post} priority={i===0}/>{showSignup&&(i===0||i%5===0)&&<Newsletter/>}</Fragment>)}</div>{more&&<div ref={sentinel} className="cafe-more"><a href={"?"+next.toString()} onClick={e=>{e.preventDefault();void load();}}>{busy?"Carregando...":"Carregar mais"}</a></div>}{error&&<p role="alert">{error}</p>}{posts.length>0&&!more&&<p className="cafe-end">Você está em dia com seu café.</p>}</>;
 }
 function PublicationAge({publishedAt}:{publishedAt:string|null}){
  const [now,setNow]=useState(()=>Date.now());
