@@ -122,7 +122,7 @@ def production():
         return
     hh, mm = map(int, cfg["send_hour"][:5].split(":"))
     minutes = clock.hour * 60 + clock.minute - (hh*60+mm)
-    if not 0 <= minutes < 60:
+    if minutes < 0:
         return
     editions = rest("cafe_editions?edition_date=eq."+day+"&published_at=lte."+quote(now(),safe="")) or []
     if not editions or not editions[0]["items"]:
@@ -140,10 +140,13 @@ def production():
         if len(rows)<500:
             break
         offset += len(rows)
+    limit = min(limit, max(0, 450-len(claimed)))
+    if not limit:
+        return
     pending = []
     cursor = ""
     while len(pending)<limit:
-        path = "cafe_newsletter_subscriptions?active=eq.true&select=id,email,unsubscribe_token&order=id&limit=100"
+        path = "cafe_newsletter_subscriptions?active=eq.true&confirmed_at=not.is.null&cancelled_at=is.null&select=id,email,unsubscribe_token&order=id&limit=100"
         if cursor:
             path += "&id=gt."+cursor
         rows = rest(path) or []
@@ -162,7 +165,7 @@ def production():
                 continue
             status = "failed"
             try:
-                current = rest("cafe_newsletter_subscriptions?id=eq."+uid+"&active=eq.true&select=email,unsubscribe_token") or []
+                current = rest("cafe_newsletter_subscriptions?id=eq."+uid+"&active=eq.true&confirmed_at=not.is.null&cancelled_at=is.null&select=email,unsubscribe_token") or []
                 if current:
                     row = current[0]
                     if not smtp.send_message(message_for(edition,row["email"],row["unsubscribe_token"])):
