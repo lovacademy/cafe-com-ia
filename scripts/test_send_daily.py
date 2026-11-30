@@ -49,8 +49,10 @@ class DailyTests(unittest.TestCase):
         edition=send_daily.sample()
         edition["title"]="OLD EDITION TITLE"
         plain, html=send_daily.render(edition)
-        self.assertTrue(plain.startswith("☀️ Booooom diaaa!\n☕ Cafézinho com IA servido\n\n"))
-        self.assertIn("☀️ Booooom diaaa!<br>☕ Cafézinho com IA servido</h1><table",html)
+        self.assertTrue(plain.startswith("☀️ Booooom diaaa!\nCafézinho com IA servido\n\n"))
+        self.assertIn('☀️ Booooom diaaa!<br><span style="font-size:22px;line-height:1.25;letter-spacing:-.3px;font-weight:700;">Cafézinho com IA servido</span></h1><table',html)
+        self.assertNotIn("☕ Cafézinho",html)
+        self.assertNotIn("☕ Cafézinho",plain)
         for text in (plain,html):
             self.assertNotIn("OLD EDITION TITLE",text)
             self.assertNotIn("DOSE DO DIA ·",text)
