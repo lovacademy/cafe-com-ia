@@ -10,7 +10,7 @@ export const legalPages:Record<string,LegalSection>={
       ],
       [
         "Dados e finalidades",
-        "A leitura pública não exige cadastro. Para criar uma conta, usamos o e-mail confirmado, o identificador técnico de autenticação e o nome de usuário. Guardamos curtidas, artigos salvos e comentários vinculados à conta. Seu nome de usuário, comentários, respostas, datas e totais de curtidas podem ser vistos publicamente; o e-mail não é exibido. Ao concluir o cadastro, a inscrição na newsletter é ativada conforme informado na tela, e você pode cancelar sem perder a conta. Registramos o e-mail, a inscrição e o histórico de entrega. No formulário de contato, recebemos nome, e-mail, assunto e mensagem."
+        "A leitura pública não exige cadastro. Para criar uma conta, usamos o e-mail confirmado, o identificador técnico de autenticação e o nome de usuário. Guardamos curtidas, artigos salvos e comentários vinculados à conta. Seu nome de usuário, foto, comentários, respostas, datas e totais de curtidas podem ser vistos publicamente; o e-mail não é exibido. Comentários são analisados por regras de segurança e um modelo de classificação hospedado na Cloudflare; conteúdo retido pode ser revisado pela equipe. Ao concluir o cadastro, a inscrição na newsletter é ativada conforme informado na tela, e você pode cancelar sem perder a conta. Registramos o e-mail, a inscrição e o histórico de entrega. No formulário de contato, recebemos nome, e-mail, assunto e mensagem."
       ],
       [
         "Acesso pelo Google",

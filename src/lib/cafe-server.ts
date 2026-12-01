@@ -1,5 +1,6 @@
 import {invalidatePublic} from "./cafe-public-cache";
 import {youtubeId,approvedVideoUrl} from "./cafe-video";
+import {moderateComment} from "./cafe-moderation";
 import {uploadCover,listCovers} from "./cafe-media";
 import {isContentType} from "./cafe-content-type";
 import {safeReturnPath,newPkce} from "./cafe-oauth";
@@ -44,7 +45,7 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
  function sessionCookies(token:AuthToken){return [setCookie("cafe_session",token.access_token,Math.max(1,Math.min(token.expires_in,3600)),secure),setCookie("cafe_refresh",token.refresh_token,400*86400,secure)];}
  function clearSessionCookies(){return [setCookie("cafe_session","",0,secure),setCookie("cafe_refresh","",0,secure)];}
  const callback=action==="google-callback";
- const upload=action==="admin-upload-image"||action==="automation-upload-image";
+ const upload=action==="admin-upload-image"||action==="automation-upload-image"||action==="profile-avatar";
  function oauthRedirect(outcome:"google"|"error",extra:string[]=[]){let next="/";try{next=safeReturnPath(decodeURIComponent(cookie(request,"cafe_oauth_next")));}catch{}const target=new URL(next,new URL(request.url).origin);target.searchParams.set("cafe_auth",outcome);const h=new Headers({Location:target.href,"Cache-Control":"no-store","Referrer-Policy":"no-referrer"});[setCookie("cafe_oauth_verifier","",0,secure),setCookie("cafe_oauth_next","",0,secure),...extra].forEach(c=>h.append("Set-Cookie",c));return new Response(null,{status:303,headers:h});}
  try{
   if(callback?request.method!=="GET":request.method!=="POST")return json({error:"Método inválido."},405);
@@ -65,8 +66,9 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
   const auth=<T>(path:string,method="GET",data?:unknown,token?:string)=>call<T>("/auth/v1/"+path,method,data,{key:env.SUPABASE_ANON_KEY,token});
   const isAdmin=(u:User)=>Boolean(u.email_confirmed_at&&["lovacademyoficial@gmail.com",...(env.CAFE_ADMIN_EMAILS??"").split(",").map(e=>e.trim().toLowerCase())].includes(u.email.toLowerCase()));
   async function profile(u:User){const rows=await rest<{username:string}[]>("cafe_reader_profiles?select=username&user_id=eq."+u.id+"&limit=1");return rows[0]?.username??null;}
-  const session=async(u:User)=>{const [username,rows]=await Promise.all([profile(u),rest<{active:boolean;welcome_status:string;source:string}[]>("cafe_newsletter_subscriptions?select=active,welcome_status,source&email=eq."+encodeURIComponent(u.email.toLowerCase())+"&limit=1")]);const sub=rows[0];if(username&&u.email_confirmed_at&&sub?.active&&sub.source==="extension"&&sub.welcome_status==="deferred"){await rest("rpc/cafe_queue_imported_account_welcome","POST",{p_user_id:u.id,p_email:u.email,p_verified_at:u.email_confirmed_at});}return {email:u.email,admin:isAdmin(u),username,newsletter_active:sub?.active===true};};
-  let currentAccess=cookie(request,"cafe_session");
+  const session=async(u:User)=>{const [username,rows]=await Promise.all([profile(u),rest<{active:boolean;welcome_status:string;source:string}[]>("cafe_newsletter_subscriptions?select=active,welcome_status,source&email=eq."+encodeURIComponent(u.email.toLowerCase())+"&limit=1")]);const sub=rows[0];if(username&&u.email_confirmed_at&&sub?.active&&sub.source==="extension"&&sub.welcome_status==="deferred"){await rest("rpc/cafe_queue_imported_account_welcome","POST",{p_user_id:u.id,p_email:u.email,p_verified_at:u.email_confirmed_at});}const reader=await readerState(u.id);return {email:u.email,admin:isAdmin(u),username,newsletter_active:sub?.active===true,avatar_url:reader?.avatar_url??null,moderation_status:reader?.moderation_status??"active",restricted_until:reader?.restricted_until??null,moderation_reason:reader?.moderation_reason??null};};
+  async function readerState(userId:string){const rows=await rest<{avatar_url:string|null;moderation_status:string;restricted_until:string|null;moderation_reason:string|null}[]>("cafe_reader_profiles?select=avatar_url,moderation_status,restricted_until,moderation_reason&user_id=eq."+userId+"&limit=1");return rows[0];}
+   let currentAccess=cookie(request,"cafe_session");
   let resolvedUser:Promise<User|null>|undefined;
   async function resolveUser():Promise<User|null>{
    if(currentAccess){try{const u=await auth<User>("user","GET",undefined,currentAccess);if(u.email_confirmed_at)return u;}catch(e){if(!(e instanceof ApiError)||e.status!==401)throw e;}}
@@ -79,6 +81,7 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
   async function user(required=true):Promise<User|null>{const u=await (resolvedUser??=resolveUser());if(!u&&required)throw new ApiError(401,"Entre com seu e-mail.");return u;}
   async function admin(){const u=await user();if(!u||!isAdmin(u))throw new ApiError(403,"Acesso restrito à equipe editorial.");if(!await profile(u))throw new ApiError(403,"Conclua seu cadastro com um nome de usuário.");return u;}
   async function limit(scope:string,bucket:string,max:number){const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(bucket+"|"+(env.CAFE_RATE_SECRET??env.SUPABASE_SERVICE_ROLE_KEY))))).map(x=>x.toString(16).padStart(2,"0")).join("");if(!await rest<boolean>("rpc/cafe_limit","POST",{p_scope:scope,p_bucket:hash,p_max:max}))throw new ApiError(429,"Limite de solicitações nesta hora atingido. Tente novamente na próxima hora.");}
+  async function ensureWritable(u:User){const p=await readerState(u.id);if(p?.moderation_status==="banned"||p?.moderation_status==="restricted"&&(!p.restricted_until||Date.parse(p.restricted_until)>Date.now()))throw new ApiError(403,"Sua conta está restrita. Consulte seu perfil.");}
   const ip=request.headers.get("cf-connecting-ip")??"unknown";
   if(action==="google-start"){
    if(env.CAFE_GOOGLE_AUTH_ENABLED!=="true")throw new ApiError(503,"O login com Google ainda está sendo configurado.");
@@ -109,8 +112,10 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
    const viewer=body.personal===true?await user(false):null;
    return json(await rest("rpc/cafe_comment_list","POST",{p_post:postId,p_parent:parent,p_offset:offset,p_viewer:viewer?.id??null,p_admin:viewer?isAdmin(viewer):false}));
   }
-  if(action==="comment-create"||action==="comment-like"||action==="comment-remove"){
+  if(action==="comment-create"||action==="comment-like"||action==="comment-remove"||action==="comment-report"){
    const reader=await user();if(!reader||!await profile(reader))throw new ApiError(403,"Conclua seu cadastro para participar.");
+   if(action!=="comment-remove")await ensureWritable(reader);
+   if(action==="comment-report"){await limit("comment-report",reader.id,10);await rest("cafe_comment_reports?on_conflict=comment_id,reporter_id","POST",{comment_id:id(body.comment),reporter_id:reader.id,reason:str(body.reason,120)},"resolution=ignore-duplicates,return=minimal");return json({ok:true});}
    if(action==="comment-create"){
     const postId=id(body.id),parent=body.parent==null?null:id(body.parent),content=str(body.content,1000);
     await limit("comment-user",reader.id,20);if(ip!=="unknown")await limit("comment-ip",ip,60);
@@ -118,7 +123,7 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
     const payload=new URLSearchParams({secret:env.CAFE_TURNSTILE_SECRET_KEY,response:str(body.turnstile_token,2048)});if(ip!=="unknown")payload.set("remoteip",ip);
     let check:{success?:boolean;hostname?:string;action?:string};try{const verified=await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify",{method:"POST",body:payload,signal:AbortSignal.timeout(8000)});if(!verified.ok)throw Error();check=await verified.json() as typeof check;}catch{throw new ApiError(503,"Verificação indisponível. Tente novamente.");}
     if(!check.success||check.hostname!=="cafecomia.cc"||check.action!=="comment")bad("Verificação inválida ou expirada. Tente novamente.");
-    const created=await rest("rpc/cafe_comment_create","POST",{p_user:reader.id,p_post:postId,p_parent:parent,p_content:content});return json(created);
+    const ai=await moderateComment(content,runtime);const created=await rest<{decision:string;message?:string}>("rpc/cafe_moderated_comment","POST",{p_user:reader.id,p_post:postId,p_parent:parent,p_content:content,p_ai:ai});return json(created.decision==="published"?created:{...created,error:created.message},created.decision==="published"?200:created.decision==="rate"?429:created.decision==="blocked"?403:422);
    }
    if(action==="comment-like"){if(typeof body.enabled!=="boolean")bad("Reação inválida.");await limit("comment-like",reader.id,200);return json(await rest("rpc/cafe_comment_like","POST",{p_user:reader.id,p_comment:id(body.comment),p_enabled:body.enabled}));}
    await limit("comment-remove",reader.id,40);return json(await rest("rpc/cafe_comment_remove","POST",{p_user:reader.id,p_comment:id(body.comment),p_admin:isAdmin(reader)}));
@@ -139,6 +144,33 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
   }
   if(action.startsWith("admin-")){
    const editor=await admin();
+   if(action==="admin-community-users"){
+    const offset=Number.isSafeInteger(body.offset)&&Number(body.offset)>=0?Math.min(Number(body.offset),50000):0;
+    const q=typeof body.q==="string"?body.q.trim().slice(0,80):"";
+    const rows=await rest<{user_id:string}[]>("rpc/cafe_moderation_users","POST",{p_offset:offset,p_query:q});
+    const users=await Promise.all(rows.slice(0,30).map(async row=>{try{const account=await call<User>("/auth/v1/admin/users/"+row.user_id);return {...row,email:account.email};}catch{return {...row,email:null};}}));
+    return json({users,hasMore:rows.length>30});
+   }
+   if(action==="admin-community-comments"){
+    const offset=Number.isSafeInteger(body.offset)&&Number(body.offset)>=0?Math.min(Number(body.offset),50000):0,filter=body.user?"&user_id=eq."+id(body.user):"";
+    const [comments,events,reports,mailQueue,terms]=await Promise.all([
+     rest("cafe_comments?select=id,content,created_at,removed,user_id,post_id,cafe_reader_profiles(username),cafe_posts(title,slug)&order=created_at.desc&limit=30&offset="+offset+filter),
+     rest("cafe_moderation_events?select=*&decision=eq.review&order=created_at.desc&limit=50"+filter),
+     rest("cafe_comment_reports?select=*&resolved_at=is.null&order=created_at.desc&limit=50"),
+     rest("cafe_moderation_mail?select=id,email,reason,kind,status,created_at&order=created_at.desc&limit=30"),
+     rest("cafe_moderation_terms?select=*&order=term.asc&limit=500")
+    ]);return json({comments,events,reports,mailQueue,terms});
+   }
+   if(action==="admin-community-user"){
+    const target=id(body.user),operation=str(body.operation,30),reason=str(body.reason,300);
+    const account=await call<User>("/auth/v1/admin/users/"+target);if(isAdmin(account))bad("Não é possível moderar uma conta administrativa.");
+    return json(await rest("rpc/cafe_moderation_admin","POST",{p_admin:editor.id,p_target:target,p_action:operation,p_reason:reason}));
+   }
+   if(action==="admin-community-review"){if(typeof body.approve!=="boolean")bad("Decisão inválida.");return json(await rest("rpc/cafe_moderation_review","POST",{p_admin:editor.id,p_event:id(body.event),p_approve:body.approve}));}
+   if(action==="admin-community-remove"){return json(await rest("rpc/cafe_comment_remove","POST",{p_user:editor.id,p_comment:id(body.comment),p_admin:true}));}
+   if(action==="admin-community-report"){await rest("cafe_comment_reports?id=eq."+id(body.report),"PATCH",{resolved_at:new Date().toISOString()});return json({ok:true});}
+   if(action==="admin-community-term"){const term=str(body.term,100).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();if(!term||!Number.isInteger(body.score)||Number(body.score)<1||Number(body.score)>10)bad("Termo inválido.");await rest("cafe_moderation_terms?on_conflict=term","POST",{term,reason:str(body.reason,120),score:body.score,active:body.active!==false},"resolution=merge-duplicates,return=minimal");return json({ok:true});}
+
    if(action==="admin-upload-image"){await limit("admin-upload",editor.id,40);try{return json({url:await uploadCover(request,runtime,env.CAFE_MEDIA_PUBLIC_URL)});}catch(e){throw new ApiError(400,e instanceof Error?e.message:"Falha no upload.");}}
    if(action==="admin-subscribers"){
     const offset=typeof body.offset==="number"&&Number.isInteger(body.offset)&&body.offset>=0&&body.offset<=50000?body.offset:0;
@@ -178,6 +210,34 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
   }
   if(action==="unsubscribe-token"){const token=id(body.token);await limit("unsubscribe-token",ip,100);await rest("cafe_newsletter_subscriptions?unsubscribe_token=eq."+token,"PATCH",{active:false,cancelled_at:new Date().toISOString()},"return=minimal");return json({ok:true});}
   const u=await user();if(!u)throw new ApiError(401,"Entre com seu e-mail.");
+  if(action==="profile-username"){
+   await ensureWritable(u);if(!await profile(u))bad("Conclua o cadastro.");const username=normalizeUsername(body.username);if(!username)bad("Escolha um usuário válido, com 3 a 24 caracteres.");
+   await limit("username-change",u.id,5);const rows=await rest<{username_changed_at:string|null;username:string}[]>("cafe_reader_profiles?select=username,username_changed_at&user_id=eq."+u.id);
+   if(rows[0]?.username===username)return json(await session(u));
+   if(rows[0]?.username_changed_at&&Date.parse(rows[0].username_changed_at)>Date.now()-7*86400000)throw new ApiError(429,"Você pode alterar seu @ uma vez a cada sete dias.");
+   try{await rest("cafe_reader_profiles?user_id=eq."+u.id,"PATCH",{username,username_changed_at:new Date().toISOString()});}catch(e){if(e instanceof ApiError&&e.status===409)throw new ApiError(409,"Este @ já está em uso.");throw e;}
+   return json(await session(u));
+  }
+  if(action==="profile-avatar"){
+   await ensureWritable(u);if(!await profile(u))bad("Conclua o cadastro.");await limit("profile-avatar",u.id,5);
+   let avatar:string;try{avatar=await uploadCover(request,runtime,env.CAFE_MEDIA_PUBLIC_URL,"avatars/"+u.id+"/");}catch(e){bad(e instanceof Error?e.message:"Imagem inválida.");return json({});}
+   await rest("cafe_reader_profiles?user_id=eq."+u.id,"PATCH",{avatar_url:avatar});return json(await session(u));
+  }
+  if(action==="profile-email"){if(isAdmin(u))bad("Altere o e-mail administrativo diretamente nas configurações de segurança.");await ensureWritable(u);const email=mail(body.email);if(email===u.email.toLowerCase())bad("Informe um novo e-mail.");await limit("profile-email",u.id,3);await auth("user","PUT",{email},currentAccess);return json({ok:true});}
+  if(action==="profile-email-verify"){
+   const email=mail(body.email),token=str(body.code,10);if(!/^\d{6,10}$/.test(token))bad("Código inválido.");await limit("profile-email-verify",u.id,10);
+   const result=await auth<Partial<AuthToken>&{message?:string}>("verify","POST",{email,token,type:"email_change"});
+   if(result.user&&result.user.id!==u.id)throw new ApiError(403,"Conta inválida.");
+   if(result.access_token&&result.refresh_token&&result.user?.id===u.id){cookies.push(...sessionCookies(result as AuthToken));return json({confirmed:true});}return json({confirmed:false});
+  }
+  if(action==="profile-delete-request"){if(isAdmin(u))bad("A conta administrativa não pode ser excluída aqui.");await limit("profile-delete",u.id,3);await auth("otp","POST",{email:u.email,create_user:false});return json({ok:true});}
+  if(action==="profile-delete"){
+   if(isAdmin(u)||body.confirm!=="EXCLUIR")bad("Confirme a exclusão.");const token=str(body.code,10);if(!/^\d{6,10}$/.test(token))bad("Código inválido.");await limit("profile-delete-verify",u.id,6);
+   const proof=await auth<AuthToken>("verify","POST",{email:u.email,token,type:"email"});if(proof.user?.id!==u.id)throw new ApiError(403,"Verificação inválida.");
+   await rest("cafe_newsletter_subscriptions?email=eq."+encodeURIComponent(u.email.toLowerCase()),"PATCH",{active:false,cancelled_at:new Date().toISOString()});
+   await rest("cafe_comments?user_id=eq."+u.id,"PATCH",{removed:true,content:"Comentário removido."});await rest("cafe_moderation_events?user_id=eq."+u.id,"PATCH",{content:null});
+   await call("/auth/v1/admin/users/"+u.id,"DELETE");return json({ok:true},200,clearSessionCookies());
+  }
   async function signupNewsletter(){
    const email=mail(u!.email),now=new Date().toISOString();
    await rest("cafe_newsletter_subscriptions?on_conflict=email","POST",{email,active:true,consented_at:now,confirmed_at:u!.email_confirmed_at??now,cancelled_at:null,welcome_status:"pending",welcome_updated_at:now,unsubscribe_token:crypto.randomUUID(),confirm_token:crypto.randomUUID()},"resolution=ignore-duplicates,return=minimal");
@@ -212,7 +272,7 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
    return json(out);
   }
   if(action==="reactions"){const rows=await rest<{kind:string}[]>("cafe_reactions?select=kind&user_id=eq."+u.id+"&post_id=eq."+id(body.id));return json({liked:rows.some(r=>r.kind==="like"),saved:rows.some(r=>r.kind==="save")});}
-  if(action==="react"){if(body.kind!=="like"&&body.kind!=="save"||typeof body.enabled!=="boolean")bad("Reação inválida.");await limit("reaction",u.id,200);await rest("rpc/cafe_react","POST",{p_user:u.id,p_post:id(body.id),p_kind:body.kind,p_enabled:body.enabled});return json({ok:true});}
+  if(action==="react"){await ensureWritable(u);if(body.kind!=="like"&&body.kind!=="save"||typeof body.enabled!=="boolean")bad("Reação inválida.");await limit("reaction",u.id,200);await rest("rpc/cafe_react","POST",{p_user:u.id,p_post:id(body.id),p_kind:body.kind,p_enabled:body.enabled});return json({ok:true});}
   if(action==="saved"){const rows=await rest<{cafe_posts:Record<string,unknown>|null}[]>("cafe_reactions?select=cafe_posts(*)&user_id=eq."+u.id+"&kind=eq.save&order=created_at.desc&limit=200");return json(rows.map(r=>r.cafe_posts).filter(p=>p&&p.status==="published"&&typeof p.published_at==="string"&&p.published_at<=new Date().toISOString()));}
   return json({error:"Operação não encontrada."},404);
  }catch(e){if(callback)return oauthRedirect("error");if(e instanceof ApiError)return json({error:e.message},e.status);return json({error:"Não foi possível concluir a operação."},500);}

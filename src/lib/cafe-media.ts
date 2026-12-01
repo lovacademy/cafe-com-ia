@@ -1,6 +1,6 @@
 // The Worker uses a native R2 bucket binding, no storage credentials in browser code.
 type Bucket={put:(key:string,value:ArrayBuffer,opts:{httpMetadata:{contentType:string;cacheControl:string}})=>Promise<unknown>};
-export async function uploadCover(request:Request,runtime:unknown,origin:string|undefined){
+export async function uploadCover(request:Request,runtime:unknown,origin:string|undefined,prefix="covers/"){
  const bucket=(runtime as {CAFE_MEDIA?:Bucket}|undefined)?.CAFE_MEDIA;
  if(!bucket||!origin)throw new Error("Armazenamento R2 ainda não configurado.");
  const base=new URL(origin);if(base.protocol!=="https:"||base.username||base.password||base.pathname!=="/"||base.search||base.hash)throw Error("Origem de mídia inválida.");
@@ -12,7 +12,7 @@ export async function uploadCover(request:Request,runtime:unknown,origin:string|
  const tag=(a:number,b:number)=>String.fromCharCode(...bytes.slice(a,b));
  if(size<20||tag(0,4)!=="RIFF"||tag(8,12)!=="WEBP"||!["VP8 ","VP8L","VP8X"].includes(tag(12,16)))throw Error("Imagem WebP inválida.");
  const digest=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes.buffer))).map(v=>v.toString(16).padStart(2,"0")).join("");
- const key="covers/"+digest+".webp";
+ const key=prefix+digest+".webp";
  await bucket.put(key,bytes.buffer,{httpMetadata:{contentType:"image/webp",cacheControl:"public, max-age=31536000, immutable"}});
  return new URL("/"+key,base).href;
 }
