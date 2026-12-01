@@ -32,7 +32,7 @@ export const postHref=(p:Post)=>"/noticia/"+p.slug;
 export const topicHref=(slug:string)=>"/topico/"+slug;
 export function authorName(p:Post){return p.author==="manual"?"@lovacademy":"@cafecomia.cc";}
 export function timeLabel(p:Post){if(!p.published_at)return "";return new Intl.DateTimeFormat("pt-BR",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"America/Sao_Paulo"}).format(new Date(p.published_at));}
-export type Session={email:string;admin:boolean;username:string|null;newsletter_active?:boolean;avatar_url?:string|null;moderation_status?:string;restricted_until?:string|null;moderation_reason?:string|null};
+export type Session={email:string;admin:boolean;username:string|null;newsletter_active?:boolean;avatar_url?:string|null;moderation_status?:string;restricted_until?:string|null;moderation_reason?:string|null;username_changes_remaining?:number;username_locked_until?:string|null};
 export async function api<T=unknown>(action:string,body:Record<string,unknown>={}):Promise<T>{const res=await fetch("/api/cafe/"+action,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const data=await res.json();if(!res.ok)throw Error(data.error??"Não foi possível concluir.");return data;}
 
 /** Human-readable, stable editorial URL. Editors may refine before initial publication. */

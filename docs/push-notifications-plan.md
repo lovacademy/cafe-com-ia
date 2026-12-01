@@ -1,0 +1,13 @@
+# Push notifications — Café com IA
+Status: design only; do not request permissions or send messages until the feature is configured and tested.
+
+## UX
+After verified registration or confirmed newsletter signup, present an optional invitation: “Receba as principais novidades de IA direto no seu celular.” Actions “Ativar notificações” and “Agora não”. Only the explicit activation click can invoke Notification.requestPermission(). Refusal never prevents registration, reading, or newsletter delivery. Provide per-device enable/disable in profile and remember dismissed invitation; no repeated coercive prompts.
+iOS/iPadOS 16.4+: explain how to add the site to Home Screen, then open the installed app and tap activation. Desktop/Android supporting browsers can subscribe directly over HTTPS. Browser permissions cannot be granted by the site automatically.
+## Architecture
+Web Push + Service Worker (push/notificationclick only; no intercept of feed requests or authenticated pages, to avoid navigation/cache regressions). VAPID P-256 keys: public key to browser, private key in Worker secret only. Store each verified device subscription with user ID (or verified newsletter subscriber ID), endpoint, encryption keys, consent timestamp, platform, category preferences, last success, revoked timestamp. RLS and service-only access; do not expose endpoints or secrets. Handle unsubscribe and account deletion; disassociate on logout; never transfer a device subscription across users silently.
+Admin: compose title, short body, selected article link, preview, test send to admin devices, audience and category filters, schedule/dispatch, delivery counts and failure queue. Queue idempotent per campaign+device, bounded batches, retry transient errors, remove 404/410 subscriptions, no arbitrary endpoint requests (validate HTTPS and supported provider hosts; avoid SSRF). Prevent sending to banned or unsubscribed recipients. Daily frequency cap initially 1 editorial push, optional separate essential account notices. No auto-send on every publication. 
+Future native app: same campaign and preference tables, provider adapter for APNs/FCM device tokens; keep Web Push subscriptions separate. Update privacy policy and consent before launch.
+## Validation gates
+Configure VAPID secrets and sending implementation; validate HTTPS service worker, consent, iOS installed PWA, Android, desktop Safari/Chromium, delivery, opt-out, account switching/deletion, link deep-link, rate limits. Test on administrator's device before general opt-in.
+References: https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/ and https://developer.apple.com/documentation/usernotifications/sending-web-push-notifications-in-web-apps-and-browsers

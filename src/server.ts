@@ -1,4 +1,5 @@
 import "./lib/error-capture";
+import {resolveWorkerEnv} from "./lib/cafe-worker-env";
 import {cafeApi} from "./lib/cafe-server";
 import {publicEndpoint,readPublic} from "./lib/cafe-public-cache";
 import {legacySlugs} from "./lib/cafe-slugs";
@@ -63,8 +64,11 @@ export default {
       }
       if(url.pathname==="/robots.txt")return robots(request);
       if(url.pathname==="/sitemap.xml"||url.pathname==="/news-sitemap.xml")return await sitemap(request);
-      if(new URL(request.url).pathname==="/api/cafe/public")return await publicEndpoint(request,env);
-      if(new URL(request.url).pathname.startsWith("/api/cafe/"))return await cafeApi(request,env);
+      if(url.pathname.startsWith("/api/cafe/")){
+        const bindings=await resolveWorkerEnv(request,env);
+        if(url.pathname==="/api/cafe/public")return await publicEndpoint(request,bindings);
+        return await cafeApi(request,bindings);
+      }
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
       const normalized=await normalizeCatastrophicSsrResponse(response);

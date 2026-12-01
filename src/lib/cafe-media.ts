@@ -2,7 +2,8 @@
 type Bucket={put:(key:string,value:ArrayBuffer,opts:{httpMetadata:{contentType:string;cacheControl:string}})=>Promise<unknown>};
 export async function uploadCover(request:Request,runtime:unknown,origin:string|undefined,prefix="covers/"){
  const bucket=(runtime as {CAFE_MEDIA?:Bucket}|undefined)?.CAFE_MEDIA;
- if(!bucket||!origin)throw new Error("Armazenamento R2 ainda não configurado.");
+ if(!bucket||typeof bucket.put!=="function"){console.error("Cafe media binding unavailable",{binding:"CAFE_MEDIA",operation:"upload"});throw new Error("Armazenamento de imagens temporariamente indisponível.");}
+ origin=origin||"https://assets.cafecomia.cc";
  const base=new URL(origin);if(base.protocol!=="https:"||base.username||base.password||base.pathname!=="/"||base.search||base.hash)throw Error("Origem de mídia inválida.");
  const avatar=prefix.startsWith("avatars/");const contentType=request.headers.get("content-type");
  if(contentType!=="image/webp"&&!(avatar&&contentType==="image/jpeg"))throw Error(avatar?"Envie uma foto WebP ou JPEG otimizada.":"Envie uma imagem WebP otimizada.");
@@ -21,7 +22,8 @@ export async function uploadCover(request:Request,runtime:unknown,origin:string|
 
 export async function listCovers(runtime:unknown,origin:string|undefined,cursor?:string){
  const bucket=(runtime as {CAFE_MEDIA?:{list:(opts:{prefix:string;limit:number;cursor?:string})=>Promise<{objects:{key:string;size:number}[];truncated:boolean;cursor?:string}>}}|undefined)?.CAFE_MEDIA;
- if(!bucket||!origin)throw Error("Armazenamento R2 não configurado.");
+ if(!bucket||typeof bucket.list!=="function"){console.error("Cafe media binding unavailable",{binding:"CAFE_MEDIA",operation:"list"});throw Error("Biblioteca de imagens temporariamente indisponível.");}
+ origin=origin||"https://assets.cafecomia.cc";
  const base=new URL(origin);if(base.protocol!=="https:"||base.username||base.password)throw Error("Origem inválida.");
  const page=await bucket.list({prefix:"covers/",limit:60,...(cursor?{cursor}:{})});
  return {items:page.objects.filter(o=>/^covers\/[a-f0-9]{64}\.webp$/.test(o.key)).map(o=>({...o,url:new URL("/"+o.key,base).href})),cursor:page.truncated?page.cursor??null:null};
