@@ -128,9 +128,9 @@ def production():
     if not editions or not editions[0]["items"]:
         return
     edition = with_publication_covers(editions[0])
-    limit = int(os.environ.get("CAFE_NEWSLETTER_BATCH_SIZE","10"))
-    if not 1 <= limit <= 100:
-        raise ValueError("Batch must be 1–100")
+    limit = int(os.environ.get("CAFE_NEWSLETTER_BATCH_SIZE","400"))
+    if not 1 <= limit <= 400:
+        raise ValueError("Batch must be 1–400")
     # Existing claims, including failed/uncertain, are never replayed automatically.
     claimed = set()
     offset = 0
@@ -140,9 +140,6 @@ def production():
         if len(rows)<500:
             break
         offset += len(rows)
-    limit = min(limit, max(0, 450-len(claimed)))
-    if not limit:
-        return
     pending = []
     cursor = ""
     while len(pending)<limit:

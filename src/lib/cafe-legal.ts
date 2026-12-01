@@ -10,7 +10,7 @@ export const legalPages:Record<string,LegalSection>={
       ],
       [
         "Dados e finalidades",
-        "A leitura pública não exige cadastro. Para criar uma conta, usamos o e-mail confirmado, o identificador técnico de autenticação e o nome de usuário. Guardamos curtidas, artigos salvos e comentários vinculados à conta. Seu nome de usuário, foto, comentários, respostas, datas e totais de curtidas podem ser vistos publicamente; o e-mail não é exibido. Comentários são analisados por regras de segurança e um modelo de classificação hospedado na Cloudflare; conteúdo retido pode ser revisado pela equipe. Ao concluir o cadastro, a inscrição na newsletter é ativada conforme informado na tela, e você pode cancelar sem perder a conta. Registramos o e-mail, a inscrição e o histórico de entrega. No formulário de contato, recebemos nome, e-mail, assunto e mensagem."
+        "A leitura pública não exige cadastro. Para criar uma conta, usamos o e-mail confirmado, o identificador técnico de autenticação e o nome de usuário. Guardamos curtidas, artigos salvos e comentários vinculados à conta. Seu nome de usuário, foto, comentários, respostas, datas e totais de curtidas podem ser vistos publicamente; o e-mail não é exibido. Comentários são analisados por regras de segurança e um modelo de classificação hospedado na Cloudflare; conteúdo retido pode ser revisado pela equipe. Ao concluir o cadastro, registramos o aceite dos Termos de Uso; a newsletter depende de autorização explícita e pode ser cancelada sem perder a conta. Registramos o e-mail, a inscrição e o histórico de entrega. No formulário de contato, recebemos nome, e-mail, assunto e mensagem."
       ],
       [
         "Acesso pelo Google",
@@ -22,7 +22,7 @@ export const legalPages:Record<string,LegalSection>={
       ],
       [
         "Bases legais",
-        "A gestão da conta e das funcionalidades solicitadas pode se apoiar na execução da relação contratual; medidas de segurança podem se apoiar em interesses legítimos, quando cabíveis, e obrigações legais. A newsletter é informada antes da conclusão do cadastro e pode ser cancelada a qualquer momento; a medição opcional depende de escolha específica. A avaliação final das bases legais depende do inventário do tratamento e da operação efetiva."
+        "A gestão da conta e das funcionalidades solicitadas pode se apoiar na execução da relação contratual; medidas de segurança podem se apoiar em interesses legítimos, quando cabíveis, e obrigações legais. A newsletter exige autorização explícita, separada do aceite dos Termos de Uso na criação da conta, e pode ser cancelada a qualquer momento; a medição opcional depende de escolha específica. A avaliação final das bases legais depende do inventário do tratamento e da operação efetiva."
       ],
       [
         "Fornecedores e transferências",
@@ -240,7 +240,7 @@ export const legalPages:Record<string,LegalSection>={
     "sections": [
       [
         "Inscrição",
-        "A newsletter é independente da leitura pública do site. Ao concluir voluntariamente a criação de uma conta com e-mail confirmado, você recebe a newsletter conforme informado no cadastro. Você pode cancelar a assinatura a qualquer momento, sem perder a conta. Não é necessário confirmar a newsletter por um segundo link. O serviço prevê um resumo diário por volta das 7h, horário de Brasília."
+        "A newsletter é independente da leitura pública do site. Ao concluir a criação de uma conta com e-mail confirmado, você pode optar por receber a newsletter. Na inscrição direta, confirme o aceite dos Termos de Uso e a autorização para receber a Dose do Dia. Registramos o aceite, sua data e a versão aplicável. Inscrições migradas com autorização registrada são identificadas separadamente. Você pode cancelar a assinatura a qualquer momento, sem perder a conta. Não é necessário confirmar a newsletter por um segundo link. O serviço prevê um resumo diário por volta das 7h, horário de Brasília."
       ],
       [
         "Conteúdo e entrega",
