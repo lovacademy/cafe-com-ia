@@ -12,3 +12,20 @@ describe("public feed contingency",()=>{
  it("preserves real posts and search filters",()=>{const rows=emergencyPublic({kind:"feed",mode:"feed",offset:0,limit:8}) as {slug:string;published_at:string}[];expect(rows.length).toBeGreaterThan(0);expect(rows.every(p=>!!p.slug&&!!p.published_at)).toBe(true);expect(emergencyPublic({kind:"feed",mode:"feed",q:"zzzzzz-no-real-match",offset:0,limit:8})).toEqual([]);expect(emergencyPublic({kind:"post",slug:rows[0].slug})).toHaveLength(1);});
  it("serves real posts when upstream fails",async()=>{const mock=vi.spyOn(globalThis,"fetch").mockRejectedValue(new Error("offline"));try{const result=await readPublic<unknown[]>({kind:"feed",mode:"feed",offset:0,limit:8},{url:"https://cafe-contingency.invalid",key:"test",origin:"https://cafe-contingency.invalid"});expect(result.length).toBeGreaterThan(0);}finally{mock.mockRestore();}});
 });
+
+describe("Worker request isolation",()=>{
+ it("does not share an unfinished fetch between independent requests",async()=>{
+  const cfg={url:"https://cafe-request-isolation.invalid",key:"test",origin:"https://cafe-request-isolation.invalid"};
+  const q={kind:"feed" as const,mode:"feed",offset:0,limit:8};
+  const releases:Array<(v:Response)=>void>=[];
+  const mock=vi.spyOn(globalThis,"fetch").mockImplementation(()=>new Promise(resolve=>releases.push(resolve)));
+  try{
+   const first=readPublic<unknown[]>(q,cfg),second=readPublic<unknown[]>(q,cfg);
+   await vi.waitFor(()=>expect(releases.length).toBe(2));
+   releases[1](new Response(JSON.stringify([{slug:"second-request"}])));
+   expect(await second).toEqual([{slug:"second-request"}]);
+   releases[0](new Response(JSON.stringify([{slug:"first-request"}])));
+   expect(await first).toEqual([{slug:"first-request"}]);
+  }finally{for(const release of releases)release(new Response("[]"));mock.mockRestore();}
+ });
+});

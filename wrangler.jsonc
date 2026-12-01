@@ -6,6 +6,7 @@
     "not_found_handling": "single-page-application"
   },
   "keep_vars": true,
+  "observability": { "enabled": true, "head_sampling_rate": 1, "logs": { "enabled": true, "invocation_logs": false } },
   "vars": {
     "CAFE_MEDIA_PUBLIC_URL": "https://assets.cafecomia.cc",
     "CAFE_GOOGLE_AUTH_ENABLED": "true"

@@ -63,7 +63,7 @@ export default {
       }
       if(url.pathname==="/robots.txt")return robots(request);
       if(url.pathname==="/sitemap.xml"||url.pathname==="/news-sitemap.xml")return await sitemap(request);
-      if(new URL(request.url).pathname==="/api/cafe/public")return await publicEndpoint(request);
+      if(new URL(request.url).pathname==="/api/cafe/public")return await publicEndpoint(request,env);
       if(new URL(request.url).pathname.startsWith("/api/cafe/"))return await cafeApi(request,env);
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);

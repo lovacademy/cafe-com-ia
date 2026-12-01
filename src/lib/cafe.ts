@@ -13,7 +13,7 @@ const norm=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLower
 async function publicFetch<T>(q:PublicQuery,signal?:AbortSignal):Promise<T>{
  if(typeof window==="undefined")return readPublic<T>(q,undefined,signal);
  const cacheable=q.kind==="feed"||q.kind==="post",key="cafe-public-v1:"+queryParams(q);
- try{const res=await fetch("/api/cafe/public?"+queryParams(q),{signal,credentials:"omit",cache:"no-store"});if(!res.ok)throw Error("Não foi possível carregar as publicações.");const data=await res.json();if(cacheable&&Array.isArray(data)&&data.length)try{sessionStorage.setItem(key,JSON.stringify(data));}catch{}return data as T;}
+ try{const res=await fetch("/api/cafe/public?"+queryParams(q),{signal,credentials:"omit",cache:"no-store"});if(!res.ok)throw Error("Não foi possível carregar as publicações.");const data=await res.json();if(!Array.isArray(data))throw Error("Resposta pública inválida.");if(cacheable&&data.length)try{sessionStorage.setItem(key,JSON.stringify(data));}catch{}return data as T;}
  catch(e){if(signal?.aborted)throw e;if(!cacheable)throw e;try{const cached=JSON.parse(sessionStorage.getItem(key)??"null");if(Array.isArray(cached)&&cached.length)return cached as T;}catch{}return emergencyPublic(q) as T;}
 }
 export async function feed(mode:FeedMode="feed",topic="",query="",offset=0,signal?:AbortSignal):Promise<Post[]>{

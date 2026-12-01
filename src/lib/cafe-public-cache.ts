@@ -16,8 +16,10 @@ export function normalizePublicQuery(p:URLSearchParams):PublicQuery{
  throw Error("Consulta inválida.");
 }
 export function queryParams(q:PublicQuery){const p=new URLSearchParams();for(const [k,v] of Object.entries(q))if(v!==undefined)p.set(k,String(v));return p;}
-export function publicConfig():PublicConfig{
- return {url:import.meta.env.VITE_SUPABASE_URL??"",key:import.meta.env.VITE_SUPABASE_ANON_KEY??"",origin:import.meta.env.VITE_CAFE_PUBLIC_URL??"https://lovacademyhub.lovable.app"};
+export function publicConfig(runtime?:unknown):PublicConfig{
+ const env=runtime&&typeof runtime==="object"?runtime as Record<string,unknown>:{};
+ const value=(v:unknown)=>typeof v==="string"&&v.trim()?v.trim():undefined;
+ return {url:value(env.SUPABASE_URL)??import.meta.env.VITE_SUPABASE_URL??"",key:value(env.SUPABASE_ANON_KEY)??import.meta.env.VITE_SUPABASE_ANON_KEY??"",origin:import.meta.env.VITE_CAFE_PUBLIC_URL??"https://cafecomia.cc"};
 }
 const columns="id,slug,title,summary,paragraphs,topic,content_type,author,source_url,source_name,image_url,image_alt,youtube_id,video_url,published_at,updated_at,likes,saves,reads,clicks,views,seo_title,seo_description,seo_focus_keyphrase,seo_keywords";
 export function upstreamQuery(q:PublicQuery):{path:string;body?:Record<string,unknown>}{
@@ -32,7 +34,6 @@ function edge(){try{return (globalThis.caches as unknown as {default?:EdgeCache}
 const memory=new Map<string,{until:number;data:unknown}>();
 const lastGood=new Map<string,{until:number;data:unknown}>();
 const STALE_SECONDS=7*86400;
-const pending=new Map<string,Promise<unknown>>();
 const known=new Map<string,PublicQuery>();
 const MAX=128;
 let generation=0;
@@ -51,7 +52,7 @@ export function emergencyPublic(q:PublicQuery):unknown[]{
 async function upstream(config:PublicConfig,q:PublicQuery,signal?:AbortSignal){
  const {path,body}=upstreamQuery(q);
  const res=await fetch(config.url.replace(/\/$/,"")+"/rest/v1/"+path,{method:body?"POST":"GET",signal,headers:{apikey:config.key,Authorization:"Bearer "+config.key,"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});
- if(!res.ok)throw Error("Não foi possível carregar as publicações.");
+ if(!res.ok){let code="";try{const body=await res.json() as {code?:unknown};if(typeof body.code==="string"&&/^[A-Z0-9_]{1,30}$/.test(body.code))code=body.code;}catch{}throw Error("Public upstream HTTP "+res.status+(code?" "+code:""));}
  let data:unknown=await res.json();
  if(q.kind==="post"&&Array.isArray(data)&&data.length===0&&q.slug){const alias=legacySlug(q.slug);if(alias)return upstream(config,{...q,slug:alias},signal);}
  if(Array.isArray(data)&&(q.kind==="post"||q.kind==="feed"))return data.map(p=>p&&typeof p.slug==="string"?{...p,slug:canonicalSlug(p.slug)}:p);
@@ -64,12 +65,12 @@ export async function readPublic<T>(q0:PublicQuery,config=publicConfig(),signal?
  const ttl=cacheSeconds(q);
  if(!ttl){try{return await upstream(config,q,signal??AbortSignal.timeout(8000)) as T;}catch(e){if(signal?.aborted)throw e;if(q.kind==="feed")return emergencyPublic(q) as T;throw e;}}
  const k=keyFor(config,q),cache=edge(),request=new Request(k),staleRequest=new Request(k+"&last_good=1"),version=generation;
- const existing=pending.get(k);if(existing)return existing as Promise<T>;
+ // Each Worker invocation owns its own I/O. Only settled JSON is shared between requests.
  const work=(async()=>{
   remember(known,k,q);
   if(cache){try{const hit=await cache.match(request);if(hit){const cached=await hit.json();if(Array.isArray(cached))return cached;}}catch{/* fail open */}}
   const local=memory.get(k);if(local&&local.until>Date.now())return local.data;
-  // Shared work deliberately not tied to an individual reader abort.
+  // The upstream timeout belongs to this invocation, not another reader.
   let data:unknown;
   try{data=await upstream(config,q,AbortSignal.timeout(8000));if(!Array.isArray(data))throw Error("Invalid public data response");}
   catch(firstError){
@@ -81,16 +82,17 @@ export async function readPublic<T>(q0:PublicQuery,config=publicConfig(),signal?
     if(q.topic)params.set("topic","eq."+q.topic);
     if(q.q)throw firstError; // preserve search semantics; do not show unrelated results
     const response=await fetch(config.url.replace(/\/$/,"")+"/rest/v1/cafe_posts?"+params.toString(),{signal:AbortSignal.timeout(6000),headers:{apikey:config.key,Authorization:"Bearer "+config.key}});
-    if(!response.ok)throw firstError;
+    if(!response.ok)throw Error("Public direct query HTTP "+response.status);
     const rows=await response.json();if(!Array.isArray(rows))throw firstError;
     data=rows.map(p=>({...p,slug:canonicalSlug(p.slug)}));
    }else{
     data=await upstream(config,q,AbortSignal.timeout(6000));if(!Array.isArray(data))throw firstError;
    }
    }catch(retryError){
+    console.error("Cafe public retry failed",{kind:q.kind,mode:q.mode,offset:q.offset,error:retryError instanceof Error?retryError.message:String(retryError)});
     const previous=lastGood.get(k);if(previous&&previous.until>Date.now())return previous.data;
     if(cache){try{const stale=await cache.match(staleRequest);if(stale){const rows=await stale.json();if(Array.isArray(rows)&&rows.length)return rows;}}catch{/* fall through */}}
-    if(q.kind==="feed"||q.kind==="post")return emergencyPublic(q);
+    if(q.kind==="feed"||q.kind==="post"){console.warn("Cafe public emergency snapshot",{kind:q.kind,mode:q.mode,offset:q.offset});return emergencyPublic(q);}
     throw retryError;
    }
   }
@@ -98,16 +100,15 @@ export async function readPublic<T>(q0:PublicQuery,config=publicConfig(),signal?
   if(version===generation){remember(memory,k,{until:Date.now()+age*1000,data});if(Array.isArray(data)&&data.length&&(q.kind==="feed"||q.kind==="post"))remember(lastGood,k,{until:Date.now()+STALE_SECONDS*1000,data});if(cache){try{await cache.put(request,new Response(JSON.stringify(data),{headers:{"Content-Type":"application/json","Cache-Control":"public, max-age="+age}}));if(Array.isArray(data)&&data.length&&(q.kind==="feed"||q.kind==="post"))await cache.put(staleRequest,new Response(JSON.stringify(data),{headers:{"Content-Type":"application/json","Cache-Control":"public, max-age="+STALE_SECONDS}}));}catch{/* bounded isolate cache remains */}}}
   return data;
  })();
- if(pending.size<MAX)pending.set(k,work);
- try{return await work as T;}finally{if(pending.get(k)===work)pending.delete(k);}
+ return await work as T;
 }
 // Local invalidation only: other Cloudflare locations expire by TTL. No private state.
 export async function invalidatePublic(kind:"posts"|"edition"|"profiles",slug?:string){
  generation++;const cache=edge();const keys=[...known].filter(([,q])=>kind==="posts"?(q.kind==="feed"||(q.kind==="post"&&(!slug||q.slug===slug))):q.kind===kind);
- await Promise.all(keys.map(async ([k])=>{memory.delete(k);lastGood.delete(k);pending.delete(k);known.delete(k);if(cache)try{await Promise.all([cache.delete(new Request(k)),cache.delete(new Request(k+"&last_good=1"))]);}catch{/* TTL fallback */}}));
+ await Promise.all(keys.map(async ([k])=>{memory.delete(k);lastGood.delete(k);known.delete(k);if(cache)try{await Promise.all([cache.delete(new Request(k)),cache.delete(new Request(k+"&last_good=1"))]);}catch{/* TTL fallback */}}));
 }
-export async function publicEndpoint(request:Request):Promise<Response>{
+export async function publicEndpoint(request:Request,runtime?:unknown):Promise<Response>{
  if(request.method!=="GET")return new Response(null,{status:405,headers:{"Cache-Control":"no-store"}});
  let q:PublicQuery;try{q=normalizePublicQuery(new URL(request.url).searchParams);}catch{return Response.json({error:"Consulta inválida."},{status:400,headers:{"Cache-Control":"no-store"}});}
- try{const data=await readPublic(q,publicConfig(),request.signal);return Response.json(data,{headers:{"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});}catch{return Response.json({error:"Não foi possível carregar as publicações."},{status:503,headers:{"Cache-Control":"no-store"}});}
+ try{const data=await readPublic(q,publicConfig(runtime),request.signal);return Response.json(data,{headers:{"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});}catch(e){console.error("Cafe public endpoint error",{kind:q.kind,mode:q.mode,offset:q.offset,ray:request.headers.get("cf-ray"),error:e instanceof Error?e.message:String(e)});return Response.json({error:"Não foi possível carregar as publicações."},{status:503,headers:{"Cache-Control":"no-store"}});}
 }
