@@ -921,3 +921,48 @@ html,body{min-height:100%;min-height:100dvh}
 .cafe-account-actions{display:flex;flex-direction:column;align-items:flex-start;gap:9px;margin:3px 0;width:100%}
 .cafe-account-actions>.cafe-theme-toggle,.cafe-account-actions>.cafe-account-logout{margin:0;flex:none}
 @media(max-width:700px){.cafe-mobile-drawer-account .cafe-account-actions{gap:10px}.cafe-mobile-drawer-account .cafe-legal-footer{grid-row:2}}
+
+/* Shared branded pending UI, including initial admin authorization and lazy route loading. */
+.cafe-data-loading{min-height:200px;color:var(--cf-ink,#fff);gap:14px}
+.cafe-data-loading-full{min-height:100dvh;background:#080808 url('/cafe/desktop-background.svg') center top / 100% auto no-repeat}
+.cafe-data-loading-full .cafe-loading-label{color:#fff}
+.cafe-data-loading .cafe-loading-label{font-size:12px;opacity:.65;letter-spacing:.1px}
+.cafe-data-loading .cafe-loading-cup{width:44px;height:35.2px}
+.cafe-data-loading .cafe-loading-liquid{animation:cafe-cup-fill .9s ease-in-out infinite alternate}
+:root[data-theme=light] .cafe-data-loading-full{background:#fff;color:#080808}
+:root[data-theme=light] .cafe-data-loading-full .cafe-loading-label{color:#080808}
+@media(max-width:700px){:root[data-theme=dark] .cafe-data-loading-full{background-image:url('/cafe/mobile-background.svg')}}
+@media(prefers-reduced-motion:reduce){.cafe-data-loading .cafe-loading-liquid{animation:none!important;transform:translateY(-2px)}}
+/* App-1 layout: sticky header, collapsible navigation, four summary cards, chart and two-column panels. */
+.backend-v2{grid-template-columns:240px minmax(0,1fr)}
+.backend-v2[data-sidebar-open=false]{grid-template-columns:0 minmax(0,1fr)}
+.backend-v2[data-sidebar-open=false] .backend-sidebar{visibility:hidden;padding:0;border:0;overflow:hidden}
+.backend-v2 .backend-main{padding:0 24px 40px;gap:24px}
+.backend-v2 .backend-topbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:12px;min-height:64px;margin:0 -24px;padding:0 24px;border-bottom:1px solid var(--cf-line);background:var(--cf-bg)}
+.backend-v2 .backend-topbar h1{font-size:19px;font-weight:600;letter-spacing:-.35px;margin:0}
+.backend-sidebar-trigger,.backend-header-shortcut{display:grid;place-items:center;width:36px;height:36px;border-radius:9px;flex:none}
+.backend-sidebar-trigger:hover,.backend-header-shortcut:hover{background:var(--cf-soft)}
+.backend-page-heading{flex:1;min-width:0}
+.backend-header-account{display:flex;align-items:center;gap:6px}
+.backend-header-avatar{display:grid;place-items:center;width:34px;height:34px;border:1px solid var(--cf-line);border-radius:50%;overflow:hidden;background:var(--cf-soft);font-size:14px;font-weight:600}
+.backend-header-avatar img{width:100%;height:100%;object-fit:cover}
+.backend-v2 .cafe-operations{gap:24px}
+.backend-v2 .ops-card{background:var(--cf-bg);border:1px solid var(--cf-line);border-radius:12px;padding:20px;gap:16px;box-shadow:0 2px 10px #0000000a}
+.backend-v2 .ops-stats{gap:16px}
+.backend-v2 .ops-stats .ops-card{min-height:126px}
+.backend-v2 .ops-card-top>svg,.backend-v2 .ops-card-top>a{color:var(--cf-pink)}
+.backend-v2 .ops-chart-body{height:280px}
+.backend-v2 .ops-two{gap:24px}
+.backend-v2 .ops-value{font-size:30px}
+.backend-v2 .ops-recent{gap:12px;padding-bottom:14px}
+.backend-v2 .ops-recent img{width:76px;height:52px}
+.ops-post-metrics,.ops-post-metrics>span{display:flex;align-items:center;gap:4px}
+.ops-post-metrics{gap:12px;font-size:11px;opacity:.7}
+.backend-v2 .ops-recent:hover strong{color:var(--cf-pink)}
+.backend-v2 .ops-recent:last-child{padding-bottom:0}
+@media(min-width:761px) and (max-width:1150px){.backend-v2 .ops-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1151px){.backend-v2 .ops-stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:760px){.backend-v2,.backend-v2[data-sidebar-open=false]{display:block}.backend-v2 .backend-sidebar,.backend-v2[data-sidebar-open=false] .backend-sidebar{display:none;visibility:visible}.backend-v2[data-mobile-sidebar=true] .backend-sidebar{display:flex;height:auto;padding:16px;overflow:visible;border-bottom:1px solid var(--cf-line)}.backend-v2 .backend-main{padding:0 14px 32px;gap:18px}.backend-v2 .backend-topbar{margin:0 -14px;padding:var(--cafe-safe-top,0px) 14px 0;min-height:calc(56px + var(--cafe-safe-top,0px))}.backend-v2 .ops-card{padding:14px;gap:12px}.backend-v2 .ops-chart-body{height:235px}.backend-v2 .ops-stats{gap:10px}.backend-v2 .ops-two{gap:16px}.backend-v2 .ops-value{font-size:25px}}
+@media(max-width:350px){.backend-v2 .ops-stats{grid-template-columns:1fr}}
+/* Theme switch nested in the account block must not inherit sign-out button styling. */
+.cafe-session .cafe-theme-switch>button{display:grid;place-items:center;width:100%;height:30px;border:0;box-shadow:none;background:transparent;padding:0!important;backdrop-filter:none;-webkit-backdrop-filter:none}

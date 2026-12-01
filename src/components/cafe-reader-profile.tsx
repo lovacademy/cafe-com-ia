@@ -1,4 +1,5 @@
 import {useState,useRef} from "react";
+import {CafeDataLoading} from "./ui/cafe-loading";
 import {AvatarCropper} from "./ui/cafe-avatar-cropper";
 import {Camera,Trash2} from "lucide-react";
 import {useAuth} from "./cafe";
@@ -6,7 +7,7 @@ import {api} from "@/lib/cafe";
 export function ReaderProfile(){
  const auth=useAuth(),s=auth.session;const [photo,setPhoto]=useState<File|null>(null);const photoInput=useRef<HTMLInputElement>(null);const [msg,setMsg]=useState(""),[busy,setBusy]=useState(false),[email,setEmail]=useState(""),[code,setCode]=useState(""),[verifyEmail,setVerifyEmail]=useState(false),[del,setDel]=useState(false),[confirm,setConfirm]=useState("");
  const run=async(fn:()=>Promise<void>)=>{setBusy(true);setMsg("");try{await fn();}catch(e){setMsg(e instanceof Error?e.message:"Não foi possível concluir.");}finally{setBusy(false);}};
- if(!auth.ready)return <p>Carregando…</p>;if(!s?.username)return <div className="cafe-empty"><button className="cafe-primary" onClick={()=>auth.open()}>Entrar na conta</button></div>;
+ if(!auth.ready)return <CafeDataLoading label="Carregando perfil"/>;if(!s?.username)return <div className="cafe-empty"><button className="cafe-primary" onClick={()=>auth.open()}>Entrar na conta</button></div>;
  const locked=!!s.username_locked_until&&Date.parse(s.username_locked_until)>Date.now();const remaining=locked?0:s.username_locked_until?3:s.username_changes_remaining??3;
  async function saveAvatar(blob:Blob){const res=await fetch("/api/cafe/profile-avatar",{method:"POST",headers:{"Content-Type":blob.type},body:blob,credentials:"same-origin"});const data=await res.json();if(!res.ok)throw Error(data.error??"Não foi possível atualizar a foto.");await auth.refresh();setPhoto(null);setMsg("Foto de perfil atualizada.");}
 

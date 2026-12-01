@@ -26,3 +26,9 @@ export function CafeInitialLoading(){
  },[]);
  return visible?<CafeLoadingOverlay kind="initial"/>:null;
 }
+
+/** Shared branded loading state for pending routes, session and data queries. */
+export function CafeDataLoading({label="Carregando",full=false}:{label?:string;full?:boolean}){
+ return <div className={"cafe-data-loading"+(full?" cafe-data-loading-full":"")} role="status" aria-live="polite" aria-busy="true"><FillingCup/><span className="cafe-loading-label">{label}…</span></div>;
+}
+export function CafeRouteLoading(){return <CafeDataLoading full label="Carregando página"/>;}

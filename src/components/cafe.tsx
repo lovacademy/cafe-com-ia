@@ -1,5 +1,6 @@
 import {CommentPreview,CommentSection,useCommentPreview,CommentLink} from "@/components/ui/cafe-comments";
 import {useRouter} from "@tanstack/react-router";
+import {CafeDataLoading} from "./ui/cafe-loading";
 import {ContactTurnstile} from "@/components/ui/contact-turnstile";
 import {reactionState} from "@/lib/cafe-reaction-batch";
 import {CafeVideo} from "@/components/ui/cafe-video";
@@ -246,7 +247,7 @@ export function Article({post}:{post:Post}){const router=useRouter();const auth=
 export function Saved(){const auth=useAuth();const [posts,setPosts]=useState<Post[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState("");const prompted=useRef(false);
  useEffect(()=>{if(auth.ready&&!auth.session?.username&&!prompted.current){prompted.current=true;auth.open();}},[auth.ready,auth.session?.username,auth.open]);
  useEffect(()=>{let alive=true;setPosts([]);setBusy(false);if(auth.session?.username){setBusy(true);void api<Post[]>("saved").then(p=>{if(alive)setPosts(p);}).catch(e=>{if(alive)setError(e.message);}).finally(()=>{if(alive)setBusy(false);});}return()=>{alive=false;};},[auth.session?.email,auth.session?.username]);
- return <>{!auth.ready||busy?<p>Carregando...</p>:!auth.session?.username?<div className="cafe-empty"><p>Entre ou conclua seu cadastro para acessar suas publicações salvas.</p><button className="cafe-primary" onClick={()=>auth.open()}>Entrar com e-mail</button></div>:error?<p role="alert">{error}</p>:posts.length?posts.map((p,i)=><PostCard post={p} priority={i===0} key={p.id} onSavedChange={saved=>{if(!saved)setPosts(old=>old.filter(x=>x.id!==p.id));}}/>):<p className="cafe-empty">Você ainda não guardou nenhuma publicação.</p>}</>;
+ return <>{!auth.ready||busy?<CafeDataLoading label="Carregando publicações salvas"/>:!auth.session?.username?<div className="cafe-empty"><p>Entre ou conclua seu cadastro para acessar suas publicações salvas.</p><button className="cafe-primary" onClick={()=>auth.open()}>Entrar com e-mail</button></div>:error?<p role="alert">{error}</p>:posts.length?posts.map((p,i)=><PostCard post={p} priority={i===0} key={p.id} onSavedChange={saved=>{if(!saved)setPosts(old=>old.filter(x=>x.id!==p.id));}}/>):<p className="cafe-empty">Você ainda não guardou nenhuma publicação.</p>}</>;
 }
 function DailyCover({item,priority=false}:{item:EditionItem;priority?:boolean}){
  const primary=editionImage(item),fallback=fallbackEditionImage(item);const [failed,setFailed]=useState(false);const [fallbackFailed,setFallbackFailed]=useState(false);const current=failed?fallback:primary;
