@@ -1,0 +1,14 @@
+create or replace function public.cafe_admin_dashboard() returns jsonb language sql stable security invoker set search_path='' as $$
+with today as (select (now() at time zone 'America/Sao_Paulo')::date d),
+days as (select (t.d-i)::date d from today t cross join generate_series(0,6) i),
+series as (select d.d::text as "day",
+(select count(*) from public.cafe_posts p where p.status='published' and p.published_at<=now() and (p.published_at at time zone 'America/Sao_Paulo')::date=d.d) as published,
+(select count(*) from public.cafe_editorial_candidates c where (c.discovered_at at time zone 'America/Sao_Paulo')::date=d.d) as discovered from days d),
+pending as (select event_key,headline,editorial_score,status,exists(select 1 from jsonb_array_elements(evidence) e where e->>'type'='image_candidate' and e->>'url' like 'https://%' and e->>'visually_reviewed'='true' and coalesce(e->>'rights_verified','')<>'false') as has_cover,discovered_at from public.cafe_editorial_candidates where status in ('pending_review','approved') order by editorial_score desc,discovered_at desc limit 6),
+recent as (select slug,title,published_at,likes,saves,reads,image_url from public.cafe_posts where status='published' and published_at<=now() order by published_at desc limit 5),
+activity as (select * from (select 'publication' as kind,title as label,published_at as event_time from public.cafe_posts where status='published' and published_at<=now() union all select 'comment','Novo comentário',created_at from public.cafe_comments where not removed union all select 'moderation','Registro de moderação: '||decision,created_at from public.cafe_moderation_events union all select 'newsletter','Dose do Dia: envio aceito',updated_at from public.cafe_newsletter_deliveries where status='sent') a order by event_time desc limit 8)
+select jsonb_build_object('metrics',public.cafe_admin_metrics()||jsonb_build_object('published_week',(select sum(published) from series),'comments',(select count(*) from public.cafe_comments where not removed),'pending_moderation',(select count(*) from public.cafe_moderation_events where decision='review'),'edition_today',(select count(*) from public.cafe_editions e,today t where e.edition_date=t.d and e.published_at<=now())),'series',(select jsonb_agg(to_jsonb(s) order by "day") from series s),'pending',coalesce((select jsonb_agg(to_jsonb(p)) from pending p),'[]'::jsonb),'recent',coalesce((select jsonb_agg(to_jsonb(r)) from recent r),'[]'::jsonb),'activity',coalesce((select jsonb_agg(to_jsonb(a)) from activity a),'[]'::jsonb))
+$$;
+revoke all on function public.cafe_admin_dashboard() from public,anon,authenticated;
+grant execute on function public.cafe_admin_dashboard() to service_role;
+notify pgrst,'reload schema';
