@@ -1,7 +1,7 @@
 import {invalidatePublic} from "./cafe-public-cache";
 import {youtubeId,approvedVideoUrl} from "./cafe-video";
 import {moderateComment} from "./cafe-moderation";
-import {uploadCover,listCovers} from "./cafe-media";
+import {uploadCover,listCovers,deleteReaderAvatar} from "./cafe-media";
 import {isContentType} from "./cafe-content-type";
 import {safeReturnPath,newPkce} from "./cafe-oauth";
 import {normalizeUsername} from "./cafe-username";
@@ -164,7 +164,7 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
    if(action==="admin-community-user"){
     const target=id(body.user),operation=str(body.operation,30),reason=str(body.reason,300);
     const account=await call<User>("/auth/v1/admin/users/"+target);if(isAdmin(account))bad("Não é possível moderar uma conta administrativa.");
-    return json(await rest("rpc/cafe_moderation_admin","POST",{p_admin:editor.id,p_target:target,p_action:operation,p_reason:reason}));
+    const old=operation==="remove_avatar"?await readerState(target):null;const result=await rest("rpc/cafe_moderation_admin","POST",{p_admin:editor.id,p_target:target,p_action:operation,p_reason:reason});if(old?.avatar_url)await deleteReaderAvatar(runtime,old.avatar_url,target).catch(()=>{});return json(result);
    }
    if(action==="admin-community-review"){if(typeof body.approve!=="boolean")bad("Decisão inválida.");return json(await rest("rpc/cafe_moderation_review","POST",{p_admin:editor.id,p_event:id(body.event),p_approve:body.approve}));}
    if(action==="admin-community-remove"){return json(await rest("rpc/cafe_comment_remove","POST",{p_user:editor.id,p_comment:id(body.comment),p_admin:true}));}
@@ -221,7 +221,7 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
   if(action==="profile-avatar"){
    await ensureWritable(u);if(!await profile(u))bad("Conclua o cadastro.");await limit("profile-avatar",u.id,5);
    let avatar:string;try{avatar=await uploadCover(request,runtime,env.CAFE_MEDIA_PUBLIC_URL,"avatars/"+u.id+"/");}catch(e){bad(e instanceof Error?e.message:"Imagem inválida.");return json({});}
-   await rest("cafe_reader_profiles?user_id=eq."+u.id,"PATCH",{avatar_url:avatar});return json(await session(u));
+   const old=await readerState(u.id);await rest("cafe_reader_profiles?user_id=eq."+u.id,"PATCH",{avatar_url:avatar});if(old?.avatar_url&&old.avatar_url!==avatar)await deleteReaderAvatar(runtime,old.avatar_url,u.id).catch(()=>{});return json(await session(u));
   }
   if(action==="profile-email"){if(isAdmin(u))bad("Altere o e-mail administrativo diretamente nas configurações de segurança.");await ensureWritable(u);const email=mail(body.email);if(email===u.email.toLowerCase())bad("Informe um novo e-mail.");await limit("profile-email",u.id,3);await auth("user","PUT",{email},currentAccess);return json({ok:true});}
   if(action==="profile-email-verify"){
@@ -236,7 +236,7 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
    const proof=await auth<AuthToken>("verify","POST",{email:u.email,token,type:"email"});if(proof.user?.id!==u.id)throw new ApiError(403,"Verificação inválida.");
    await rest("cafe_newsletter_subscriptions?email=eq."+encodeURIComponent(u.email.toLowerCase()),"PATCH",{active:false,cancelled_at:new Date().toISOString()});
    await rest("cafe_comments?user_id=eq."+u.id,"PATCH",{removed:true,content:"Comentário removido."});await rest("cafe_moderation_events?user_id=eq."+u.id,"PATCH",{content:null});
-   await call("/auth/v1/admin/users/"+u.id,"DELETE");return json({ok:true},200,clearSessionCookies());
+   const old=await readerState(u.id);await call("/auth/v1/admin/users/"+u.id,"DELETE");if(old?.avatar_url)await deleteReaderAvatar(runtime,old.avatar_url,u.id).catch(()=>{});return json({ok:true},200,clearSessionCookies());
   }
   async function signupNewsletter(){
    const email=mail(u!.email),now=new Date().toISOString();

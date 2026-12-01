@@ -24,3 +24,5 @@ export async function listCovers(runtime:unknown,origin:string|undefined,cursor?
  const page=await bucket.list({prefix:"covers/",limit:60,...(cursor?{cursor}:{})});
  return {items:page.objects.filter(o=>/^covers\/[a-f0-9]{64}\.webp$/.test(o.key)).map(o=>({...o,url:new URL("/"+o.key,base).href})),cursor:page.truncated?page.cursor??null:null};
 }
+
+export async function deleteReaderAvatar(runtime:unknown,avatar:string,userId:string){const key=new URL(avatar).pathname.slice(1);if(!key.startsWith("avatars/"+userId+"/")||!/^[a-z0-9/-]+\.webp$/.test(key))return;const bucket=(runtime as {CAFE_MEDIA?:{delete:(key:string)=>Promise<void>}}|undefined)?.CAFE_MEDIA;if(bucket)await bucket.delete(key);}

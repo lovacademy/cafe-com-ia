@@ -52,7 +52,7 @@ export const legalPages:Record<string,LegalSection>={
     "sections": [
       [
         "O serviço",
-        "O Café com IA é um blog editorial de inteligência artificial. A leitura é gratuita e não depende de cadastro. Curtir, salvar, comentar e responder exigem acesso por conta. Comentários são públicos; não há páginas de perfil social. O autor pode remover seus comentários, e a equipe pode moderar conteúdo abusivo."
+        "O Café com IA é um blog editorial de inteligência artificial. A leitura é gratuita e não depende de cadastro. Curtir, salvar, comentar e responder exigem acesso por conta. Comentários são públicos; a página de perfil é privada e permite alterar o @, e-mail e foto ou excluir a conta. O autor pode remover seus comentários, e a equipe pode moderar conteúdo abusivo."
       ],
       [
         "Conta e acesso",
