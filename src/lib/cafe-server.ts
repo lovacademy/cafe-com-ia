@@ -245,7 +245,7 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
    await rest("cafe_newsletter_subscriptions?email=eq."+encodeURIComponent(email)+"&active=eq.false&cancelled_at=is.null","PATCH",{...consent,active:true,consented_at:now,confirmed_at:u!.email_confirmed_at??now,welcome_status:"pending",welcome_updated_at:now},"return=minimal");
   }
   if(action==="complete-profile"){
-   if(body.terms_accepted!==true)throw new ApiError(400,"Aceite os Termos de Uso para concluir o cadastro.");
+   if(body.terms_accepted!==true||body.newsletter_consent!==true)throw new ApiError(400,"Aceite os Termos de Uso e autorize a newsletter para concluir o cadastro.");
    const current=await profile(u);if(current){return json(await session(u));}
    const username=await availableUsername(body.username);
    await limit("profile",u.id,20);
