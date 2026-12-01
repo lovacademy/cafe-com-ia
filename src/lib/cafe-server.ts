@@ -180,6 +180,7 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
     return json({rows:rows.slice(0,30),hasMore:rows.length>30});
    }
    if(action==="admin-metrics")return json(await rest("rpc/cafe_admin_metrics","POST",{}));
+   if(action==="admin-dashboard")return json(await rest("rpc/cafe_admin_dashboard","POST",{}));
    if(action==="admin-media-list"){try{return json(await listCovers(runtime,env.CAFE_MEDIA_PUBLIC_URL,typeof body.cursor==="string"?body.cursor:undefined));}catch(e){throw new ApiError(400,e instanceof Error?e.message:"Biblioteca indisponível.");}}
    if(action==="admin-avatar"){
     if(body.author!=="manual"&&body.author!=="automatic")bad("Perfil editorial inválido.");
