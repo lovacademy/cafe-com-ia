@@ -98,6 +98,31 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
   if(action==="logout"){try{await user(false);if(currentAccess)await auth("logout?scope=local","POST",undefined,currentAccess);}catch{}return json({ok:true},200,clearSessionCookies());}
   if(action==="views"){if(cookie(request,"cafe_cookie_choice")!=="v1-analytics")return json({ok:true,counted:false});if(!Array.isArray(body.ids)||body.ids.length<1||body.ids.length>40)bad("Publicações inválidas.");const ids=[...new Set((body.ids as unknown[]).map(id))];let visitor=cookie(request,"cafe_visitor");if(!uuid.test(visitor)){visitor=crypto.randomUUID();cookies.push(setCookie("cafe_visitor",visitor,86400*30,secure));}await limit("view-ip",ip,160);await rest("rpc/cafe_record_engagement","POST",{p_posts:ids,p_visitor:visitor,p_kind:"view"});return json({ok:true},200,cookies);}
   if(action==="read"){if(cookie(request,"cafe_cookie_choice")!=="v1-analytics")return json({ok:true,counted:false},200,[setCookie("cafe_visitor","",0,secure)]);let visitor=cookie(request,"cafe_visitor");if(!uuid.test(visitor)){visitor=crypto.randomUUID();cookies.push(setCookie("cafe_visitor",visitor,86400*30,secure));}await limit("read-ip",ip,160);const postId=id(body.id);await rest("rpc/cafe_record_read","POST",{p_post:postId,p_visitor:visitor});if(body.from_feed===true)await rest("rpc/cafe_record_engagement","POST",{p_posts:[postId],p_visitor:visitor,p_kind:"click"});return json({ok:true},200,cookies);}
+  if(action==="comment-preview"){
+   if(!Array.isArray(body.ids)||body.ids.length<1||body.ids.length>40)bad("Publicações inválidas.");
+   const ids=[...new Set((body.ids as unknown[]).map(id))];
+   return json(await rest("rpc/cafe_comment_previews","POST",{p_posts:ids}));
+  }
+  if(action==="comments"){
+   const postId=id(body.id),parent=body.parent==null?null:id(body.parent),offset=body.offset??0;
+   if(typeof offset!=="number"||!Number.isInteger(offset)||offset<0||offset>10000)bad("Página inválida.");
+   const viewer=body.personal===true?await user(false):null;
+   return json(await rest("rpc/cafe_comment_list","POST",{p_post:postId,p_parent:parent,p_offset:offset,p_viewer:viewer?.id??null,p_admin:viewer?isAdmin(viewer):false}));
+  }
+  if(action==="comment-create"||action==="comment-like"||action==="comment-remove"){
+   const reader=await user();if(!reader||!await profile(reader))throw new ApiError(403,"Conclua seu cadastro para participar.");
+   if(action==="comment-create"){
+    const postId=id(body.id),parent=body.parent==null?null:id(body.parent),content=str(body.content,1000);
+    await limit("comment-user",reader.id,20);if(ip!=="unknown")await limit("comment-ip",ip,60);
+    if(!env.CAFE_TURNSTILE_SECRET_KEY)throw new ApiError(503,"Verificação de segurança ainda não configurada.");
+    const payload=new URLSearchParams({secret:env.CAFE_TURNSTILE_SECRET_KEY,response:str(body.turnstile_token,2048)});if(ip!=="unknown")payload.set("remoteip",ip);
+    let check:{success?:boolean;hostname?:string;action?:string};try{const verified=await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify",{method:"POST",body:payload,signal:AbortSignal.timeout(8000)});if(!verified.ok)throw Error();check=await verified.json() as typeof check;}catch{throw new ApiError(503,"Verificação indisponível. Tente novamente.");}
+    if(!check.success||check.hostname!=="cafecomia.cc"||check.action!=="comment")bad("Verificação inválida ou expirada. Tente novamente.");
+    const created=await rest("rpc/cafe_comment_create","POST",{p_user:reader.id,p_post:postId,p_parent:parent,p_content:content});return json(created);
+   }
+   if(action==="comment-like"){if(typeof body.enabled!=="boolean")bad("Reação inválida.");await limit("comment-like",reader.id,200);return json(await rest("rpc/cafe_comment_like","POST",{p_user:reader.id,p_comment:id(body.comment),p_enabled:body.enabled}));}
+   await limit("comment-remove",reader.id,40);return json(await rest("rpc/cafe_comment_remove","POST",{p_user:reader.id,p_comment:id(body.comment),p_admin:isAdmin(reader)}));
+  }
   if(action==="contact"){if(body.website)bad("Solicitação inválida.");await limit("contact-ip",ip,6);if(!env.CAFE_TURNSTILE_SECRET_KEY)throw new ApiError(503,"Verificação de segurança ainda não configurada.");const turnstileToken=str(body.turnstile_token,2048);const payload=new URLSearchParams({secret:env.CAFE_TURNSTILE_SECRET_KEY,response:turnstileToken});if(ip!=="unknown")payload.set("remoteip",ip);let check:{success?:boolean;hostname?:string;action?:string};try{const verified=await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify",{method:"POST",body:payload,signal:AbortSignal.timeout(8000)});if(!verified.ok)throw Error();check=await verified.json() as typeof check;}catch{throw new ApiError(503,"Verificação indisponível. Tente novamente.");}if(!check.success||check.hostname!=="cafecomia.cc"||check.action!=="contact")bad("Verificação de segurança inválida ou expirada. Tente novamente.");await rest("cafe_contacts","POST",{name:str(body.name,120),email:mail(body.email),subject:str(body.subject,160),message:str(body.message,3000),email_status:"pending",email_updated_at:new Date().toISOString()});return json({ok:true});}
   if(action==="automation-post"||action==="automation-edition"||action==="automation-upload-image"){
    const expected=env.CAFE_AUTOMATION_TOKEN;const actual=request.headers.get("authorization")?.replace(/^Bearer /,"")??"";
