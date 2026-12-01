@@ -34,7 +34,7 @@ const known=new Map<string,PublicQuery>();
 const MAX=128;
 let generation=0;
 function remember<T>(map:Map<string,T>,k:string,v:T){map.delete(k);map.set(k,v);while(map.size>MAX){const first=map.keys().next().value;if(first===undefined)break;map.delete(first);}}
-function keyFor(config:PublicConfig,q:PublicQuery){const u=new URL("/__cafe_public_cache/v11",config.origin);u.search=queryParams(q).toString();u.searchParams.set("project",new URL(config.url).hostname);return u.href;}
+function keyFor(config:PublicConfig,q:PublicQuery){const u=new URL("/__cafe_public_cache/v12",config.origin);u.search=queryParams(q).toString();u.searchParams.set("project",new URL(config.url).hostname);return u.href;}
 async function upstream(config:PublicConfig,q:PublicQuery,signal?:AbortSignal){
  const {path,body}=upstreamQuery(q);
  const res=await fetch(config.url.replace(/\/$/,"")+"/rest/v1/"+path,{method:body?"POST":"GET",signal,headers:{apikey:config.key,Authorization:"Bearer "+config.key,"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});
@@ -54,10 +54,26 @@ export async function readPublic<T>(q0:PublicQuery,config=publicConfig(),signal?
  const existing=pending.get(k);if(existing)return existing as Promise<T>;
  const work=(async()=>{
   remember(known,k,q);
-  if(cache){try{const hit=await cache.match(request);if(hit)return await hit.json();}catch{/* fail open */}}
+  if(cache){try{const hit=await cache.match(request);if(hit){const cached=await hit.json();if(Array.isArray(cached))return cached;}}catch{/* fail open */}}
   const local=memory.get(k);if(local&&local.until>Date.now())return local.data;
   // Shared work deliberately not tied to an individual reader abort.
-  const data=await upstream(config,q,AbortSignal.timeout(8000));
+  let data:unknown;
+  try{data=await upstream(config,q,AbortSignal.timeout(8000));if(!Array.isArray(data))throw Error("Invalid public data response");}
+  catch(firstError){
+   console.warn("Cafe public read failed",q.kind,q.mode??"",firstError instanceof Error?firstError.message:String(firstError));
+   if(q.kind==="feed"&&(q.mode==="feed"||q.mode==="latest")){
+    // The ranking RPC is an optimization, not a dependency of the public home.
+    const params=new URLSearchParams({select:columns,status:"eq.published",published_at:"lte."+new Date().toISOString(),order:"published_at.desc,id.asc",limit:String(q.limit),offset:String(q.offset)});
+    if(q.topic)params.set("topic","eq."+q.topic);
+    if(q.q)throw firstError; // preserve search semantics; do not show unrelated results
+    const response=await fetch(config.url.replace(/\/$/,"")+"/rest/v1/cafe_posts?"+params.toString(),{signal:AbortSignal.timeout(6000),headers:{apikey:config.key,Authorization:"Bearer "+config.key}});
+    if(!response.ok)throw firstError;
+    const rows=await response.json();if(!Array.isArray(rows))throw firstError;
+    data=rows.map(p=>({...p,slug:canonicalSlug(p.slug)}));
+   }else{
+    data=await upstream(config,q,AbortSignal.timeout(6000));if(!Array.isArray(data))throw firstError;
+   }
+  }
   const age=Array.isArray(data)&&data.length===0?Math.min(30,ttl):ttl;
   if(version===generation){remember(memory,k,{until:Date.now()+age*1000,data});if(cache){try{await cache.put(request,new Response(JSON.stringify(data),{headers:{"Content-Type":"application/json","Cache-Control":"public, max-age="+age}}));}catch{/* bounded isolate cache remains */}}}
   return data;
