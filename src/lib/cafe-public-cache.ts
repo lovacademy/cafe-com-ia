@@ -1,3 +1,4 @@
+import {canonicalSlug,legacySlug} from "./cafe-slugs";
 // Public data only. Never pass session cookies or service-role credentials here.
 type PublicKind="feed"|"post"|"edition"|"profiles";
 export type PublicQuery={kind:PublicKind;mode?:string;topic?:string;q?:string;offset?:number;limit?:number;slug?:string;date?:string};
@@ -33,12 +34,16 @@ const known=new Map<string,PublicQuery>();
 const MAX=128;
 let generation=0;
 function remember<T>(map:Map<string,T>,k:string,v:T){map.delete(k);map.set(k,v);while(map.size>MAX){const first=map.keys().next().value;if(first===undefined)break;map.delete(first);}}
-function keyFor(config:PublicConfig,q:PublicQuery){const u=new URL("/__cafe_public_cache/v10",config.origin);u.search=queryParams(q).toString();u.searchParams.set("project",new URL(config.url).hostname);return u.href;}
+function keyFor(config:PublicConfig,q:PublicQuery){const u=new URL("/__cafe_public_cache/v11",config.origin);u.search=queryParams(q).toString();u.searchParams.set("project",new URL(config.url).hostname);return u.href;}
 async function upstream(config:PublicConfig,q:PublicQuery,signal?:AbortSignal){
  const {path,body}=upstreamQuery(q);
  const res=await fetch(config.url.replace(/\/$/,"")+"/rest/v1/"+path,{method:body?"POST":"GET",signal,headers:{apikey:config.key,Authorization:"Bearer "+config.key,"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});
  if(!res.ok)throw Error("Não foi possível carregar as publicações.");
- return res.json();
+ let data:unknown=await res.json();
+ if(q.kind==="post"&&Array.isArray(data)&&data.length===0&&q.slug){const alias=legacySlug(q.slug);if(alias)return upstream(config,{...q,slug:alias},signal);}
+ if(Array.isArray(data)&&(q.kind==="post"||q.kind==="feed"))return data.map(p=>p&&typeof p.slug==="string"?{...p,slug:canonicalSlug(p.slug)}:p);
+ if(q.kind==="edition"&&Array.isArray(data))return data.map(e=>({...e,items:Array.isArray(e.items)?e.items.map((p:{slug:string})=>({...p,slug:canonicalSlug(p.slug)})):e.items}));
+ return data;
 }
 export async function readPublic<T>(q0:PublicQuery,config=publicConfig(),signal?:AbortSignal):Promise<T>{
  const q=normalizePublicQuery(queryParams(q0));
