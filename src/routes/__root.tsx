@@ -3,7 +3,6 @@ import {
   Outlet,
   Link,
   createRootRouteWithContext,
-  useRouter,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
@@ -42,11 +41,13 @@ function NotFoundComponent() {
   );
 }
 
-function ErrorComponent({ error, reset }: ErrorComponentProps) {
+function ErrorComponent({ error }: ErrorComponentProps) {
   console.error(error);
-  const router = useRouter();
   useEffect(() => {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
+    const message=error instanceof Error?error.message:String(error);
+    if(!/ChunkLoadError|Loading chunk|Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module/i.test(message))return;
+    try{const key="cafe-chunk-recovery:"+location.pathname;const last=Number(sessionStorage.getItem(key)||0);if(Date.now()-last<120000)return;sessionStorage.setItem(key,String(Date.now()));location.reload();}catch{/* no automatic retry without a loop guard */}
   }, [error]);
 
   return (
@@ -61,8 +62,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
             onClick={() => {
-              router.invalidate();
-              reset();
+              window.location.reload();
             }}
             className="nimbus-pill inline-flex items-center justify-center px-4 py-2 text-sm font-medium"
           >
