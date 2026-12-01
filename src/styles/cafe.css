@@ -870,3 +870,37 @@ html:has(.cafe-app),body:has(.cafe-app){overflow-x:clip}
 @media(max-width:700px){.cafe-mobile-drawer-account{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;justify-items:start;gap:12px}.cafe-mobile-drawer-account .cafe-session{grid-row:1;justify-self:stretch;justify-items:start;gap:8px;text-align:left;width:100%}.cafe-mobile-drawer-account .cafe-theme-toggle{grid-row:2;justify-self:start;margin:0}.cafe-mobile-drawer-account .cafe-legal-footer{grid-row:3;grid-column:1;justify-self:start;text-align:left}.cafe-account-info small{font-size:12px}.cafe-related-card{grid-template-columns:106px minmax(0,1fr);gap:12px}.cafe-related-card strong{font-size:16px}.cafe-post,.cafe-daily-item{cursor:pointer}.cafe-profile-identity{gap:13px}.cafe-profile-photo{width:72px;height:72px}}
 
 .cafe-account-links{display:flex;align-items:center;gap:7px;white-space:nowrap;max-width:100%;font-size:12px}.cafe-account-links>span{opacity:.45}.cafe-account-links .cafe-account-link{padding:4px 0}.cafe-left .cafe-account-links{gap:5px;font-size:11px}@media(max-width:700px){.cafe-mobile-drawer-account .cafe-account-links{font-size:14px;gap:9px}}
+
+/* Edge-to-edge installed web app: fixed artwork reaches the screen edge;
+   interactive controls and reading area respect the device's safe insets. */
+:root{--cafe-safe-top:env(safe-area-inset-top,0px);--cafe-safe-right:env(safe-area-inset-right,0px);--cafe-safe-bottom:env(safe-area-inset-bottom,0px);--cafe-safe-left:env(safe-area-inset-left,0px)}
+html,body{min-height:100%;min-height:100dvh}
+.cafe-app{min-height:100dvh}
+@media(display-mode:standalone), (display-mode:fullscreen){
+ .cafe-app{padding-bottom:var(--cafe-safe-bottom)}
+ .cafe-shell{padding-inline:var(--cafe-safe-left) var(--cafe-safe-right)}
+ /* Prevent text from scrolling under the system status icons, while extending
+    the same fixed background artwork behind the status bar. */
+ .cafe-app::after{content:"";position:fixed;z-index:80;top:0;left:0;right:0;height:var(--cafe-safe-top);pointer-events:none;background:var(--cf-bg)}
+ :root[data-theme=dark] .cafe-app::after{background:var(--cf-bg) url('/cafe/mobile-background.svg') center top / 100vw auto no-repeat}
+ :root:not([data-theme=dark]) .cafe-app::after{background:#080808}
+}
+@media(min-width:701px) and (display-mode:standalone), (min-width:701px) and (display-mode:fullscreen){
+ .cafe-shell{padding-top:var(--cafe-safe-top)}
+ :root[data-theme=dark] .cafe-app::after{background-image:url('/cafe/desktop-background.svg');background-size:100vw clamp(380px,68dvh,760px)}
+}
+@media(max-width:700px){
+ .cafe-app .cafe-mobile-top{padding-top:calc(9px + var(--cafe-safe-top));padding-left:calc(16px + var(--cafe-safe-left));padding-right:calc(16px + var(--cafe-safe-right));min-height:calc(84px + var(--cafe-safe-top))}
+ .cafe-app .cafe-mobile-top .cafe-mobile-circle{top:calc(14px + var(--cafe-safe-top));left:calc(16px + var(--cafe-safe-left))}
+ .cafe-app .cafe-mobile-top .cafe-mobile-search-trigger{left:auto;right:calc(16px + var(--cafe-safe-right))}
+ .cafe-mobile-drawer{padding-left:calc(18px + var(--cafe-safe-left));padding-right:calc(18px + var(--cafe-safe-right))}
+ .cafe-mobile-drawer-account{grid-template-columns:minmax(0,1fr);justify-items:stretch}
+ .cafe-mobile-drawer-account .cafe-mobile-drawer-actions{grid-row:2;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%}
+ .cafe-mobile-drawer-actions .cafe-theme-toggle{margin:0;flex:none}
+ .cafe-mobile-drawer-actions .cafe-account-logout{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;flex:none;border:1px solid var(--cf-glass-edge);border-radius:999px;background:var(--cf-glass-bg);box-shadow:var(--cf-glass-shadow);color:var(--cf-ink);padding:6px 11px;margin:0}
+ .cafe-mobile-drawer-account .cafe-legal-footer{grid-row:3}
+ .cafe-app .cafe-comment-section{scroll-margin-top:0}
+}
+.cafe-center:has(>.cafe-article + .cafe-related)>.cafe-article .cafe-comment-section>.cafe-comment-thread>.cafe-comment-row:last-child{border-bottom:0;padding-bottom:0}
+.cafe-related-card>span{gap:0}
+.cafe-related-card small{display:none}
