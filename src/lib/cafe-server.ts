@@ -4,7 +4,7 @@ import {moderateComment} from "./cafe-moderation";
 import {uploadCover,listCovers,deleteReaderAvatar} from "./cafe-media";
 import {isContentType} from "./cafe-content-type";
 import {safeReturnPath,newPkce} from "./cafe-oauth";
-import {normalizeUsername} from "./cafe-username";
+import {normalizeUsername,usernameSyntax} from "./cafe-username";
 import {illustratedEditionItem,type EditionItem} from "./cafe-edition-images";
 // Server only: no credentials in VITE_* or client modules.
 type Env=Record<string,string|undefined>;
@@ -59,12 +59,13 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
   async function call<T>(path:string,method="GET",data?:unknown,options:{key?:string;token?:string;prefer?:string}={}):Promise<T>{
    const key=options.key??env.SUPABASE_SERVICE_ROLE_KEY!;
    const resp=await fetch(base+path,{method,headers:{apikey:key,Authorization:"Bearer "+(options.token??key),"Content-Type":"application/json",...(options.prefer?{Prefer:options.prefer}:{})},...(data!==undefined?{body:JSON.stringify(data)}:{})});
-   if(!resp.ok){if(resp.status===401||resp.status===403)throw new ApiError(401,"Acesso não autorizado.");if(resp.status===429){if(path==="/auth/v1/otp"){const detail=await resp.json().catch(()=>null) as {code?:string;error_code?:string}|null;const code=detail?.error_code??detail?.code;if(code==="over_email_send_rate_limit")throw new ApiError(429,"Aguarde pelo menos 60 segundos desde o último pedido de código e tente novamente. Se persistir, tente mais tarde.");}throw new ApiError(429,"Limite temporário de solicitações atingido. Aguarde antes de tentar novamente.");}if(resp.status===409)throw new ApiError(409,"Registro já existente.");if(path==="/rest/v1/rpc/cafe_react"&&resp.status===400){const detail=await resp.json().catch(()=>null) as {code?:string;message?:string}|null;if(detail?.code==="P0001"&&detail.message==="Post unavailable")throw new ApiError(410,"Esta matéria não está mais disponível. Atualize o feed.");}throw new ApiError(502,"O serviço não conseguiu concluir a operação.");}
+   if(!resp.ok){if(resp.status===401||resp.status===403)throw new ApiError(401,"Acesso não autorizado.");if(resp.status===429){if(path==="/auth/v1/otp"){const detail=await resp.json().catch(()=>null) as {code?:string;error_code?:string}|null;const code=detail?.error_code??detail?.code;if(code==="over_email_send_rate_limit")throw new ApiError(429,"Aguarde pelo menos 60 segundos desde o último pedido de código e tente novamente. Se persistir, tente mais tarde.");}throw new ApiError(429,"Limite temporário de solicitações atingido. Aguarde antes de tentar novamente.");}if(resp.status===409)throw new ApiError(409,"Registro já existente.");if(path.startsWith("/rest/v1/cafe_reader_profiles")&&resp.status===400){const detail=await resp.json().catch(()=>null) as {code?:string;message?:string}|null;if(detail?.code==="23514"&&detail.message==="Username reserved")throw new ApiError(409,"Este @ está reservado e não está disponível.");throw new ApiError(400,"Nome de usuário inválido.");}if(path==="/rest/v1/rpc/cafe_react"&&resp.status===400){const detail=await resp.json().catch(()=>null) as {code?:string;message?:string}|null;if(detail?.code==="P0001"&&detail.message==="Post unavailable")throw new ApiError(410,"Esta matéria não está mais disponível. Atualize o feed.");}throw new ApiError(502,"O serviço não conseguiu concluir a operação.");}
    const text=await resp.text();return text?JSON.parse(text) as T:undefined as T;
   }
   const rest=<T>(table:string,method="GET",data?:unknown,prefer?:string)=>call<T>("/rest/v1/"+table,method,data,{prefer});
   const auth=<T>(path:string,method="GET",data?:unknown,token?:string)=>call<T>("/auth/v1/"+path,method,data,{key:env.SUPABASE_ANON_KEY,token});
   const isAdmin=(u:User)=>Boolean(u.email_confirmed_at&&["lovacademyoficial@gmail.com",...(env.CAFE_ADMIN_EMAILS??"").split(",").map(e=>e.trim().toLowerCase())].includes(u.email.toLowerCase()));
+  async function availableUsername(value:unknown){const name=usernameSyntax(value);if(!name)throw new ApiError(400,"Escolha um @ válido, com 3 a 24 caracteres.");if(!normalizeUsername(name))throw new ApiError(409,"Este @ está reservado e não está disponível.");const rows=await rest<{name:string}[]>("cafe_reserved_usernames?select=name&name=eq."+encodeURIComponent(name.replaceAll("_",""))+"&limit=1");if(rows.length)throw new ApiError(409,"Este @ está reservado e não está disponível.");return name;}
   async function profile(u:User){const rows=await rest<{username:string}[]>("cafe_reader_profiles?select=username&user_id=eq."+u.id+"&limit=1");return rows[0]?.username??null;}
   const session=async(u:User)=>{const [username,rows]=await Promise.all([profile(u),rest<{active:boolean;welcome_status:string;source:string}[]>("cafe_newsletter_subscriptions?select=active,welcome_status,source&email=eq."+encodeURIComponent(u.email.toLowerCase())+"&limit=1")]);const sub=rows[0];if(username&&u.email_confirmed_at&&sub?.active&&sub.source==="extension"&&sub.welcome_status==="deferred"){await rest("rpc/cafe_queue_imported_account_welcome","POST",{p_user_id:u.id,p_email:u.email,p_verified_at:u.email_confirmed_at});}const reader=await readerState(u.id);return {email:u.email,admin:isAdmin(u),username,newsletter_active:sub?.active===true,avatar_url:reader?.avatar_url??null,moderation_status:reader?.moderation_status??"active",restricted_until:reader?.restricted_until??null,moderation_reason:reader?.moderation_reason??null};};
   async function readerState(userId:string){const rows=await rest<{avatar_url:string|null;moderation_status:string;restricted_until:string|null;moderation_reason:string|null}[]>("cafe_reader_profiles?select=avatar_url,moderation_status,restricted_until,moderation_reason&user_id=eq."+userId+"&limit=1");return rows[0];}
@@ -211,10 +212,7 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
   if(action==="unsubscribe-token"){const token=id(body.token);await limit("unsubscribe-token",ip,100);await rest("cafe_newsletter_subscriptions?unsubscribe_token=eq."+token,"PATCH",{active:false,cancelled_at:new Date().toISOString()},"return=minimal");return json({ok:true});}
   const u=await user();if(!u)throw new ApiError(401,"Entre com seu e-mail.");
   if(action==="profile-username"){
-   await ensureWritable(u);if(!await profile(u))bad("Conclua o cadastro.");const username=normalizeUsername(body.username);if(!username)bad("Escolha um usuário válido, com 3 a 24 caracteres.");
-   await limit("username-change",u.id,5);const rows=await rest<{username_changed_at:string|null;username:string}[]>("cafe_reader_profiles?select=username,username_changed_at&user_id=eq."+u.id);
-   if(rows[0]?.username===username)return json(await session(u));
-   if(rows[0]?.username_changed_at&&Date.parse(rows[0].username_changed_at)>Date.now()-7*86400000)throw new ApiError(429,"Você pode alterar seu @ uma vez a cada sete dias.");
+   await ensureWritable(u);const current=await profile(u);if(!current)bad("Conclua o cadastro.");if(usernameSyntax(body.username)===current)return json(await session(u));const username=await availableUsername(body.username);
    try{await rest("cafe_reader_profiles?user_id=eq."+u.id,"PATCH",{username,username_changed_at:new Date().toISOString()});}catch(e){if(e instanceof ApiError&&e.status===409)throw new ApiError(409,"Este @ já está em uso.");throw e;}
    return json(await session(u));
   }
@@ -245,7 +243,7 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
   }
   if(action==="complete-profile"){
    const current=await profile(u);if(current){await signupNewsletter();return json(await session(u));}
-   const username=normalizeUsername(body.username);if(!username)bad("Escolha um usuário válido e não reservado, com 3 a 24 caracteres.");
+   const username=await availableUsername(body.username);
    await limit("profile",u.id,20);
    try{await rest("cafe_reader_profiles","POST",{user_id:u.id,username});}catch(e){if(e instanceof ApiError&&e.status===409){const saved=await profile(u);if(saved){await signupNewsletter();return json(await session(u));}throw new ApiError(409,"Esse usuário já está em uso. Escolha outro.");}throw e;}
    await signupNewsletter();return json(await session(u));
