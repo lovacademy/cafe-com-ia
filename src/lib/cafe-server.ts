@@ -1,7 +1,7 @@
 import {invalidatePublic} from "./cafe-public-cache";
 import {youtubeId,approvedVideoUrl} from "./cafe-video";
 import {moderateComment} from "./cafe-moderation";
-import {uploadCover,listCovers,deleteReaderAvatar} from "./cafe-media";
+import {uploadCover,listCovers,deleteReaderAvatar,validMediaKey,canDeleteMedia,mediaPublicUrl,getLibraryImage,removeLibraryImage} from "./cafe-media";
 import {isContentType} from "./cafe-content-type";
 import {safeReturnPath,newPkce} from "./cafe-oauth";
 import {normalizeUsername,usernameSyntax} from "./cafe-username";
@@ -182,6 +182,22 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
    if(action==="admin-metrics")return json(await rest("rpc/cafe_admin_metrics","POST",{}));
    if(action==="admin-dashboard")return json(await rest("rpc/cafe_admin_dashboard","POST",{}));
    if(action==="admin-media-list"){try{return json(await listCovers(runtime,env.CAFE_MEDIA_PUBLIC_URL,typeof body.cursor==="string"?body.cursor:undefined));}catch(e){throw new ApiError(400,e instanceof Error?e.message:"Biblioteca indisponível.");}}
+   if(action==="admin-media-download"){
+    if(!validMediaKey(body.key))throw new ApiError(400,"Arquivo inválido.");
+    await limit("admin-media-download",editor.id,300);
+    const object=await getLibraryImage(runtime,body.key);if(!object)throw new ApiError(404,"Imagem não encontrada.");
+    const name=body.key.split("/").pop()||"imagem";const encoded=encodeURIComponent(name).replace(/['()*]/g,c=>"%"+c.charCodeAt(0).toString(16));
+    const headers=new Headers({"Content-Type":"application/octet-stream","Content-Disposition":"attachment; filename*=UTF-8''"+encoded,"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"});cookies.forEach(c=>headers.append("Set-Cookie",c));return new Response(object.body,{headers});
+   }
+   if(action==="admin-media-delete"){
+    if(!validMediaKey(body.key))throw new ApiError(400,"Arquivo inválido.");
+    if(!canDeleteMedia(body.key))throw new ApiError(403,"Fotos de perfil e arquivos do sistema estão protegidos.");
+    await limit("admin-media-delete",editor.id,100);
+    const imageUrl=mediaPublicUrl(env.CAFE_MEDIA_PUBLIC_URL,body.key);
+    if(await rest<boolean>("rpc/cafe_media_in_use","POST",{p_url:imageUrl}))throw new ApiError(409,"Esta imagem está em uso em uma publicação, edição da newsletter ou pauta. Substitua a referência antes de excluir.");
+    if(!await removeLibraryImage(runtime,body.key))throw new ApiError(404,"Imagem não encontrada.");
+    return json({ok:true});
+   }
    if(action==="admin-avatar"){
     if(body.author!=="manual"&&body.author!=="automatic")bad("Perfil editorial inválido.");
     const avatar=str(body.avatar,36000);const prefix="data:image/webp;base64,";if(!/^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/.test(avatar))bad("Envie uma imagem WebP válida.");

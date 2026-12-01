@@ -20,14 +20,20 @@ export async function uploadCover(request:Request,runtime:unknown,origin:string|
  return new URL("/"+key,base).href;
 }
 
+type MediaObject={key:string;size:number;uploaded?:Date;httpMetadata?:{contentType?:string}};
+type MediaBucket={list:(opts:{limit:number;cursor?:string;include?:string[]})=>Promise<{objects:MediaObject[];truncated:boolean;cursor?:string}>;get:(key:string)=>Promise<{body:ReadableStream;size:number;httpMetadata?:{contentType?:string}}|null>;delete:(key:string)=>Promise<void>;head:(key:string)=>Promise<MediaObject|null>};
+function mediaBucket(runtime:unknown){const bucket=(runtime as {CAFE_MEDIA?:MediaBucket}|undefined)?.CAFE_MEDIA;if(!bucket)throw Error("Biblioteca de imagens temporariamente indisponível.");return bucket;}
+const imageExtension=/\.(?:webp|jpe?g|png|gif|avif|svg|ico|bmp|tiff?|heic|heif|apng)$/i;
+function isImage(o:MediaObject){return imageExtension.test(o.key)||!!o.httpMetadata?.contentType?.startsWith("image/");}
+export function mediaPublicUrl(origin:string|undefined,key:string){const base=new URL(origin||"https://assets.cafecomia.cc");if(base.protocol!=="https:"||base.username||base.password||base.pathname!=="/"||base.search||base.hash)throw Error("Origem inválida.");return new URL("/"+key.split("/").map(encodeURIComponent).join("/"),base).href;}
+export function validMediaKey(key:unknown):key is string{return typeof key==="string"&&key.length>0&&new TextEncoder().encode(key).length<=1024&&!/[\u0000-\u001f\u007f\\]/.test(key)&&key.split("/").every(s=>s!==""&&s!=="."&&s!=="..");}
+export function canDeleteMedia(key:string){return key.startsWith("covers/")&&validMediaKey(key);}
 export async function listCovers(runtime:unknown,origin:string|undefined,cursor?:string){
- const bucket=(runtime as {CAFE_MEDIA?:{list:(opts:{prefix:string;limit:number;cursor?:string})=>Promise<{objects:{key:string;size:number}[];truncated:boolean;cursor?:string}>}}|undefined)?.CAFE_MEDIA;
- if(!bucket||typeof bucket.list!=="function"){console.error("Cafe media binding unavailable",{binding:"CAFE_MEDIA",operation:"list"});throw Error("Biblioteca de imagens temporariamente indisponível.");}
- origin=origin||"https://assets.cafecomia.cc";
- const base=new URL(origin);if(base.protocol!=="https:"||base.username||base.password)throw Error("Origem inválida.");
- const page=await bucket.list({prefix:"covers/",limit:60,...(cursor?{cursor}:{})});
- return {items:page.objects.filter(o=>/^covers\/[a-f0-9]{64}\.webp$/.test(o.key)).map(o=>({...o,url:new URL("/"+o.key,base).href})),cursor:page.truncated?page.cursor??null:null};
+ const page=await mediaBucket(runtime).list({limit:100,include:["httpMetadata"],...(cursor?{cursor}:{})});
+ return {items:page.objects.filter(o=>validMediaKey(o.key)&&isImage(o)).map(o=>({key:o.key,size:o.size,url:mediaPublicUrl(origin,o.key),uploaded:o.uploaded?new Date(o.uploaded).toISOString():null,protected:!canDeleteMedia(o.key),selectable:!o.key.startsWith("avatars/")&&!/\.svg$/i.test(o.key)&&o.httpMetadata?.contentType!=="image/svg+xml"})),cursor:page.truncated?page.cursor??null:null};
 }
+export async function getLibraryImage(runtime:unknown,key:string){if(!validMediaKey(key))throw Error("Arquivo inválido.");const object=await mediaBucket(runtime).get(key);if(!object||!isImage({key,size:object.size,httpMetadata:object.httpMetadata}))return null;return object;}
+export async function removeLibraryImage(runtime:unknown,key:string){if(!canDeleteMedia(key))throw Error("Imagem protegida do sistema.");const bucket=mediaBucket(runtime);const object=await bucket.head(key);if(!object||!isImage(object))return false;await bucket.delete(key);return true;}
 
 export async function deleteReaderAvatar(runtime:unknown,avatar:string,userId:string){const key=new URL(avatar).pathname.slice(1);if(!key.startsWith("avatars/"+userId+"/")||!/^[a-z0-9/-]+\.(webp|jpg)$/.test(key))return;const bucket=(runtime as {CAFE_MEDIA?:{delete:(key:string)=>Promise<void>}}|undefined)?.CAFE_MEDIA;if(bucket)await bucket.delete(key);}
 
