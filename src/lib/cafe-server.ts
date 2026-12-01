@@ -179,9 +179,9 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
   if(action==="unsubscribe-token"){const token=id(body.token);await limit("unsubscribe-token",ip,100);await rest("cafe_newsletter_subscriptions?unsubscribe_token=eq."+token,"PATCH",{active:false,cancelled_at:new Date().toISOString()},"return=minimal");return json({ok:true});}
   const u=await user();if(!u)throw new ApiError(401,"Entre com seu e-mail.");
   async function signupNewsletter(){
-   if(body.newsletter_consent!==true)return;
    const email=mail(u!.email),now=new Date().toISOString();
    await rest("cafe_newsletter_subscriptions?on_conflict=email","POST",{email,active:true,consented_at:now,confirmed_at:u!.email_confirmed_at??now,cancelled_at:null,welcome_status:"pending",welcome_updated_at:now,unsubscribe_token:crypto.randomUUID(),confirm_token:crypto.randomUUID()},"resolution=ignore-duplicates,return=minimal");
+   await rest("cafe_newsletter_subscriptions?email=eq."+encodeURIComponent(email)+"&active=eq.false&cancelled_at=is.null","PATCH",{active:true,consented_at:now,confirmed_at:u!.email_confirmed_at??now,welcome_status:"pending",welcome_updated_at:now},"return=minimal");
   }
   if(action==="complete-profile"){
    const current=await profile(u);if(current){await signupNewsletter();return json(await session(u));}

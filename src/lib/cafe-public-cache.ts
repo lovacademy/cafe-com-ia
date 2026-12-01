@@ -1,4 +1,5 @@
 import {canonicalSlug,legacySlug} from "./cafe-slugs";
+import snapshot from "./cafe-feed-snapshot.json";
 // Public data only. Never pass session cookies or service-role credentials here.
 type PublicKind="feed"|"post"|"edition"|"profiles";
 export type PublicQuery={kind:PublicKind;mode?:string;topic?:string;q?:string;offset?:number;limit?:number;slug?:string;date?:string};
@@ -29,12 +30,24 @@ export function cacheSeconds(q:PublicQuery){return q.kind==="post"?120:q.kind===
 type EdgeCache={match:(key:Request)=>Promise<Response|undefined>;put:(key:Request,value:Response)=>Promise<void>;delete:(key:Request)=>Promise<boolean>};
 function edge(){try{return (globalThis.caches as unknown as {default?:EdgeCache}|undefined)?.default;}catch{return undefined;}}
 const memory=new Map<string,{until:number;data:unknown}>();
+const lastGood=new Map<string,{until:number;data:unknown}>();
+const STALE_SECONDS=7*86400;
 const pending=new Map<string,Promise<unknown>>();
 const known=new Map<string,PublicQuery>();
 const MAX=128;
 let generation=0;
 function remember<T>(map:Map<string,T>,k:string,v:T){map.delete(k);map.set(k,v);while(map.size>MAX){const first=map.keys().next().value;if(first===undefined)break;map.delete(first);}}
 function keyFor(config:PublicConfig,q:PublicQuery){const u=new URL("/__cafe_public_cache/v12",config.origin);u.search=queryParams(q).toString();u.searchParams.set("project",new URL(config.url).hostname);return u.href;}
+export function emergencyPublic(q:PublicQuery):unknown[]{
+ const rows=snapshot.posts.map(p=>({...p,slug:canonicalSlug(p.slug)}));
+ if(q.kind==="post")return rows.filter(p=>p.slug===canonicalSlug(q.slug??"")).slice(0,1);
+ if(q.kind!=="feed")return [];
+ const norm=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\bcloud\b/g,"claude");
+ const term=norm((q.q??"").replace(/^#/,""));
+ const filtered=rows.filter(p=>(!q.topic||p.topic===q.topic)&&(!term||norm([p.title,p.summary,p.topic].join(" ")).includes(term))&&(q.mode!=="tips"||p.content_type==="tip")&&(q.mode!=="updates"||p.content_type==="update")&&(q.mode!=="trending"||p.likes+p.saves>0||p.clicks>=3||p.reads>=3));
+ if(q.mode==="trending")filtered.sort((a,b)=>(b.likes+b.saves*2+b.clicks)-(a.likes+a.saves*2+a.clicks));
+ return filtered.slice(q.offset??0,(q.offset??0)+(q.limit??8));
+}
 async function upstream(config:PublicConfig,q:PublicQuery,signal?:AbortSignal){
  const {path,body}=upstreamQuery(q);
  const res=await fetch(config.url.replace(/\/$/,"")+"/rest/v1/"+path,{method:body?"POST":"GET",signal,headers:{apikey:config.key,Authorization:"Bearer "+config.key,"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});
@@ -47,10 +60,10 @@ async function upstream(config:PublicConfig,q:PublicQuery,signal?:AbortSignal){
 }
 export async function readPublic<T>(q0:PublicQuery,config=publicConfig(),signal?:AbortSignal):Promise<T>{
  const q=normalizePublicQuery(queryParams(q0));
- if(!config.url||!config.key)throw Error("Serviço ainda não configurado.");
+ if(!config.url||!config.key){if(q.kind==="feed"||q.kind==="post")return emergencyPublic(q) as T;throw Error("Serviço ainda não configurado.");}
  const ttl=cacheSeconds(q);
- if(!ttl)return upstream(config,q,signal) as Promise<T>;
- const k=keyFor(config,q),cache=edge(),request=new Request(k),version=generation;
+ if(!ttl){try{return await upstream(config,q,signal??AbortSignal.timeout(8000)) as T;}catch(e){if(signal?.aborted)throw e;if(q.kind==="feed")return emergencyPublic(q) as T;throw e;}}
+ const k=keyFor(config,q),cache=edge(),request=new Request(k),staleRequest=new Request(k+"&last_good=1"),version=generation;
  const existing=pending.get(k);if(existing)return existing as Promise<T>;
  const work=(async()=>{
   remember(known,k,q);
@@ -60,6 +73,7 @@ export async function readPublic<T>(q0:PublicQuery,config=publicConfig(),signal?
   let data:unknown;
   try{data=await upstream(config,q,AbortSignal.timeout(8000));if(!Array.isArray(data))throw Error("Invalid public data response");}
   catch(firstError){
+   try{
    console.warn("Cafe public read failed",q.kind,q.mode??"",firstError instanceof Error?firstError.message:String(firstError));
    if(q.kind==="feed"&&(q.mode==="feed"||q.mode==="latest")){
     // The ranking RPC is an optimization, not a dependency of the public home.
@@ -73,9 +87,15 @@ export async function readPublic<T>(q0:PublicQuery,config=publicConfig(),signal?
    }else{
     data=await upstream(config,q,AbortSignal.timeout(6000));if(!Array.isArray(data))throw firstError;
    }
+   }catch(retryError){
+    const previous=lastGood.get(k);if(previous&&previous.until>Date.now())return previous.data;
+    if(cache){try{const stale=await cache.match(staleRequest);if(stale){const rows=await stale.json();if(Array.isArray(rows)&&rows.length)return rows;}}catch{/* fall through */}}
+    if(q.kind==="feed"||q.kind==="post")return emergencyPublic(q);
+    throw retryError;
+   }
   }
   const age=Array.isArray(data)&&data.length===0?Math.min(30,ttl):ttl;
-  if(version===generation){remember(memory,k,{until:Date.now()+age*1000,data});if(cache){try{await cache.put(request,new Response(JSON.stringify(data),{headers:{"Content-Type":"application/json","Cache-Control":"public, max-age="+age}}));}catch{/* bounded isolate cache remains */}}}
+  if(version===generation){remember(memory,k,{until:Date.now()+age*1000,data});if(Array.isArray(data)&&data.length&&(q.kind==="feed"||q.kind==="post"))remember(lastGood,k,{until:Date.now()+STALE_SECONDS*1000,data});if(cache){try{await cache.put(request,new Response(JSON.stringify(data),{headers:{"Content-Type":"application/json","Cache-Control":"public, max-age="+age}}));if(Array.isArray(data)&&data.length&&(q.kind==="feed"||q.kind==="post"))await cache.put(staleRequest,new Response(JSON.stringify(data),{headers:{"Content-Type":"application/json","Cache-Control":"public, max-age="+STALE_SECONDS}}));}catch{/* bounded isolate cache remains */}}}
   return data;
  })();
  if(pending.size<MAX)pending.set(k,work);
@@ -84,7 +104,7 @@ export async function readPublic<T>(q0:PublicQuery,config=publicConfig(),signal?
 // Local invalidation only: other Cloudflare locations expire by TTL. No private state.
 export async function invalidatePublic(kind:"posts"|"edition"|"profiles",slug?:string){
  generation++;const cache=edge();const keys=[...known].filter(([,q])=>kind==="posts"?(q.kind==="feed"||(q.kind==="post"&&(!slug||q.slug===slug))):q.kind===kind);
- await Promise.all(keys.map(async ([k])=>{memory.delete(k);pending.delete(k);known.delete(k);if(cache)try{await cache.delete(new Request(k));}catch{/* TTL fallback */}}));
+ await Promise.all(keys.map(async ([k])=>{memory.delete(k);lastGood.delete(k);pending.delete(k);known.delete(k);if(cache)try{await Promise.all([cache.delete(new Request(k)),cache.delete(new Request(k+"&last_good=1"))]);}catch{/* TTL fallback */}}));
 }
 export async function publicEndpoint(request:Request):Promise<Response>{
  if(request.method!=="GET")return new Response(null,{status:405,headers:{"Cache-Control":"no-store"}});

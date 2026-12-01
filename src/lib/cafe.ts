@@ -1,4 +1,4 @@
-import {readPublic,queryParams,type PublicQuery} from "./cafe-public-cache";
+import {readPublic,queryParams,emergencyPublic,type PublicQuery} from "./cafe-public-cache";
 import {news,topics,topicName,type News} from "./news";
 import {typeForMode,type ContentType} from "./cafe-content-type";
 import {illustratedEditionItem,type EditionItem} from "./cafe-edition-images";
@@ -10,7 +10,12 @@ export const pageSize=8;
 export const configured=Boolean(import.meta.env.VITE_SUPABASE_URL&&import.meta.env.VITE_SUPABASE_ANON_KEY);
 const demos:Post[]=news.map((n:News,i)=>({id:n.slug,slug:n.slug,title:n.title,summary:n.body[0],paragraphs:i%2===0?n.body:[n.body[0]],topic:n.topic,content_type:"tip",author:i%3===0?"manual":"automatic",source_url:n.source.url,source_name:n.source.name,image_url:i%2===0?n.image??null:null,image_alt:n.imageAlt??null,published_at:null,likes:0,saves:0,reads:0,demo:true}));
 const norm=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\bcloud\b/g,"claude");
-async function publicFetch<T>(q:PublicQuery,signal?:AbortSignal):Promise<T>{if(typeof window==="undefined")return readPublic<T>(q,undefined,signal);const res=await fetch("/api/cafe/public?"+queryParams(q),{signal,credentials:"omit",cache:"no-store"});if(!res.ok)throw Error("Não foi possível carregar as publicações.");return res.json();}
+async function publicFetch<T>(q:PublicQuery,signal?:AbortSignal):Promise<T>{
+ if(typeof window==="undefined")return readPublic<T>(q,undefined,signal);
+ const cacheable=q.kind==="feed"||q.kind==="post",key="cafe-public-v1:"+queryParams(q);
+ try{const res=await fetch("/api/cafe/public?"+queryParams(q),{signal,credentials:"omit",cache:"no-store"});if(!res.ok)throw Error("Não foi possível carregar as publicações.");const data=await res.json();if(cacheable&&Array.isArray(data)&&data.length)try{sessionStorage.setItem(key,JSON.stringify(data));}catch{}return data as T;}
+ catch(e){if(signal?.aborted)throw e;if(!cacheable)throw e;try{const cached=JSON.parse(sessionStorage.getItem(key)??"null");if(Array.isArray(cached)&&cached.length)return cached as T;}catch{}return emergencyPublic(q) as T;}
+}
 export async function feed(mode:FeedMode="feed",topic="",query="",offset=0,signal?:AbortSignal):Promise<Post[]>{
  const kind=typeForMode(mode);
  if(!configured){if(mode==="saved")return [];const q=norm(query.replace(/^#/,""));const sample=mode==="trending"?[demos[2],demos[0],demos[4],demos[3],demos[7]].filter(Boolean):demos;return sample.filter(p=>(!kind||p.content_type===kind)&&(!topic||p.topic===topic)&&(!q||norm([p.title,p.summary,p.topic].join(" ")).includes(q))).slice(offset,offset+pageSize);}

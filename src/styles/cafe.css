@@ -854,3 +854,8 @@ html:has(.cafe-app),body:has(.cafe-app){overflow-x:clip}
 .cafe-app .cafe-actions .cafe-action-button,.cafe-app .cafe-actions .cafe-action-button svg,.cafe-app .cafe-actions .cafe-action-button svg *,.cafe-app .cafe-actions .cafe-action-button span{transition:none!important;animation:none!important;transition-delay:0s!important;animation-delay:0s!important;}
 .cafe-app .cafe-actions .cafe-action-button:active{transform:none!important;}
 .cafe-app .cafe-actions .cafe-save-button[aria-pressed=true]{color:#fff!important;}
+
+/* Editorial text: white on dark theme, full contrast on light, +2px mobile. */
+:root[data-theme=dark] .cafe-app .cafe-summary,:root[data-theme=dark] .cafe-app .cafe-body p,:root[data-theme=dark] .cafe-app .cafe-daily-inner p,:root[data-theme=dark] .cafe-app .cafe-comment-content,:root[data-theme=dark] .cafe-app .cafe-comment-slide p{color:#fff!important;opacity:1!important}
+.cafe-signup-newsletter{font-size:13px;line-height:1.5}.cafe-signup-newsletter a,.cafe-feed-recovery button{text-decoration:underline;text-underline-offset:2px}.cafe-feed-recovery{font-size:13px;opacity:.75}
+@media(max-width:700px){.cafe-app .cafe-summary,.cafe-app .cafe-body p,.cafe-app .cafe-daily-inner p{font-size:17px!important}.cafe-app .cafe-comment-content{font-size:16px}.cafe-app .cafe-comment-slide p{font-size:15px}}

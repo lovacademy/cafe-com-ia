@@ -10,7 +10,7 @@ export const legalPages:Record<string,LegalSection>={
       ],
       [
         "Dados e finalidades",
-        "A leitura pública não exige cadastro. Para criar uma conta, usamos o e-mail confirmado, o identificador técnico de autenticação e o nome de usuário. Guardamos as curtidas e os artigos salvos vinculados à conta. Se você assinar a newsletter, registramos o e-mail, a opção de assinatura e o histórico de entrega. No formulário de contato, recebemos nome, e-mail, assunto e mensagem."
+        "A leitura pública não exige cadastro. Para criar uma conta, usamos o e-mail confirmado, o identificador técnico de autenticação e o nome de usuário. Guardamos curtidas, artigos salvos e comentários vinculados à conta. Seu nome de usuário, comentários, respostas, datas e totais de curtidas podem ser vistos publicamente; o e-mail não é exibido. Ao concluir o cadastro, a inscrição na newsletter é ativada conforme informado na tela, e você pode cancelar sem perder a conta. Registramos o e-mail, a inscrição e o histórico de entrega. No formulário de contato, recebemos nome, e-mail, assunto e mensagem."
       ],
       [
         "Acesso pelo Google",
@@ -22,7 +22,7 @@ export const legalPages:Record<string,LegalSection>={
       ],
       [
         "Bases legais",
-        "A gestão da conta e das funcionalidades solicitadas pode se apoiar na execução da relação contratual; medidas de segurança podem se apoiar em interesses legítimos, quando cabíveis, e obrigações legais. A newsletter e a medição opcional dependem de escolha específica. A avaliação final das bases legais depende do inventário do tratamento e da operação efetiva."
+        "A gestão da conta e das funcionalidades solicitadas pode se apoiar na execução da relação contratual; medidas de segurança podem se apoiar em interesses legítimos, quando cabíveis, e obrigações legais. A newsletter é informada antes da conclusão do cadastro e pode ser cancelada a qualquer momento; a medição opcional depende de escolha específica. A avaliação final das bases legais depende do inventário do tratamento e da operação efetiva."
       ],
       [
         "Fornecedores e transferências",
@@ -52,7 +52,7 @@ export const legalPages:Record<string,LegalSection>={
     "sections": [
       [
         "O serviço",
-        "O Café com IA é um blog editorial de inteligência artificial. A leitura é gratuita e não depende de cadastro. Curtir e salvar exigem acesso por conta; não há publicação pública por leitores, comentários ou perfis sociais."
+        "O Café com IA é um blog editorial de inteligência artificial. A leitura é gratuita e não depende de cadastro. Curtir, salvar, comentar e responder exigem acesso por conta. Comentários são públicos; não há páginas de perfil social. O autor pode remover seus comentários, e a equipe pode moderar conteúdo abusivo."
       ],
       [
         "Conta e acesso",
@@ -240,7 +240,7 @@ export const legalPages:Record<string,LegalSection>={
     "sections": [
       [
         "Inscrição",
-        "A newsletter é opcional e independente da leitura do site. A inscrição depende de uma solicitação voluntária e de uma conta com e-mail confirmado. A confirmação da conta é suficiente; não é necessário confirmar a newsletter por um segundo link. O serviço prevê um resumo diário por volta das 7h, horário de Brasília."
+        "A newsletter é independente da leitura pública do site. Ao concluir voluntariamente a criação de uma conta com e-mail confirmado, você recebe a newsletter conforme informado no cadastro. Você pode cancelar a assinatura a qualquer momento, sem perder a conta. Não é necessário confirmar a newsletter por um segundo link. O serviço prevê um resumo diário por volta das 7h, horário de Brasília."
       ],
       [
         "Conteúdo e entrega",
