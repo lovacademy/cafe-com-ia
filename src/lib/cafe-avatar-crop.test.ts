@@ -1,0 +1,2 @@
+import {describe,it,expect} from "vitest";import {cropGeometry,AVATAR_SIZE} from "./cafe-avatar-crop";
+describe("avatar crop",()=>{it("covers a square with a landscape image",()=>{expect(cropGeometry(400,200,1,{x:0,y:0})).toEqual({w:2,h:1,x:0,y:0,left:-.5,top:0});});it("clamps dragging so no empty pixels are exposed",()=>{const g=cropGeometry(200,400,2,{x:9,y:-9});expect(g.left).toBe(0);expect(g.top+g.h).toBe(1);expect(AVATAR_SIZE).toBe(200);});});
