@@ -1,3 +1,4 @@
+import {getInstagramCover,saveInstagramPng,readInstagramPng,removeUncommittedInstagramPng} from "./cafe-instagram-media";
 import {invalidatePublic} from "./cafe-public-cache";
 import {youtubeId,approvedVideoUrl} from "./cafe-video";
 import {moderateComment} from "./cafe-moderation";
@@ -45,7 +46,7 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
  function sessionCookies(token:AuthToken){return [setCookie("cafe_session",token.access_token,Math.max(1,Math.min(token.expires_in,3600)),secure),setCookie("cafe_refresh",token.refresh_token,400*86400,secure)];}
  function clearSessionCookies(){return [setCookie("cafe_session","",0,secure),setCookie("cafe_refresh","",0,secure)];}
  const callback=action==="google-callback";
- const upload=action==="admin-upload-image"||action==="automation-upload-image"||action==="profile-avatar";
+ const upload=action==="admin-instagram-save"||action==="admin-upload-image"||action==="automation-upload-image"||action==="profile-avatar";
  function oauthRedirect(outcome:"google"|"error",extra:string[]=[]){let next="/";try{next=safeReturnPath(decodeURIComponent(cookie(request,"cafe_oauth_next")));}catch{}const target=new URL(next,new URL(request.url).origin);target.searchParams.set("cafe_auth",outcome);const h=new Headers({Location:target.href,"Cache-Control":"no-store","Referrer-Policy":"no-referrer"});[setCookie("cafe_oauth_verifier","",0,secure),setCookie("cafe_oauth_next","",0,secure),...extra].forEach(c=>h.append("Set-Cookie",c));return new Response(null,{status:303,headers:h});}
  try{
   if(callback?request.method!=="GET":request.method!=="POST")return json({error:"Método inválido."},405);
@@ -145,6 +146,57 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
   }
   if(action.startsWith("admin-")){
    const editor=await admin();
+
+   type InstagramPost={id:string;slug:string;title:string;image_url:string|null;published_at:string};
+   type InstagramArt={post_id:string;status:"draft"|"ready";title:string;image_url:string|null;object_key:string|null;generated_at:string|null;selected_at:string;template_version:string;position:number;revision:string};
+   const instagramFields="post_id,status,title,image_url,object_key,generated_at,selected_at,template_version,position,revision";
+   async function instagramPost(postId:string){const rows=await rest<InstagramPost[]>("cafe_posts?select=id,slug,title,image_url,published_at&id=eq."+postId+"&status=eq.published&published_at=lte."+encodeURIComponent(new Date().toISOString())+"&limit=1");if(!rows[0])throw new ApiError(404,"Artigo não disponível.");return rows[0];}
+   async function instagramArt(postId:string){const rows=await rest<InstagramArt[]>("cafe_instagram_artworks?select="+instagramFields+"&post_id=eq."+postId+"&limit=1");return rows[0];}
+   function instagramBinary(stream:BodyInit,contentType:string,filename?:string){const h=new Headers({"Content-Type":contentType,"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"});if(filename)h.set("Content-Disposition",'attachment; filename="'+filename+'"');cookies.forEach(c=>h.append("Set-Cookie",c));return new Response(stream,{headers:h});}
+   if(action==="admin-instagram-list"){
+    const offset=Number.isSafeInteger(body.offset)&&Number(body.offset)>=0?Math.min(Number(body.offset),50000):0;
+    const q=typeof body.q==="string"?body.q.trim().slice(0,120):"";
+    const filter=q?"&title=ilike."+encodeURIComponent("*"+q.replace(/[*,()]/g,"")+"*"):"";
+    const posts=await rest<InstagramPost[]>("cafe_posts?select=id,slug,title,image_url,published_at&status=eq.published&published_at=lte."+encodeURIComponent(new Date().toISOString())+"&order=published_at.desc,id.asc&limit=31&offset="+offset+filter);
+    const page=posts.slice(0,30);const arts=page.length?await rest<InstagramArt[]>("cafe_instagram_artworks?select="+instagramFields+"&post_id=in.("+page.map(p=>p.id).join(",")+")"):[];
+    return json({posts:page.map(p=>({...p,artwork:arts.find(a=>a.post_id===p.id)||null})),hasMore:posts.length>30});
+   }
+   if(action==="admin-instagram-select"){
+    const post=await instagramPost(id(body.post_id));await limit("instagram-select",editor.id,100);
+    await rest("cafe_instagram_artworks?on_conflict=post_id","POST",{post_id:post.id,title:post.title,image_url:post.image_url,selected_by:editor.id},"resolution=ignore-duplicates,return=minimal");
+    return json({post,artwork:await instagramArt(post.id)});
+   }
+   if(action==="admin-instagram-draft"){
+    const postId=id(body.post_id);const current=await instagramArt(postId);if(!current||current.status!=="draft")throw new ApiError(409,"Arte já concluída ou não selecionada.");
+    const title=str(body.title,180),imageUrl=body.image_url?url(body.image_url):null;const position=body.position;if(typeof position!=="number"||!Number.isInteger(position)||position<0||position>100)bad("Enquadramento inválido.");
+    // A social draft can use the registered source or an image from the project's library, never an arbitrary proxy URL.
+    const post=await instagramPost(postId);
+    if(imageUrl&&imageUrl!==post.image_url&&imageUrl!==current.image_url){const u=new URL(imageUrl),origin=new URL(env.CAFE_MEDIA_PUBLIC_URL||"https://assets.cafecomia.cc");if(u.origin!==origin.origin||!validMediaKey(decodeURIComponent(u.pathname.slice(1)))||u.pathname.startsWith("/avatars/"))bad("Selecione uma imagem da biblioteca ou do computador.");}
+    const rows=await rest<InstagramArt[]>("cafe_instagram_artworks?post_id=eq."+postId+"&status=eq.draft","PATCH",{title,image_url:imageUrl,position,revision:crypto.randomUUID()},"return=representation");if(!rows.length)throw new ApiError(409,"Arte já concluída.");return json({artwork:rows[0]});
+   }
+   if(action==="admin-instagram-cover"){
+    const postId=id(body.post_id);const art=await instagramArt(postId);if(!art||art.status!=="draft")throw new ApiError(409,"Abra uma arte em edição.");
+    const post=await instagramPost(postId);await limit("instagram-cover",editor.id,300);
+    let imageUrl=art.image_url;if(body.key!==undefined){if(!validMediaKey(body.key)||body.key.startsWith("avatars/"))bad("Imagem inválida.");imageUrl=mediaPublicUrl(env.CAFE_MEDIA_PUBLIC_URL,body.key as string);}
+    try{const img=await getInstagramCover(runtime,env.CAFE_MEDIA_PUBLIC_URL,imageUrl,post.slug,imageUrl===post.image_url);return instagramBinary(img.bytes,img.contentType);}catch(e){throw new ApiError(422,e instanceof Error?e.message:"Não foi possível carregar a capa.");}
+   }
+   if(action==="admin-instagram-save"){
+    const postId=id(new URL(request.url).searchParams.get("post_id"));const art=await instagramArt(postId);if(!art||art.status!=="draft")throw new ApiError(409,"Esta matéria já possui uma arte concluída ou não foi selecionada.");
+    await instagramPost(postId);await limit("instagram-save",editor.id,60);
+    if(request.headers.get("content-type")!=="image/png")throw new ApiError(415,"Envie um PNG de 1080 × 1350.");
+    // Optimistic draft revision prevents saving a stale preview over a changed draft.
+    const expectedRevision=id(request.headers.get("x-cafe-art-revision"));
+    if(expectedRevision!==art.revision)throw new ApiError(409,"O rascunho foi alterado. Atualize a prévia.");
+    let key:string;try{key=await saveInstagramPng(request,runtime,postId);}catch(e){throw new ApiError(400,e instanceof Error?e.message:"Não foi possível salvar o PNG.");}
+    const rows=await rest<InstagramArt[]>("cafe_instagram_artworks?post_id=eq."+postId+"&status=eq.draft&revision=eq."+expectedRevision,"PATCH",{status:"ready",object_key:key,generated_at:new Date().toISOString()},"return=representation");
+    if(!rows.length){await removeUncommittedInstagramPng(runtime,key).catch(()=>{});throw new ApiError(409,"A arte foi concluída ou alterada em outra sessão. Atualize a lista.");}
+    return json({artwork:rows[0]});
+   }
+   if(action==="admin-instagram-download"){
+    const postId=id(body.post_id);const art=await instagramArt(postId);if(!art||art.status!=="ready"||!art.object_key)throw new ApiError(404,"Arte ainda não concluída.");
+    await limit("instagram-download",editor.id,300);const object=await readInstagramPng(runtime,art.object_key);if(!object)throw new ApiError(404,"PNG não encontrado no R2.");return instagramBinary(object,"image/png","cafe-com-ia-"+postId+".png");
+   }
+
    if(action==="admin-community-users"){
     const offset=Number.isSafeInteger(body.offset)&&Number(body.offset)>=0?Math.min(Number(body.offset),50000):0;
     const q=typeof body.q==="string"?body.q.trim().slice(0,80):"";
