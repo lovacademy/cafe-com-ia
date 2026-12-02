@@ -18,16 +18,16 @@ function boxBlur(data:Uint8ClampedArray,w:number,h:number,r:number,horizontal:bo
  for(let i=3;i<out.length;i+=4)out[i]=255;return out;
 }
 function blurred(source:HTMLCanvasElement,radius:number){
- const {c,ctx}=canvas();ctx.filter="blur("+radius+"px)";
- if(typeof ctx.filter==="string"&&ctx.filter!=="none"){ctx.drawImage(source,0,0);ctx.filter="none";return c;}
+ const {c,ctx}=canvas();const nativeFilter=typeof ctx.filter==="string";if(nativeFilter)ctx.filter="blur("+radius+"px)";
+ if(nativeFilter&&ctx.filter!=="none"){ctx.drawImage(source,0,0);ctx.filter="none";return c;}
  // Safari fallback: three separable box passes approximate the CSS Gaussian.
  const w=270,h=338,small=canvas(w,h);small.ctx.drawImage(source,0,0,w,h);
  const pixels=small.ctx.getImageData(0,0,w,h);let d:Uint8ClampedArray=pixels.data;const r=Math.max(1,Math.round(radius/4)-1);
  for(let n=0;n<3;n++){d=boxBlur(d,w,h,r,true);d=boxBlur(d,w,h,r,false);}pixels.data.set(d);small.ctx.putImageData(pixels,0,0);ctx.drawImage(small.c,0,0,W,H);return c;
 }
 function crop(ctx:CanvasRenderingContext2D,cover:HTMLImageElement,position:number){if(!cover.naturalWidth||!cover.naturalHeight)throw Error("Capa inválida.");const scale=Math.max(W/cover.naturalWidth,H/cover.naturalHeight),w=cover.naturalWidth*scale,h=cover.naturalHeight*scale;ctx.fillStyle="#000";ctx.fillRect(0,0,W,H);ctx.drawImage(cover,(W-w)/2,(H-h)*position/100,w,h);}
-function spacedText(ctx:CanvasRenderingContext2D,value:string,x:number,y:number,font:string,spacing:number){ctx.font=font;ctx.textBaseline="alphabetic";ctx.fillStyle="#fff";ctx.textAlign="left";if("letterSpacing" in ctx){ctx.letterSpacing=spacing+"px";ctx.fillText(value,x,y);ctx.letterSpacing="0px";return;}let prefix="";for(const ch of Array.from(value)){ctx.fillText(ch,x+ctx.measureText(prefix).width+Array.from(prefix).length*spacing,y);prefix+=ch;}}
-function baseline(ctx:CanvasRenderingContext2D,font:string,top:number,height:number){ctx.font=font;const m=ctx.measureText("Ágj");return top+(height-(m.fontBoundingBoxAscent+m.fontBoundingBoxDescent))/2+m.fontBoundingBoxAscent;}
+function spacedText(ctx:CanvasRenderingContext2D,value:string,x:number,y:number,font:string,spacing:number){ctx.font=font;ctx.textBaseline="alphabetic";ctx.fillStyle="#fff";ctx.textAlign="left";if(typeof ctx.letterSpacing==="string"){ctx.letterSpacing=spacing+"px";ctx.fillText(value,x,y);ctx.letterSpacing="0px";return;}let prefix="";for(const ch of Array.from(value)){ctx.fillText(ch,x+ctx.measureText(prefix).width+Array.from(prefix).length*spacing,y);prefix+=ch;}}
+function baseline(ctx:CanvasRenderingContext2D,font:string,top:number,height:number){ctx.font=font;const m=ctx.measureText("Ágj");const a=Number.isFinite(m.fontBoundingBoxAscent)?m.fontBoundingBoxAscent:m.actualBoundingBoxAscent,d=Number.isFinite(m.fontBoundingBoxDescent)?m.fontBoundingBoxDescent:m.actualBoundingBoxDescent;return top+(height-a-d)/2+a;}
 type Rect={x:number;y:number;width:number;height:number};
 function rect(el:Element):Rect{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height};}
 function layoutLines(doc:Document,headline:HTMLElement){
