@@ -34,6 +34,11 @@ class DailyTests(unittest.TestCase):
             self.assertIsNone(actual["items"][0]["image_url"])
             self.assertEqual(actual["items"][1]["image_url"],"https://example.com/cover.png")
             self.assertEqual(edition["items"][0]["image_url"],"/news/dose-chatgpt.png")
+    def test_original_cover_gate(self):
+        item={"slug":"a","title":"A","summary":"Resumo","image_url":"https://assets.cafecomia.cc/covers/a.webp"}
+        self.assertTrue(send_daily.edition_has_original_covers({"items":[item]}))
+        for image in (None,"/news/dose-chatgpt.png","https://cafecomia.cc/news/dose-claude.png"):
+            self.assertFalse(send_daily.edition_has_original_covers({"items":[dict(item,image_url=image)]}))
     def test_daily_subject_and_brand(self):
         msg=send_daily.message_for(send_daily.sample(),"test@example.com")
         self.assertEqual(str(msg["Subject"]),"☕ Dose Do Dia")

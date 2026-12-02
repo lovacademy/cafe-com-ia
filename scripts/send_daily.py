@@ -112,6 +112,11 @@ def with_publication_covers(edition):
         items.append(dict(item,image_url=source.get("image_url"),image_alt=source.get("image_alt")))
     return dict(edition,items=items)
 
+def edition_has_original_covers(edition):
+    from urllib.parse import urlsplit
+    items = edition.get("items") or []
+    return bool(items) and all(publication_image(item, SITE)[0] and not urlsplit(publication_image(item, SITE)[0]).path.startswith("/news/dose-") for item in items)
+
 def production():
     if os.environ.get("CAFE_NEWSLETTER_SMTP_ENABLED") != "true":
         return
@@ -128,6 +133,9 @@ def production():
     if not editions or not editions[0]["items"]:
         return
     edition = with_publication_covers(editions[0])
+    if not edition_has_original_covers(edition):
+        print("Dose do Dia blocked: at least one article lacks its original cover.")
+        return
     limit = int(os.environ.get("CAFE_NEWSLETTER_BATCH_SIZE","400"))
     if not 1 <= limit <= 400:
         raise ValueError("Batch must be 1–400")
