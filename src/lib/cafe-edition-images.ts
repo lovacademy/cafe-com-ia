@@ -4,11 +4,12 @@ export function editionTopic(item:Pick<EditionItem,"topic"|"slug">){
  const topic=item.topic??item.slug.split("-")[0]??"";return Object.hasOwn(labels,topic)?topic:"ferramentas";
 }
 export function fallbackEditionImage(item:Pick<EditionItem,"topic"|"slug">){const topic=editionTopic(item);return {image_url:"/news/dose-"+topic+".png",image_alt:"Ilustração editorial sobre "+labels[topic]};}
+// WebP and AVIF are browser-compatible; do not substitute real R2 covers.
 export function editionImage(item:EditionItem):{image_url:string;image_alt:string}{
  const fallback=fallbackEditionImage(item),raw=item.image_url;
  if(typeof raw==="string"){
   if(/^\/news\/dose-(chatgpt|claude|lovable|codex|gemini|desenvolvimento|automacao|ferramentas)\.png$/.test(raw))return {image_url:raw,image_alt:item.image_alt?.trim()||fallback.image_alt};
-  try{const u=new URL(raw);if(u.protocol==="https:"&&!u.username&&!u.password&&!/\.(svgz?|avif|webp|heic|heif|bmp|tiff?)$/i.test(u.pathname))return {image_url:u.href,image_alt:item.image_alt?.trim()||item.title};}catch{}
+  try{const u=new URL(raw);if(u.protocol==="https:"&&!u.username&&!u.password&&!/\.(svgz?|heic|heif|bmp|tiff?)$/i.test(u.pathname))return {image_url:u.href,image_alt:item.image_alt?.trim()||item.title};}catch{}
  }
  return fallback;
 }
