@@ -34,11 +34,17 @@ class DailyTests(unittest.TestCase):
             self.assertIsNone(actual["items"][0]["image_url"])
             self.assertEqual(actual["items"][1]["image_url"],"https://example.com/cover.png")
             self.assertEqual(edition["items"][0]["image_url"],"/news/dose-chatgpt.png")
-    def test_original_cover_gate(self):
-        item={"slug":"a","title":"A","summary":"Resumo","image_url":"https://assets.cafecomia.cc/covers/a.webp"}
-        self.assertTrue(send_daily.edition_has_original_covers({"items":[item]}))
-        for image in (None,"/news/dose-chatgpt.png","https://cafecomia.cc/news/dose-claude.png"):
-            self.assertFalse(send_daily.edition_has_original_covers({"items":[dict(item,image_url=image)]}))
+    def test_no_cover_and_withdrawn_articles(self):
+        edition={"items":[{"slug":"a","title":"Sem capa","summary":"Resumo A"},{"slug":"b","title":"Retirada","summary":"Resumo B"},{"slug":"c","title":"Fallback","summary":"Resumo C"}]}
+        with patch("send_daily.rest",side_effect=[[{"image_url":None,"image_alt":None}],[],[{"image_url":"https://cafecomia.cc/news/dose-claude.png","image_alt":"Fallback"}]]):
+            actual=send_daily.with_publication_covers(edition)
+        self.assertEqual([x["slug"] for x in actual["items"]],["a","c"])
+        self.assertTrue(all(x["image_url"] is None for x in actual["items"]))
+        plain, html=send_daily.render(actual)
+        self.assertIn("Sem capa",plain)
+        self.assertIn("Fallback",html)
+        self.assertNotIn("Retirada",html)
+        self.assertNotIn('width="560"',html)
     def test_daily_subject_and_brand(self):
         msg=send_daily.message_for(send_daily.sample(),"test@example.com")
         self.assertEqual(str(msg["Subject"]),"☕ Dose Do Dia")
