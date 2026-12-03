@@ -5,7 +5,7 @@ export function isGuide(p:readonly string[]){return p.length===2&&p[0]===GUIDE_M
 export function guideBody(p:readonly string[]){return isGuide(p)?p[1]:p.join("\n\n");}
 export function packGuide(body:string){const value=body.trim();if(!value||value.length>GUIDE_LIMIT)throw Error("Preencha o guia com até 40.000 caracteres.");return [GUIDE_MARKER,value];}
 export function safeGuideUrl(value:string){try{const u=new URL(value);return u.protocol==="https:"&&!u.username&&!u.password?u.href:null;}catch{return null;}}
-export type GuideBlock={kind:"heading"|"paragraph"|"code"|"bullet"|"number"|"quote"|"image"|"divider";text:string;level?:number;url?:string;language?:string};
+export type GuideBlock={kind:"heading"|"paragraph"|"code"|"bullet"|"task"|"number"|"quote"|"image"|"divider";text:string;level?:number;url?:string;language?:string;checked?:boolean};
 export function parseGuide(source:string):GuideBlock[]{
  const lines=source.replace(/\r\n?/g,"\n").split("\n"),blocks:GuideBlock[]=[];
  let paragraph:string[]=[];
@@ -18,7 +18,7 @@ export function parseGuide(source:string):GuideBlock[]{
   const h=trim.match(/^(#{1,3})\s+(.+)$/),img=trim.match(/^!\[([^\]]*)\]\((https:\/\/[^\s)]+)\)$/),bullet=trim.match(/^[-*+]\s+(.+)$/),number=trim.match(/^\d+[.)]\s+(.+)$/);
   if(h){flush();blocks.push({kind:"heading",level:Math.min(h[1].length+1,4),text:h[2]});}
   else if(img&&safeGuideUrl(img[2])){flush();blocks.push({kind:"image",text:img[1],url:safeGuideUrl(img[2])!});}
-  else if(bullet){flush();blocks.push({kind:"bullet",text:bullet[1]});}
+  else if(bullet){flush();const task=bullet[1].match(/^\[([ xX])\]\s+(.+)$/);if(task)blocks.push({kind:"task",text:task[2],checked:task[1].toLowerCase()==="x"});else blocks.push({kind:"bullet",text:bullet[1]});}
   else if(number){flush();blocks.push({kind:"number",text:number[1]});}
   else if(/^>\s?/.test(trim)){flush();blocks.push({kind:"quote",text:trim.replace(/^>\s?/,"")});}
   else if(/^(-{3,}|\*{3,})$/.test(trim)){flush();blocks.push({kind:"divider",text:""});}
