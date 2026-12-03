@@ -3,6 +3,7 @@ import {invalidatePublic} from "./cafe-public-cache";
 import {youtubeId,approvedVideoUrl} from "./cafe-video";
 import {moderateComment} from "./cafe-moderation";
 import {uploadCover,listCovers,deleteReaderAvatar,validMediaKey,canDeleteMedia,mediaPublicUrl,getLibraryImage,removeLibraryImage} from "./cafe-media";
+import {parseArticleParagraphs} from "./cafe-article-body";
 import {GUIDE_MARKER,packGuide} from "./cafe-guide";
 import {isContentType} from "./cafe-content-type";
 import {safeReturnPath,newPkce} from "./cafe-oauth";
@@ -30,10 +31,7 @@ function parsePost(body:Record<string,unknown>,author:"manual"|"automatic",media
  const slug=str(body.slug,180);if(!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug))bad("Slug inválido.");const topic=str(body.topic,40);if(!topics.has(topic))bad("Categoria inválida.");
  const guide=body.format==="guide";if(guide&&(author!=="manual"||contentType!=="tip"||typeof body.body!=="string"))bad("Guias são publicações manuais da categoria Dicas.");
  let paragraphs:string[]=[];
- if(guide){try{paragraphs=packGuide(body.body as string);}catch(e){bad(e instanceof Error?e.message:"Guia inválido.");}}else paragraphs=typeof body.body==="string"?body.body.trim().split(/\n\s*\n/).map(p=>p.trim()).filter(Boolean):Array.isArray(body.paragraphs)?body.paragraphs.map(p=>str(p,1500)):[];
- if(!guide&&(paragraphs.includes(GUIDE_MARKER)||paragraphs.length<1||paragraphs.length>3||paragraphs.join(" ").length>3500))bad("Use de um a três parágrafos curtos.");
- if(body.format==="quick"&&paragraphs.length!==1)bad("Publicação rápida deve ter um parágrafo.");
- if(body.format==="full"&&paragraphs.length<2)bad("Publicação completa deve ter dois ou três parágrafos.");
+ if(guide){try{paragraphs=packGuide(body.body as string);}catch(e){bad(e instanceof Error?e.message:"Guia inválido.");}}else {try{paragraphs=parseArticleParagraphs(body.body,body.paragraphs);}catch(e){bad(e instanceof Error?e.message:"Conteúdo inválido.");}}
  const youtube=youtubeId(body.youtube_url),video=approvedVideoUrl(body.video_url,mediaOrigin);
  if(body.youtube_url&&!youtube)bad("Informe um link válido do YouTube.");
  if(body.video_url&&!video)bad("Use um MP4 autorizado no domínio de mídia.");
