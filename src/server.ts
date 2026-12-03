@@ -63,7 +63,7 @@ export default {
         try{const posts=await readPublic<{slug:string}[]>({kind:"post",slug:destination});if(posts.some(p=>p.slug===destination)){const next=new URL(request.url);next.pathname="/noticia/"+destination;return new Response(null,{status:301,headers:{Location:next.href,"Cache-Control":"public, max-age=300"}});}}catch{/* do not redirect until destination is available */}
       }
       if(url.pathname==="/robots.txt")return robots(request);
-      if(url.pathname==="/sitemap.xml"||url.pathname==="/news-sitemap.xml")return await sitemap(request);
+      if(url.pathname==="/sitemap.xml"||url.pathname==="/news-sitemap.xml")return await sitemap(request,await resolveWorkerEnv(request,env));
       if(url.pathname.startsWith("/api/cafe/")){
         const bindings=await resolveWorkerEnv(request,env);
         if(url.pathname==="/api/cafe/public")return await publicEndpoint(request,bindings);
