@@ -127,6 +127,7 @@ function RootShell({ children }: { children: ReactNode }) {
     <html lang="pt-BR" data-theme="dark" className="dark" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{__html: `try{var t=localStorage.getItem("cafe-theme")==="light"?"light":"dark";document.documentElement.dataset.theme=t;document.documentElement.classList.toggle("dark",t==="dark")}catch(e){}`}} />
+        <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1238784505282508" crossOrigin="anonymous" />
         <HeadContent />
       </head>
       <body>
