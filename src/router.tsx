@@ -12,7 +12,8 @@ export const getRouter = () => {
     context: { queryClient },
     scrollRestoration: true,
     defaultPendingComponent: CafeRouteLoading,
-    defaultPendingMs: 200,
+    // Keep the last committed page visible behind the global blur during route loading.
+    defaultPendingMs: 60_000,
     defaultPendingMinMs: 0,
     // Lets Query own freshness; set caching defaults on the QueryClient, not the router.
     defaultPreloadStaleTime: 0,
