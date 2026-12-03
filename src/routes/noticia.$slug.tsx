@@ -1,4 +1,5 @@
 import {createFileRoute,notFound} from "@tanstack/react-router";
+import {googleReaderRevenueScripts} from "@/lib/cafe-google-reader-revenue";
 import {CafeLayout,Article} from "@/components/cafe";
 import {getPost,latest,feed,topicName,postHref} from "@/lib/cafe";
 const origin="https://cafecomia.cc";
@@ -8,7 +9,7 @@ export const Route=createFileRoute("/noticia/$slug")({
   const p=d?.post;if(!p)return {meta:[{name:"robots",content:"noindex, follow"}]};
   const canonical=origin+"/noticia/"+p.slug,rawDescription=p.seo_description||p.summary,description=rawDescription.length>160?rawDescription.slice(0,157).replace(/\s+\S*$/,"")+"…":rawDescription;const seoTitle=p.seo_title||p.title;
   const image=p.image_url?.startsWith("https://")?p.image_url:null;
-  return {links:[{rel:"canonical",href:canonical}],meta:[
+  return {links:[{rel:"canonical",href:canonical}],scripts:p.demo?[]:googleReaderRevenueScripts,meta:[
    {title:seoTitle+" | Café com IA"},{name:"description",content:description},{name:"robots",content:p.demo?"noindex, follow":"index, follow, max-image-preview:large"},
    {property:"og:title",content:p.title},{property:"og:description",content:description},{property:"og:type",content:"article"},{property:"og:url",content:canonical},{property:"og:site_name",content:"Café com IA"},{property:"og:locale",content:"pt_BR"},
    {property:"article:section",content:topicName(p.topic)},...(p.published_at?[{property:"article:published_time",content:p.published_at}]:[]),...(p.updated_at?[{property:"article:modified_time",content:p.updated_at}]:[]),
