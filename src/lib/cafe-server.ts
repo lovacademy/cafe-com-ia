@@ -3,6 +3,7 @@ import {invalidatePublic} from "./cafe-public-cache";
 import {youtubeId,approvedVideoUrl} from "./cafe-video";
 import {moderateComment} from "./cafe-moderation";
 import {uploadCover,listCovers,deleteReaderAvatar,validMediaKey,canDeleteMedia,mediaPublicUrl,getLibraryImage,removeLibraryImage} from "./cafe-media";
+import {GUIDE_MARKER,packGuide} from "./cafe-guide";
 import {isContentType} from "./cafe-content-type";
 import {safeReturnPath,newPkce} from "./cafe-oauth";
 import {normalizeUsername,usernameSyntax} from "./cafe-username";
@@ -27,8 +28,10 @@ function responseJson(data:unknown,status=200,cookies:string[]=[]){const h=new H
 function parsePost(body:Record<string,unknown>,author:"manual"|"automatic",mediaOrigin?:string):PostInput{
  const contentType=body.content_type;if(!isContentType(contentType))throw new ApiError(400,"Escolha o tipo de publicação: Dica ou Atualização.");
  const slug=str(body.slug,180);if(!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug))bad("Slug inválido.");const topic=str(body.topic,40);if(!topics.has(topic))bad("Categoria inválida.");
- const paragraphs=typeof body.body==="string"?body.body.trim().split(/\n\s*\n/).map(p=>p.trim()).filter(Boolean):Array.isArray(body.paragraphs)?body.paragraphs.map(p=>str(p,1500)):[];
- if(paragraphs.length<1||paragraphs.length>3||paragraphs.join(" ").length>3500)bad("Use de um a três parágrafos curtos.");
+ const guide=body.format==="guide";if(guide&&(author!=="manual"||contentType!=="tip"||typeof body.body!=="string"))bad("Guias são publicações manuais da categoria Dicas.");
+ let paragraphs:string[]=[];
+ if(guide){try{paragraphs=packGuide(body.body as string);}catch(e){bad(e instanceof Error?e.message:"Guia inválido.");}}else paragraphs=typeof body.body==="string"?body.body.trim().split(/\n\s*\n/).map(p=>p.trim()).filter(Boolean):Array.isArray(body.paragraphs)?body.paragraphs.map(p=>str(p,1500)):[];
+ if(!guide&&(paragraphs.includes(GUIDE_MARKER)||paragraphs.length<1||paragraphs.length>3||paragraphs.join(" ").length>3500))bad("Use de um a três parágrafos curtos.");
  if(body.format==="quick"&&paragraphs.length!==1)bad("Publicação rápida deve ter um parágrafo.");
  if(body.format==="full"&&paragraphs.length<2)bad("Publicação completa deve ter dois ou três parágrafos.");
  const youtube=youtubeId(body.youtube_url),video=approvedVideoUrl(body.video_url,mediaOrigin);
@@ -54,7 +57,7 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
   if(action==="privacy-clear")return json({ok:true},200,[setCookie("cafe_visitor","",0,secure)]);
   if(!env.SUPABASE_URL||!env.SUPABASE_ANON_KEY||!env.SUPABASE_SERVICE_ROLE_KEY)throw new ApiError(503,"Serviço ainda não configurado.");
   if(!callback&&!upload&&!request.headers.get("content-type")?.startsWith("application/json"))throw new ApiError(415,"Formato inválido.");
-  const raw=callback||upload?"{}":await request.text();if(raw.length>(action==="admin-avatar"?40000:20000))throw new ApiError(413,"Solicitação muito grande.");
+  const raw=callback||upload?"{}":await request.text();if(raw.length>(action==="admin-post"?120000:action==="admin-avatar"?40000:20000))throw new ApiError(413,"Solicitação muito grande.");
   let body:Record<string,unknown>;try{body=JSON.parse(raw);if(!body||typeof body!=="object"||Array.isArray(body))bad("Dados inválidos.");}catch{throw new ApiError(400,"Dados inválidos.");}
   const base=env.SUPABASE_URL.replace(/\/$/,"");
   async function call<T>(path:string,method="GET",data?:unknown,options:{key?:string;token?:string;prefer?:string}={}):Promise<T>{
@@ -281,8 +284,8 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
     if(rows.length!==1)throw new ApiError(409,"A notícia mudou. Atualize a lista e tente novamente.");
     return json({ok:true});
    }
-   if(action==="admin-list"){const offset=typeof body.offset==="number"&&Number.isInteger(body.offset)&&body.offset>=0&&body.offset<=50000?body.offset:0;const q=typeof body.q==="string"?body.q.trim().slice(0,120):"";const filter=q?"&title=ilike."+encodeURIComponent("*"+q.replace(/[*,()]/g,"")+"*"):"";const [posts,settings]=await Promise.all([rest<unknown[]>("cafe_posts?select=*&order=published_at.desc,id.asc&limit=31&offset="+offset+filter),rest<Record<string,unknown>[]>("cafe_settings?id=eq.1")]);return json({posts:posts.slice(0,30),hasMore:posts.length>30,settings:{...settings[0],send_hour:String(settings[0]?.send_hour??"07:00").slice(0,5),smtp_ready:env.CAFE_SMTP_READY==="true"}});}
-   if(action==="admin-post"){const post={...parsePost(body,"manual",env.CAFE_MEDIA_PUBLIC_URL),editorial_scope:body.editorial_scope==="general"?"general":"core"};if(body.id){const original=await rest<{author:string;slug:string;status:string}[]>("cafe_posts?select=author,slug,status&id=eq."+id(body.id));if(!original.length)bad("Publicação não encontrada.");await rest("cafe_posts?id=eq."+id(body.id),"PATCH",{...post,slug:original[0].slug,author:original[0].author,status:original[0].status,updated_at:new Date().toISOString()});}else await rest("cafe_posts","POST",post);await invalidatePublic("posts");return json({ok:true});}
+   if(action==="admin-list"){const offset=typeof body.offset==="number"&&Number.isInteger(body.offset)&&body.offset>=0&&body.offset<=50000?body.offset:0;const q=typeof body.q==="string"?body.q.trim().slice(0,120):"";const filter=(q?"&title=ilike."+encodeURIComponent("*"+q.replace(/[*,()]/g,"")+"*"):"")+(body.guides===true?"&paragraphs=cs."+encodeURIComponent("{"+GUIDE_MARKER+"}"):"");const [posts,settings]=await Promise.all([rest<unknown[]>("cafe_posts?select=*&order=published_at.desc,id.asc&limit=31&offset="+offset+filter),rest<Record<string,unknown>[]>("cafe_settings?id=eq.1")]);return json({posts:posts.slice(0,30),hasMore:posts.length>30,settings:{...settings[0],send_hour:String(settings[0]?.send_hour??"07:00").slice(0,5),smtp_ready:env.CAFE_SMTP_READY==="true"}});}
+   if(action==="admin-post"){const post={...parsePost(body,"manual",env.CAFE_MEDIA_PUBLIC_URL),editorial_scope:body.editorial_scope==="general"?"general":"core"};if(body.id){const original=await rest<{author:string;slug:string;status:string}[]>("cafe_posts?select=author,slug,status&id=eq."+id(body.id));if(!original.length)bad("Publicação não encontrada.");if(body.format==="guide"&&original[0].author!=="manual")bad("Somente publicações manuais podem ser guias.");await rest("cafe_posts?id=eq."+id(body.id),"PATCH",{...post,slug:original[0].slug,author:original[0].author,status:original[0].status,updated_at:new Date().toISOString()});}else await rest("cafe_posts","POST",post);await invalidatePublic("posts");return json({ok:true});}
    if(action==="admin-unpublish"){await rest("cafe_posts?id=eq."+id(body.id),"PATCH",{status:"withdrawn",updated_at:new Date().toISOString()});await invalidatePublic("posts");return json({ok:true});}
    if(action==="admin-settings"){const hour=str(body.send_hour,5);if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(hour))bad("Horário inválido.");if(body.enabled===true&&env.CAFE_SMTP_READY!=="true")bad("Configure o SMTP antes de ativar.");await rest("cafe_settings?id=eq.1","PATCH",{sender_name:str(body.sender_name,120),sender_email:mail(body.sender_email),send_hour:hour,enabled:body.enabled===true});return json({ok:true});}
   }
