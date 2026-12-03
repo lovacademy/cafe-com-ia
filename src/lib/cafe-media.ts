@@ -6,13 +6,14 @@ export async function uploadCover(request:Request,runtime:unknown,origin:string|
  origin=origin||"https://assets.cafecomia.cc";
  const base=new URL(origin);if(base.protocol!=="https:"||base.username||base.password||base.pathname!=="/"||base.search||base.hash)throw Error("Origem de mídia inválida.");
  const avatar=prefix.startsWith("avatars/");const contentType=request.headers.get("content-type");
- if(contentType!=="image/webp"&&!(avatar&&contentType==="image/jpeg"))throw Error(avatar?"Envie uma foto WebP ou JPEG otimizada.":"Envie uma imagem WebP otimizada.");
+ if(contentType!=="image/webp"&&contentType!=="image/jpeg")throw Error("Envie uma imagem WebP ou JPEG otimizada.");
  const max=(avatar?64:350)*1024,reader=request.body?.getReader();if(!reader)throw Error("Imagem vazia.");
  const chunks:Uint8Array[]=[];let size=0;
  try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>max){await reader.cancel();throw Error(avatar?"Foto acima de 64 KB após otimização.":"Imagem acima de 350 KB.");}chunks.push(value);}}finally{reader.releaseLock();}
  const bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}
  const tag=(a:number,b:number)=>String.fromCharCode(...bytes.slice(a,b));
  if(contentType==="image/webp"&&(size<20||tag(0,4)!=="RIFF"||tag(8,12)!=="WEBP"||!["VP8 ","VP8L","VP8X"].includes(tag(12,16))))throw Error("Imagem WebP inválida.");
+ if(contentType==="image/jpeg"&&!jpegDimensions(bytes))throw Error("Imagem JPEG inválida.");
  if(avatar){const dimensions=contentType==="image/jpeg"?jpegDimensions(bytes):webpDimensions(bytes);if(!dimensions||dimensions.width!==200||dimensions.height!==200)throw Error("A foto precisa ser válida e ter 200 × 200 pixels.");}
  const digest=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes.buffer))).map(v=>v.toString(16).padStart(2,"0")).join("");
  const key=prefix+digest+(contentType==="image/jpeg"?".jpg":".webp");
