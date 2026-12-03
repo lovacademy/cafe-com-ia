@@ -24,11 +24,11 @@ export function publicConfig(runtime?:unknown):PublicConfig{
 const columns="id,slug,title,summary,paragraphs,topic,content_type,author,source_url,source_name,image_url,image_alt,youtube_id,video_url,published_at,updated_at,likes,saves,reads,clicks,views,seo_title,seo_description,seo_focus_keyphrase,seo_keywords";
 export function upstreamQuery(q:PublicQuery):{path:string;body?:Record<string,unknown>}{
  if(q.kind==="feed"){const base={p_topic:q.topic,p_query:q.q,p_offset:q.offset,p_limit:q.limit};return q.mode==="tips"||q.mode==="updates"?{path:"rpc/cafe_editorial_feed?select="+columns,body:{...base,p_content_type:q.mode==="tips"?"tip":"update"}}:{path:"rpc/cafe_feed?select="+columns,body:{...base,p_mode:q.mode}};}
- if(q.kind==="post")return {path:"cafe_posts?select="+columns+"&slug=eq."+encodeURIComponent(q.slug!)+"&limit=1"};
+ if(q.kind==="post")return {path:"cafe_posts?select="+columns+"&status=eq.published&published_at=lte."+encodeURIComponent(new Date().toISOString())+"&slug=eq."+encodeURIComponent(q.slug!)+"&limit=1"};
  if(q.kind==="edition")return {path:"cafe_editions?select=edition_date,published_at,title,items&edition_date=eq."+encodeURIComponent(q.date!)+"&limit=1"};
  return {path:"cafe_editorial_profiles?select=author,avatar"};
 }
-export function cacheSeconds(q:PublicQuery){return q.kind==="post"?120:q.kind==="edition"?60:q.kind==="profiles"?300:q.q?0:q.mode==="trending"?30:60;}
+export function cacheSeconds(q:PublicQuery){return q.kind==="post"||q.kind==="feed"||q.kind==="edition"?0:q.kind==="profiles"?300:0;}
 type EdgeCache={match:(key:Request)=>Promise<Response|undefined>;put:(key:Request,value:Response)=>Promise<void>;delete:(key:Request)=>Promise<boolean>};
 function edge(){try{return (globalThis.caches as unknown as {default?:EdgeCache}|undefined)?.default;}catch{return undefined;}}
 const memory=new Map<string,{until:number;data:unknown}>();
@@ -56,14 +56,14 @@ async function upstream(config:PublicConfig,q:PublicQuery,signal?:AbortSignal){
  let data:unknown=await res.json();
  if(q.kind==="post"&&Array.isArray(data)&&data.length===0&&q.slug){const alias=legacySlug(q.slug);if(alias)return upstream(config,{...q,slug:alias},signal);}
  if(Array.isArray(data)&&(q.kind==="post"||q.kind==="feed"))return data.map(p=>p&&typeof p.slug==="string"?{...p,slug:canonicalSlug(p.slug)}:p);
- if(q.kind==="edition"&&Array.isArray(data))return data.map(e=>({...e,items:Array.isArray(e.items)?e.items.map((p:{slug:string})=>({...p,slug:canonicalSlug(p.slug)})):e.items}));
+ if(q.kind==="edition"&&Array.isArray(data)){const slugs=[...new Set(data.flatMap(e=>Array.isArray(e.items)?e.items.map((p:{slug:string})=>p.slug):[]))].filter(s=>typeof s==="string"&&slugPattern.test(s));if(!slugs.length)return data.map(e=>({...e,items:[]}));const aliases=[...new Set(slugs.flatMap(s=>[s,canonicalSlug(s),legacySlug(s)].filter(Boolean)))];const params=new URLSearchParams({select:"slug",status:"eq.published",published_at:"lte."+new Date().toISOString(),slug:"in.("+aliases.join(",")+")"});const live=await fetch(config.url.replace(/\/$/,"")+"/rest/v1/cafe_posts?"+params.toString(),{signal,headers:{apikey:config.key,Authorization:"Bearer "+config.key}});if(!live.ok)throw Error("Não foi possível confirmar as publicações da edição.");const active=new Set((await live.json() as {slug:string}[]).map(p=>canonicalSlug(p.slug)));return data.map(e=>({...e,items:Array.isArray(e.items)?e.items.filter((p:{slug:string})=>active.has(canonicalSlug(p.slug))).map((p:{slug:string})=>({...p,slug:canonicalSlug(p.slug)})):[]}));}
  return data;
 }
 export async function readPublic<T>(q0:PublicQuery,config=publicConfig(),signal?:AbortSignal):Promise<T>{
  const q=normalizePublicQuery(queryParams(q0));
  if(!config.url||!config.key){if(q.kind==="feed"||q.kind==="post")return emergencyPublic(q) as T;throw Error("Serviço ainda não configurado.");}
  const ttl=cacheSeconds(q);
- if(!ttl){try{return await upstream(config,q,signal??AbortSignal.timeout(8000)) as T;}catch(e){if(signal?.aborted)throw e;if(q.kind==="feed")return emergencyPublic(q) as T;throw e;}}
+ if(!ttl){try{return await upstream(config,q,signal??AbortSignal.timeout(8000)) as T;}catch(e){if(signal?.aborted)throw e;if(q.kind==="feed"&&(q.mode==="feed"||q.mode==="latest")&&!q.q){const params=new URLSearchParams({select:columns,status:"eq.published",published_at:"lte."+new Date().toISOString(),order:"published_at.desc,id.asc",limit:String(q.limit),offset:String(q.offset)});if(q.topic)params.set("topic",q.topic===" "? "":"eq."+q.topic);const res=await fetch(config.url.replace(/\/$/,"")+"/rest/v1/cafe_posts?"+params.toString(),{signal:AbortSignal.timeout(6000),headers:{apikey:config.key,Authorization:"Bearer "+config.key}});if(res.ok){const rows=await res.json();if(Array.isArray(rows))return rows.map(p=>({...p,slug:canonicalSlug(p.slug)})) as T;}}throw e;}}
  const k=keyFor(config,q),cache=edge(),request=new Request(k),staleRequest=new Request(k+"&last_good=1"),version=generation;
  // Each Worker invocation owns its own I/O. Only settled JSON is shared between requests.
  const work=(async()=>{
