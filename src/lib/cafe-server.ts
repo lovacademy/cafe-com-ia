@@ -166,6 +166,14 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
     await rest("cafe_instagram_artworks?on_conflict=post_id","POST",{post_id:post.id,title:post.title,image_url:post.image_url,selected_by:editor.id},"resolution=ignore-duplicates,return=minimal");
     return json({post,artwork:await instagramArt(post.id)});
    }
+   if(action==="admin-instagram-unlock"){
+    const postId=id(body.post_id),expectedRevision=id(body.revision);
+    await instagramPost(postId);await limit("instagram-unlock",editor.id,60);
+    // Only a deliberate admin action may reopen a completed artwork. Preserve the previous PNG until its replacement is saved.
+    const rows=await rest<InstagramArt[]>("cafe_instagram_artworks?post_id=eq."+postId+"&status=eq.ready&revision=eq."+expectedRevision,"PATCH",{status:"draft",revision:crypto.randomUUID()},"return=representation");
+    if(!rows.length)throw new ApiError(409,"A arte já foi alterada em outra sessão. Reabra a matéria.");
+    return json({artwork:rows[0]});
+   }
    if(action==="admin-instagram-draft"){
     const postId=id(body.post_id);const current=await instagramArt(postId);if(!current||current.status!=="draft")throw new ApiError(409,"Arte já concluída ou não selecionada.");
     const title=str(body.title,180),imageUrl=body.image_url?url(body.image_url):null;const position=body.position;if(typeof position!=="number"||!Number.isInteger(position)||position<0||position>100)bad("Enquadramento inválido.");
@@ -193,7 +201,7 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
     return json({artwork:rows[0]});
    }
    if(action==="admin-instagram-download"){
-    const postId=id(body.post_id);const art=await instagramArt(postId);if(!art||art.status!=="ready"||!art.object_key)throw new ApiError(404,"Arte ainda não concluída.");
+    const postId=id(body.post_id);const art=await instagramArt(postId);if(!art||!art.object_key)throw new ApiError(404,"Ainda não existe um PNG salvo.");
     await limit("instagram-download",editor.id,300);const object=await readInstagramPng(runtime,art.object_key);if(!object)throw new ApiError(404,"PNG não encontrado no R2.");return instagramBinary(object,"image/png","cafe-com-ia-"+postId+".png");
    }
 
