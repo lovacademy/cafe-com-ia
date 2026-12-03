@@ -15,7 +15,7 @@ import tokensCss from "../styles/design-tokens.css?url";
 import { GlassTooltipProvider } from "@/components/ui/glass-controls";
 import { CafeProvider } from "@/components/cafe";
 import { CookieNotice } from "@/components/ui/cafe-cookie-notice";
-import { CafeInitialLoading } from "@/components/ui/cafe-loading";
+import { CafeLoadingProvider } from "@/components/ui/cafe-loading";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
@@ -132,7 +132,6 @@ function RootShell({ children }: { children: ReactNode }) {
       </head>
       <body>
         {children}
-        <CafeInitialLoading />
         <Scripts />
       </body>
     </html>
@@ -145,7 +144,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <GlassTooltipProvider><CafeProvider><Outlet /><CookieNotice /></CafeProvider></GlassTooltipProvider>
+      <GlassTooltipProvider><CafeLoadingProvider><CafeProvider><Outlet /><CookieNotice /></CafeProvider></CafeLoadingProvider></GlassTooltipProvider>
     </QueryClientProvider>
   );
 }

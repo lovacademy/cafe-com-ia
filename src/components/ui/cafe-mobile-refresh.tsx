@@ -1,13 +1,14 @@
 import {useEffect,useRef,useState,type RefObject} from "react";
 import {useRouter} from "@tanstack/react-router";
 import {LoaderCircle} from "lucide-react";
-import {CafeLoadingOverlay,CAFE_LOADING_DURATION} from "@/components/ui/cafe-loading";
+import {useCafeLoadingActivity,CAFE_LOADING_DURATION} from "@/components/ui/cafe-loading";
 import {PULL_THRESHOLD,pullDistance,isRefreshGesture,resetsEditorialFeed} from "@/lib/cafe-pull";
 
 export function useMobileRefresh(root:RefObject<HTMLDivElement|null>,drawerOpen:boolean){
  const router=useRouter();
  const [revision,setRevision]=useState(0);
  const [message,setMessage]=useState("");
+ const [refreshing,setRefreshing]=useState(false);useCafeLoadingActivity(refreshing);
  const busy=useRef(false);
  const active=useRef(true);
  useEffect(()=>{active.current=true;return()=>{active.current=false;}},[]);
@@ -46,7 +47,7 @@ export function useMobileRefresh(root:RefObject<HTMLDivElement|null>,drawerOpen:
    const refresh=gesture?.pulling&&gesture.distance>=PULL_THRESHOLD&&!blocked()&&mq.matches;
    gesture=null;
    if(!refresh||busy.current){if(!busy.current)display(0,"idle");return;}
-   busy.current=true;display(PULL_THRESHOLD,"refreshing");setMessage("Atualizando conteúdo…");
+   busy.current=true;setRefreshing(true);display(PULL_THRESHOLD,"refreshing");setMessage("Atualizando conteúdo…");
    const started=performance.now();const path=window.location.pathname;
    void (async()=>{
     try{
@@ -57,7 +58,7 @@ export function useMobileRefresh(root:RefObject<HTMLDivElement|null>,drawerOpen:
      }
     }catch{if(active.current)setMessage("Não foi possível atualizar. Puxe novamente para tentar.");}
     finally{
-     const complete=()=>{busy.current=false;if(active.current)display(0,"idle");};
+     const complete=()=>{busy.current=false;if(active.current){display(0,"idle");setRefreshing(false);}};
      const duration=window.matchMedia("(prefers-reduced-motion: reduce)").matches?0:CAFE_LOADING_DURATION;
      const remaining=Math.max(0,duration-(performance.now()-started));
      timer=window.setTimeout(complete,remaining);
@@ -76,5 +77,5 @@ export function useMobileRefresh(root:RefObject<HTMLDivElement|null>,drawerOpen:
  return {revision,message};
 }
 export function MobileRefreshIndicator({message}:{message:string}){
- return <><div className="cafe-mobile-refresh-indicator" aria-hidden="true"><LoaderCircle size={23} strokeWidth={2.3}/></div><CafeLoadingOverlay kind="refresh"/><span className="cafe-search-sr" role="status" aria-live="polite">{message}</span></>;
+ return <><div className="cafe-mobile-refresh-indicator" aria-hidden="true"><LoaderCircle size={23} strokeWidth={2.3}/></div><span className="cafe-search-sr" role="status" aria-live="polite">{message}</span></>;
 }
