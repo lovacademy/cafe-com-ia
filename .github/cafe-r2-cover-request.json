@@ -1,0 +1,18 @@
+{
+  "request_id": "dry-run-20261204",
+  "mode": "verify",
+  "images": [
+    {
+      "slug": "lovable-permite-visualizar-arquivos-do-notion-figma-e-microsoft-office-no-chat",
+      "source_url": "https://raw.githubusercontent.com/lovacademy/cafe-com-ia/7add6cb1519398b8b86faf6dff0666de59b77b4a/public/covers/editorial/lovable-notion-20261204.webp"
+    },
+    {
+      "slug": "chatgpt-permite-fixar-seus-recursos-favoritos-na-barra-do-celular",
+      "source_url": "https://raw.githubusercontent.com/lovacademy/cafe-com-ia/91827fa64f62a761170fa27d0f80d97b9b397e05/public/covers/editorial/chatgpt-atalhos-degrade-20261204.webp"
+    },
+    {
+      "slug": "ia-da-meta-pode-comparar-precos-na-shopee-e-no-magalu-veja-como-funciona",
+      "source_url": "https://muse.ai/images/landing/brand/og-image.jpg?v=3"
+    }
+  ]
+}
