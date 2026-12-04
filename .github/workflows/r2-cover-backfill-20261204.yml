@@ -1,0 +1,80 @@
+name: Café com IA — migração pontual de capas ao R2
+on:
+  push:
+    branches: [media/r2-cover-backfill-20261204]
+    paths: [.github/workflows/r2-cover-backfill-20261204.yml]
+permissions: {}
+jobs:
+  upload-existing-covers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --disable-pip-version-check Pillow==12.1.1
+      - name: Copiar capas existentes, sem alterar publicações
+        env:
+          CAFE_AUTOMATION_TOKEN: ${{ secrets.CAFE_AUTOMATION_TOKEN }}
+        run: |
+          python - <<'PY'
+          import hashlib, io, json, os, urllib.request, urllib.error, urllib.parse, warnings
+          from PIL import Image, ImageOps
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *args, **kwargs):
+                  return None
+          http = urllib.request.build_opener(NoRedirect())
+          token = os.environ.get('CAFE_AUTOMATION_TOKEN')
+          if not token:
+              raise SystemExit('O segredo CAFE_AUTOMATION_TOKEN não está disponível neste workflow.')
+          upload = 'https://cafecomia.cc/api/cafe/automation-upload-image'
+          Image.MAX_IMAGE_PIXELS = 25_000_000
+          warnings.simplefilter('error', Image.DecompressionBombWarning)
+          rows = json.loads("[[\"lovable-permite-visualizar-arquivos-do-notion-figma-e-microsoft-office-no-chat\",\"https://raw.githubusercontent.com/lovacademy/cafe-com-ia/7add6cb1519398b8b86faf6dff0666de59b77b4a/public/covers/editorial/lovable-notion-20261204.webp\"],[\"chatgpt-permite-fixar-seus-recursos-favoritos-na-barra-do-celular\",\"https://raw.githubusercontent.com/lovacademy/cafe-com-ia/91827fa64f62a761170fa27d0f80d97b9b397e05/public/covers/editorial/chatgpt-atalhos-degrade-20261204.webp\"],[\"ia-da-meta-pode-comparar-precos-na-shopee-e-no-magalu-veja-como-funciona\",\"https://muse.ai/images/landing/brand/og-image.jpg?v=3\"],[\"chatgpt-work-agora-pode-entrar-em-sites-com-o-1password\",\"https://images.ctfassets.net/2h488pz7kgfv/jaCxdJq2cVMfmnQbgoTae/6367f37ae722a2607523560d7bc61e69/opengraph-1password-for-agents.webp\"],[\"mistral-lanca-clipstral-para-pesquisar-imagens-e-videos-com-texto\",\"https://mistral.ai/_astro/Thumbnail-Blog-%20Clipstral_Z7R0PO.webp\"],[\"como-economizar-creditos-de-ia-no-figma-sem-deixar-de-usar-os-recursos-8f8032833b\",\"https://cdn.sanity.io/images/599r6htc/regionalized/255ff11c75a280f55f081df370bd3d1cbc90fa59-2564x1444.png?auto=format&dpr=2&fit=max&q=75&w=1080\"],[\"amazon-lanca-ergo-modelo-de-ia-para-programacao-com-pesos-disponiveis\",\"https://assets.aboutamazon.com/6b/67/1ebd35c1479095515c9910b81bb5/amazon-ergo-amazon-news.jpg\"],[\"claude-code-mcp-server-skills-beta\",\"https://claude.com/resources/articles/skills/opengraph-image/og\"],[\"encontre-seus-conectores-personalizados-e-servidores-mcp-em-um-so-lugar-na-lovable-62bfc8c0b0\",\"https://assets.lovable.dev/content/news/covers/integration-blog-post-asset.jpg\"],[\"conecte-ferramentas-ao-seu-projeto-lovable-sem-gastar-creditos\",\"https://assets.lovable.dev/content/news/how-we-made-lovable-apps-work-with-the-rest-of-your-stack/connectors-marketplace.png\"],[\"codex-passa-a-compartilhar-conexoes-mcp-por-padrao\",\"https://i.vimeocdn.com/video/2146771305-b45650996e885a457a912658026b9ae3ee285b803161756ed7ec4c853c2a0530-d?f=webp\"],[\"chatgpt-agora-permite-editar-plugins-sem-iniciar-uma-conversa\",\"https://images.ctfassets.net/kftzwdyauwt9/6VfBpuEFp1gCvLGwxdmrPi/4a60c7f426acbabf45757df4812aaf21/image.png?w=1600&h=900&fit=fill\"],[\"gemini-api-permite-mudar-instrucoes-e-ferramentas-durante-uma-conversa\",\"https://storage.googleapis.com/gweb-uniblog-publish-prod/images/GeminiAPI_SocialShare.width-1300.jpg\"],[\"muse-agente-de-ia-da-meta-chega-ao-brasil-e-funciona-em-portugues\",\"https://about.fb.com/br/wp-content/uploads/sites/11/2026/12/Jolly-Brasil-16x9-1.png?w=1200\"],[\"o-que-acontece-quando-voce-conecta-seu-instagram-a-nova-ia-da-meta\",\"https://about.fb.com/wp-content/uploads/2026/09/Introducing-Muse_-Personal-AI-Agent_SocialShare.jpg?w=1200\"],[\"programe-tarefas-recorrentes-com-o-github-copilot-no-jetbrains\",\"https://raw.githubusercontent.com/lovacademy/cafe-com-ia/bc4841499d91173d9e2cedba5df20a9066f1c3b8/public/covers/editorial/copilot-jetbrains-editor-20261201.webp\"],[\"veja-o-que-o-muse-ia-da-meta-pode-fazer\",\"https://raw.githubusercontent.com/lovacademy/cafe-com-ia/32138a346898b22d89d814f75133b77236c996cd/public/covers/editorial/muse-meta-editor-20261201.webp\"],[\"claude-organiza-varias-tarefas-ao-mesmo-tempo-em-uma-unica-conversa-para-equipes\",\"https://raw.githubusercontent.com/lovacademy/cafe-com-ia/ab1c32231342cf775e3f435e74057d88761c8ca8/public/covers/editorial/claude-parallel-tasks-20261201.webp\"]]")
+          allowed = {urllib.parse.urlsplit(source).hostname for _, source in rows}
+          def get(url, size, headers=None, data=None):
+              with http.open(urllib.request.Request(url, data=data, headers={'User-Agent':'CafeComIA/1.0 (https://cafecomia.cc)', **(headers or {})}), timeout=18) as r:
+                  raw = r.read(size + 1)
+                  if not raw or len(raw) > size:
+                      raise ValueError('tamanho inválido')
+                  return raw
+          failed = 0
+          for slug, source in rows:
+              try:
+                  addr = urllib.parse.urlsplit(source)
+                  if addr.scheme != 'https' or addr.hostname not in allowed or addr.username or addr.password or addr.port not in (None, 443):
+                      raise ValueError('origem inválida')
+                  raw = get(source, 9*1024*1024)
+                  with Image.open(io.BytesIO(raw)) as source_im:
+                      original = source_im.format
+                      source_im.load()
+                      if original in ('JPEG','WEBP') and len(raw) <= 350*1024:
+                          content = 'image/jpeg' if original == 'JPEG' else 'image/webp'
+                          extension = 'jpg' if original == 'JPEG' else 'webp'
+                      else:
+                          im = ImageOps.exif_transpose(source_im)
+                          if im.mode not in ('RGB','RGBA'):
+                              im = im.convert('RGBA' if 'transparency' in im.info else 'RGB')
+                          im.thumbnail((1600,1600))
+                          for quality in (88,81,74,67,60):
+                              data = io.BytesIO()
+                              im.save(data,'WEBP',quality=quality)
+                              raw = data.getvalue()
+                              if len(raw) <= 350*1024: break
+                          else:
+                              raise ValueError('não foi possível otimizar')
+                          content,extension = 'image/webp','webp'
+                  expected = 'https://assets.cafecomia.cc/covers/' + hashlib.sha256(raw).hexdigest()+'.'+extension
+                  result = json.loads(get(upload, 20000, {'Authorization':'Bearer '+token,'Content-Type':content},raw))
+                  if result.get('url') != expected or get(expected, 351*1024) != raw:
+                      raise ValueError('arquivo público não confere')
+                  print('R2_OK '+json.dumps({'slug':slug,'url':expected}, ensure_ascii=True), flush=True)
+              except urllib.error.HTTPError as e:
+                  failed+=1
+                  print('R2_FAIL '+slug+' HTTP '+str(e.code), flush=True)
+              except Exception as e:
+                  failed+=1
+                  print('R2_FAIL '+slug+' '+type(e).__name__, flush=True)
+          if failed:
+              raise SystemExit(str(failed)+' falha(s); as demais capas foram verificadas individualmente.')
+          PY
