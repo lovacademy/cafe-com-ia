@@ -73,7 +73,10 @@ def audio(script,preview):
         command("espeak-ng","-v","pt-br","-f",str(OUT/"script.txt"),"-w",str(OUT/"preview.wav"))
         command("ffmpeg","-y","-loglevel","error","-i",str(OUT/"preview.wav"),str(OUT/"audio.mp3"));return
     engine=env("CAFE_TTS_ENGINE")
-    if engine!="elevenlabs_official":raise SystemExit("Reader CLI cannot be enabled for public export without provider permission. Configure an authorized engine.")
+    if engine=="reader_cli":
+        from reader_adapter import synthesize
+        synthesize(OUT/"script.txt",OUT/"audio.mp3");return
+    if engine!="elevenlabs_official":raise SystemExit("Unsupported voice engine.")
     voice=env("ELEVENLABS_VOICE_ID")
     if not re.fullmatch(r"[A-Za-z0-9_-]+",voice):raise ValueError("Voice ID invalid")
     # Official TTS API only; never extract or log private app credentials.
