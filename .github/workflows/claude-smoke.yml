@@ -14,9 +14,11 @@ jobs:
       - name: Test actual Messages API
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CAFE_AUTOMATION_TOKEN: ${{ secrets.CAFE_AUTOMATION_TOKEN }}
         run: |
           python - <<'PY'
           import os,json,urllib.request,urllib.error
+          print('CAFE_AUTOMATION_TOKEN configured:',bool(os.environ.get('CAFE_AUTOMATION_TOKEN')))
           key=os.environ.get('ANTHROPIC_API_KEY')
           if not key: raise SystemExit('Secret ANTHROPIC_API_KEY missing')
           payload={'model':'claude-haiku-5-5','max_tokens':32,'messages':[{'role':'user','content':'Responda apenas OK.'}]}

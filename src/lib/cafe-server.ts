@@ -49,7 +49,7 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
  function sessionCookies(token:AuthToken){return [setCookie("cafe_session",token.access_token,Math.max(1,Math.min(token.expires_in,3600)),secure),setCookie("cafe_refresh",token.refresh_token,400*86400,secure)];}
  function clearSessionCookies(){return [setCookie("cafe_session","",0,secure),setCookie("cafe_refresh","",0,secure)];}
  const callback=action==="google-callback";
- const coverAutomation=action==="automation-cover-claim"||action==="automation-cover-attach";
+ const coverAutomation=action==="automation-cover-claim"||action==="automation-cover-attach"||action==="automation-youtube-edition"||action==="automation-youtube-claim"||action==="automation-youtube-record";
  const upload=action==="admin-instagram-save"||action==="admin-upload-image"||action==="automation-upload-image"||action==="profile-avatar";
  function oauthRedirect(outcome:"google"|"error",extra:string[]=[]){let next="/";try{next=safeReturnPath(decodeURIComponent(cookie(request,"cafe_oauth_next")));}catch{}const target=new URL(next,new URL(request.url).origin);target.searchParams.set("cafe_auth",outcome);const h=new Headers({Location:target.href,"Cache-Control":"no-store","Referrer-Policy":"no-referrer"});[setCookie("cafe_oauth_verifier","",0,secure),setCookie("cafe_oauth_next","",0,secure),...extra].forEach(c=>h.append("Set-Cookie",c));return new Response(null,{status:303,headers:h});}
  try{
@@ -138,6 +138,26 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
   if(coverAutomation||action==="automation-post"||action==="automation-edition"||action==="automation-upload-image"){
    const expected=env.CAFE_AUTOMATION_TOKEN;const actual=request.headers.get("authorization")?.replace(/^Bearer /,"")??"";
    if(!expected||expected.length<32||actual!==expected)throw new ApiError(403,"Automação não autorizada.");
+   if(action.startsWith("automation-youtube-")){
+    await limit("automation-youtube","editorial",30);
+    const local=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+    const today=["year","month","day"].map(k=>local.find(p=>p.type===k)?.value).join("-");
+    const yesterday=new Date(Date.parse(today+"T00:00:00Z")-86400000).toISOString().slice(0,10);
+    if(action==="automation-youtube-edition"){
+     const fields="slug,title,summary,paragraphs,image_url,image_alt,content_type,published_at";
+     const filter="cafe_posts?select="+fields+"&status=eq.published&published_at=gte."+encodeURIComponent(yesterday+"T00:00:00-03:00")+"&published_at=lt."+encodeURIComponent(today+"T00:00:00-03:00")+"&order=published_at.asc,id.asc";
+     const posts:unknown[]=[];for(let offset=0;offset<10000;offset+=100){const page=await rest<unknown[]>(filter+"&limit=100&offset="+offset);posts.push(...page);if(page.length<100)break;if(offset===9900)throw new ApiError(413,"Edição excessivamente grande.");}
+     const state=await rest<unknown[]>("cafe_youtube_editions?edition_date=eq."+yesterday+"&select=state,video_id");
+     return json({date:yesterday,publish_at:today+"T09:00:00-03:00",posts,state:state[0]||null});
+    }
+    if(body.date!==yesterday)bad("Data inválida.");
+    if(action==="automation-youtube-claim")return json(await rest("rpc/cafe_youtube_upload_claim","POST",{p_day:yesterday}));
+    const video=str(body.video_id,11);if(!/^[A-Za-z0-9_-]{11}$/.test(video))bad("ID do vídeo inválido.");
+    const next=body.state;if(next!=="uploaded"&&next!=="scheduled")bad("Estado inválido.");
+    const prior=next==="uploaded"?"uploading":"uploaded";
+    const rows=await rest<unknown[]>("cafe_youtube_editions?edition_date=eq."+yesterday+"&state=eq."+prior+(next==="scheduled"?"&video_id=eq."+video:"&video_id=is.null"),"PATCH",{state:next,video_id:video,updated_at:new Date().toISOString()},"return=representation");
+    if(rows.length!==1)throw new ApiError(409,"Estado de upload divergente; confira o vídeo no YouTube.");return json({ok:true});
+   }
    if(action==="automation-cover-claim"){await limit("automation-cover-claim","editorial",5);return json({work:await rest<unknown>("rpc/cafe_claim_cover_work","POST",{})});}
    if(action==="automation-cover-attach"){
     await limit("automation-cover-attach","editorial",10);
