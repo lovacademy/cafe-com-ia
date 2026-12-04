@@ -1,0 +1,31 @@
+name: Claude credential smoke test
+on:
+  push:
+    branches: [feature/editorial-social-pilots]
+    paths: ['.github/workflows/claude-smoke.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Test actual Messages API
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CAFE_AUTOMATION_TOKEN: ${{ secrets.CAFE_AUTOMATION_TOKEN }}
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request,urllib.error
+          print('CAFE_AUTOMATION_TOKEN configured:',bool(os.environ.get('CAFE_AUTOMATION_TOKEN')))
+          key=os.environ.get('ANTHROPIC_API_KEY')
+          if not key: raise SystemExit('Secret ANTHROPIC_API_KEY missing')
+          payload={'model':'claude-haiku-5-5','max_tokens':32,'messages':[{'role':'user','content':'Responda apenas OK.'}]}
+          req=urllib.request.Request('https://api.anthropic.com/v1/messages',data=json.dumps(payload).encode(),headers={'x-api-key':key,'anthropic-version':'2023-06-01','content-type':'application/json'})
+          try:
+              with urllib.request.urlopen(req,timeout=45) as r: data=json.load(r); status=r.status
+          except urllib.error.HTTPError as e: raise SystemExit('Claude HTTP '+str(e.code))
+          assert data.get('content') and status==200
+          print(json.dumps({'http':status,'model':data.get('model'),'usage':data.get('usage'),'stop_reason':data.get('stop_reason')}))
+          PY

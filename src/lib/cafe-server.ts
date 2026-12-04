@@ -49,11 +49,12 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
  function sessionCookies(token:AuthToken){return [setCookie("cafe_session",token.access_token,Math.max(1,Math.min(token.expires_in,3600)),secure),setCookie("cafe_refresh",token.refresh_token,400*86400,secure)];}
  function clearSessionCookies(){return [setCookie("cafe_session","",0,secure),setCookie("cafe_refresh","",0,secure)];}
  const callback=action==="google-callback";
+ const coverAutomation=action==="automation-cover-claim"||action==="automation-cover-attach"||action==="automation-youtube-edition"||action==="automation-youtube-claim"||action==="automation-youtube-record";
  const upload=action==="admin-instagram-save"||action==="admin-upload-image"||action==="automation-upload-image"||action==="profile-avatar";
  function oauthRedirect(outcome:"google"|"error",extra:string[]=[]){let next="/";try{next=safeReturnPath(decodeURIComponent(cookie(request,"cafe_oauth_next")));}catch{}const target=new URL(next,new URL(request.url).origin);target.searchParams.set("cafe_auth",outcome);const h=new Headers({Location:target.href,"Cache-Control":"no-store","Referrer-Policy":"no-referrer"});[setCookie("cafe_oauth_verifier","",0,secure),setCookie("cafe_oauth_next","",0,secure),...extra].forEach(c=>h.append("Set-Cookie",c));return new Response(null,{status:303,headers:h});}
  try{
   if(callback?request.method!=="GET":request.method!=="POST")return json({error:"Método inválido."},405);
-  if(!callback&&action!=="automation-post"&&action!=="automation-edition"&&action!=="automation-upload-image"&&request.headers.get("origin")!==new URL(request.url).origin)throw new ApiError(403,"Origem inválida.");
+  if(!callback&&!coverAutomation&&action!=="automation-post"&&action!=="automation-edition"&&action!=="automation-upload-image"&&request.headers.get("origin")!==new URL(request.url).origin)throw new ApiError(403,"Origem inválida.");
   if(action==="privacy-clear")return json({ok:true},200,[setCookie("cafe_visitor","",0,secure)]);
   if(!env.SUPABASE_URL||!env.SUPABASE_ANON_KEY||!env.SUPABASE_SERVICE_ROLE_KEY)throw new ApiError(503,"Serviço ainda não configurado.");
   if(!callback&&!upload&&!request.headers.get("content-type")?.startsWith("application/json"))throw new ApiError(415,"Formato inválido.");
@@ -134,9 +135,40 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
    await limit("comment-remove",reader.id,40);return json(await rest("rpc/cafe_comment_remove","POST",{p_user:reader.id,p_comment:id(body.comment),p_admin:isAdmin(reader)}));
   }
   if(action==="contact"){if(body.website)bad("Solicitação inválida.");await limit("contact-ip",ip,6);if(!env.CAFE_TURNSTILE_SECRET_KEY)throw new ApiError(503,"Verificação de segurança ainda não configurada.");const turnstileToken=str(body.turnstile_token,2048);const payload=new URLSearchParams({secret:env.CAFE_TURNSTILE_SECRET_KEY,response:turnstileToken});if(ip!=="unknown")payload.set("remoteip",ip);let check:{success?:boolean;hostname?:string;action?:string};try{const verified=await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify",{method:"POST",body:payload,signal:AbortSignal.timeout(8000)});if(!verified.ok)throw Error();check=await verified.json() as typeof check;}catch{throw new ApiError(503,"Verificação indisponível. Tente novamente.");}if(!check.success||check.hostname!=="cafecomia.cc"||check.action!=="contact")bad("Verificação de segurança inválida ou expirada. Tente novamente.");await rest("cafe_contacts","POST",{name:str(body.name,120),email:mail(body.email),subject:str(body.subject,160),message:str(body.message,3000),email_status:"pending",email_updated_at:new Date().toISOString()});return json({ok:true});}
-  if(action==="automation-post"||action==="automation-edition"||action==="automation-upload-image"){
+  if(coverAutomation||action==="automation-post"||action==="automation-edition"||action==="automation-upload-image"){
    const expected=env.CAFE_AUTOMATION_TOKEN;const actual=request.headers.get("authorization")?.replace(/^Bearer /,"")??"";
    if(!expected||expected.length<32||actual!==expected)throw new ApiError(403,"Automação não autorizada.");
+   if(action.startsWith("automation-youtube-")){
+    await limit("automation-youtube","editorial",30);
+    const local=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+    const today=["year","month","day"].map(k=>local.find(p=>p.type===k)?.value).join("-");
+    const yesterday=new Date(Date.parse(today+"T00:00:00Z")-86400000).toISOString().slice(0,10);
+    if(action==="automation-youtube-edition"){
+     const fields="slug,title,summary,paragraphs,image_url,image_alt,content_type,published_at";
+     const filter="cafe_posts?select="+fields+"&status=eq.published&published_at=gte."+encodeURIComponent(yesterday+"T00:00:00-03:00")+"&published_at=lt."+encodeURIComponent(today+"T00:00:00-03:00")+"&order=published_at.asc,id.asc";
+     const posts:unknown[]=[];for(let offset=0;offset<10000;offset+=100){const page=await rest<unknown[]>(filter+"&limit=100&offset="+offset);posts.push(...page);if(page.length<100)break;if(offset===9900)throw new ApiError(413,"Edição excessivamente grande.");}
+     const state=await rest<unknown[]>("cafe_youtube_editions?edition_date=eq."+yesterday+"&select=state,video_id");
+     return json({date:yesterday,publish_at:today+"T09:00:00-03:00",posts,state:state[0]||null});
+    }
+    if(body.date!==yesterday)bad("Data inválida.");
+    if(action==="automation-youtube-claim")return json(await rest("rpc/cafe_youtube_upload_claim","POST",{p_day:yesterday}));
+    const video=str(body.video_id,11);if(!/^[A-Za-z0-9_-]{11}$/.test(video))bad("ID do vídeo inválido.");
+    const next=body.state;if(next!=="uploaded"&&next!=="scheduled")bad("Estado inválido.");
+    const prior=next==="uploaded"?"uploading":"uploaded";
+    const rows=await rest<unknown[]>("cafe_youtube_editions?edition_date=eq."+yesterday+"&state=eq."+prior+(next==="scheduled"?"&video_id=eq."+video:"&video_id=is.null"),"PATCH",{state:next,video_id:video,updated_at:new Date().toISOString()},"return=representation");
+    if(rows.length!==1)throw new ApiError(409,"Estado de upload divergente; confira o vídeo no YouTube.");return json({ok:true});
+   }
+   if(action==="automation-cover-claim"){await limit("automation-cover-claim","editorial",5);return json({work:await rest<unknown>("rpc/cafe_claim_cover_work","POST",{})});}
+   if(action==="automation-cover-attach"){
+    await limit("automation-cover-attach","editorial",10);
+    const eventKey=str(body.event_key,500),coverUrl=url(body.image_url),source=url(body.source_page),alt=str(body.alt,300);
+    const key=new URL(coverUrl).pathname.slice(1);
+    if(new URL(coverUrl).origin!=="https://assets.cafecomia.cc"||!/^covers\/[0-9a-f]{64}\.(webp|jpg)$/.test(key))bad("Imagem fora da biblioteca.");
+    const object=await getLibraryImage(runtime,key);if(!object)bad("Imagem não encontrada no R2.");await object.body.cancel();
+    if(body.license!=="CC0"&&body.license!=="Public domain")bad("Licença não autorizada para seleção automática.");
+    const result=await rest<{status:string;slug?:string}>("rpc/cafe_attach_automatic_cover","POST",{p_event_key:eventKey,p_evidence:{type:"image_candidate",url:coverUrl,source_page:source,alt,license:body.license,author:typeof body.artist==="string"?body.artist.slice(0,300):"",origin:"existing_web",visually_reviewed:true,rights_verified:true}});
+    if(result.status==="attached")await invalidatePublic("posts",result.slug);return json(result);
+   }
    if(action==="automation-upload-image"){await limit("automation-upload","editorial",40);try{return json({url:await uploadCover(request,runtime,env.CAFE_MEDIA_PUBLIC_URL)});}catch(e){throw new ApiError(400,e instanceof Error?e.message:"Falha no upload.");}}
    if(action==="automation-post"){const post=parsePost(body,"automatic",env.CAFE_MEDIA_PUBLIC_URL);await rest("cafe_posts?on_conflict=source_event_key","POST",post,"resolution=ignore-duplicates,return=minimal");await invalidatePublic("posts",post.slug);return json({ok:true});}
    const date=str(body.edition_date,10);const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const localDate=["year","month","day"].map(k=>parts.find(p=>p.type===k)?.value).join("-");if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date!==localDate)bad("A edição deve corresponder à data local atual.");

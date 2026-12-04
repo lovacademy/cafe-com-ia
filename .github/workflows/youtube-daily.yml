@@ -1,0 +1,49 @@
+name: YouTube — boletim diário 09h
+on:
+  schedule:
+    - cron: '0 9 * * *'
+  workflow_dispatch:
+  push:
+    branches: [feature/editorial-social-pilots]
+    paths: ['services/youtube/**','.github/workflows/youtube-daily.yml']
+permissions:
+  contents: read
+concurrency:
+  group: cafe-youtube-daily
+  cancel-in-progress: false
+jobs:
+  daily:
+    if: github.event_name == 'push' || vars.CAFE_YOUTUBE_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install requests==2.32.5 Pillow==12.1.1 playwright==1.56.0
+      - run: python -m playwright install --with-deps chromium
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg espeak-ng
+      - name: Render offline fixture (no credentials, no publication)
+        if: github.event_name == 'push'
+        run: python services/youtube/daily.py --fixture
+      - name: Render and schedule daily video
+        if: github.event_name != 'push'
+        env:
+          CAFE_YOUTUBE_ENABLED: ${{ vars.CAFE_YOUTUBE_ENABLED }}
+          CAFE_TTS_ENGINE: ${{ vars.CAFE_TTS_ENGINE }}
+          CAFE_AUTOMATION_TOKEN: ${{ secrets.CAFE_AUTOMATION_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          ELEVENLABS_VOICE_ID: ${{ vars.ELEVENLABS_VOICE_ID }}
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          YOUTUBE_CHANNEL_ID: ${{ vars.YOUTUBE_CHANNEL_ID }}
+        run: python services/youtube/daily.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cafe-youtube-edition
+          path: out/youtube/
+          retention-days: 7

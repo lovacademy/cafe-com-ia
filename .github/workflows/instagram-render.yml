@@ -1,0 +1,42 @@
+name: Instagram — renderizar JPEG
+on:
+  workflow_dispatch:
+    inputs:
+      post_slug:
+        description: Slug de publicação existente
+        required: true
+        type: string
+  pull_request:
+    paths:
+      - 'services/instagram/**'
+      - 'src/lib/cafe-instagram-render.ts'
+      - '.github/workflows/instagram-render.yml'
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false --prefix services/instagram playwright@1.56.1
+      - run: services/instagram/node_modules/.bin/playwright install --with-deps chromium
+      - name: Teste sem credenciais
+        if: github.event_name == 'pull_request'
+        run: node --experimental-strip-types services/instagram/render.mjs --fixture
+      - name: Gerar arte atual da matéria
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          POST_SLUG: ${{ inputs.post_slug }}
+          CAFE_SUPABASE_URL: https://mtbpmsbklpzsztvxtxmg.supabase.co
+          CAFE_SUPABASE_ANON_KEY: ${{ secrets.CAFE_SUPABASE_ANON_KEY }}
+        run: node --experimental-strip-types services/instagram/render.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: instagram-artwork
+          path: out/instagram/
+          if-no-files-found: error
+          retention-days: 7
