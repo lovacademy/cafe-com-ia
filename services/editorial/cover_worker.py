@@ -16,11 +16,11 @@ def api(action,body,raw=False):
     b,_=request("https://cafecomia.cc/api/cafe/"+action,data,{"Authorization":"Bearer "+os.environ["CAFE_AUTOMATION_TOKEN"],"Content-Type":"image/webp" if raw else "application/json"})
     return json.loads(b)
 def claude(content,system,search=False,max_tokens=400):
-    p={"model":"claude-haiku-5-5","max_tokens":max_tokens,"system":system,"messages":[{"role":"user","content":content}]}
-    if search:p["tools"]=[{"type":"web_search_20250305","name":"web_search","max_uses":2}]
+    p={"model":"claude-haiku-5-5","thinking":{"type":"disabled"},"max_tokens":max_tokens,"system":system,"messages":[{"role":"user","content":content}]}
+    if search:p["max_tokens"]=max(max_tokens,1600);p["tools"]=[{"type":"web_search_20250305","name":"web_search","max_uses":2}]
     b,_=request("https://api.anthropic.com/v1/messages",json.dumps(p).encode(),{"x-api-key":os.environ["ANTHROPIC_API_KEY"],"anthropic-version":"2023-06-01","content-type":"application/json"})
     r=json.loads(b);print("Claude usage:",json.dumps(r.get("usage",{})))
-    if r.get("stop_reason") not in ("end_turn","stop_sequence"):raise ValueError("Incomplete Claude response")
+    if r.get("stop_reason") not in ("end_turn","stop_sequence"):raise ValueError("Incomplete Claude response: "+str(r.get("stop_reason")))
     return "\n".join(x["text"] for x in r["content"] if x["type"]=="text")
 def parsed(t):
     return json.loads(t[t.index("{"):t.rindex("}")+1])

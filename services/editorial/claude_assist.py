@@ -18,7 +18,7 @@ def main():
             "ou acervo licenciado relevante. Retorne URL da página de origem, possível URL direta, descrição visual "
             "somente se confirmada, e condições de uso quando documentadas. Não presuma licença. "
             "Marque todas as imagens como sugestões ainda não validadas. Não publique nada.")
-    payload={"model":os.environ.get("CAFE_CLAUDE_MODEL","claude-haiku-5-5"),"max_tokens":1200,
+    payload={"model":os.environ.get("CAFE_CLAUDE_MODEL","claude-haiku-5-5"),"max_tokens":1800,"thinking":{"type":"disabled"},
              "system":prompt,
              "messages":[{"role":"user","content":json.dumps({"mode":mode,"title":title,"source_url":source,"text":text},ensure_ascii=False)}]}
     if mode=="images": payload["tools"]=[{"type":"web_search_20250305","name":"web_search","max_uses":2}]
