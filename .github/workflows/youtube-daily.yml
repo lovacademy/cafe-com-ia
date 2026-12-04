@@ -14,7 +14,7 @@ concurrency:
 jobs:
   daily:
     if: github.event_name == 'push' || vars.CAFE_YOUTUBE_ENABLED == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 70
     steps:
       - uses: actions/checkout@v4
