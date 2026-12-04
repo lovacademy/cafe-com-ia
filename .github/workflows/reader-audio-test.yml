@@ -1,0 +1,47 @@
+name: Reader CLI — teste de áudio Muse
+on:
+  push:
+    branches: [fix/google-image-discovery]
+    paths: ['.github/workflows/reader-audio-test.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify adapter contract without live credentials
+        run: python services/youtube/test_reader_adapter.py
+      - name: Check required settings (no credentials printed)
+        env:
+          CAFE_READER_EXPORT_AUTHORIZED: ${{ vars.CAFE_READER_EXPORT_AUTHORIZED }}
+          CAFE_READER_CLI_EXECUTABLE: ${{ vars.CAFE_READER_CLI_EXECUTABLE }}
+          ELEVENLABS_VOICE_ID: ${{ vars.ELEVENLABS_VOICE_ID }}
+        run: |
+          python - <<'PY'
+          import os
+          print("Provider export authorization configured:",os.environ.get("CAFE_READER_EXPORT_AUTHORIZED")=="true")
+          print("Reader launcher path configured:",bool(os.environ.get("CAFE_READER_CLI_EXECUTABLE")))
+          print("Reader voice configured:",bool(os.environ.get("ELEVENLABS_VOICE_ID")))
+          PY
+  audio:
+    if: github.event_name == 'workflow_dispatch' && vars.CAFE_READER_EXPORT_AUTHORIZED == 'true' && vars.CAFE_READER_CLI_EXECUTABLE != '' && vars.ELEVENLABS_VOICE_ID != ''
+    needs: preflight
+    runs-on: [self-hosted, cafe-reader-authorized]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate and verify actual Reader audio
+        env:
+          CAFE_READER_EXPORT_AUTHORIZED: ${{ vars.CAFE_READER_EXPORT_AUTHORIZED }}
+          CAFE_READER_CLI_EXECUTABLE: ${{ vars.CAFE_READER_CLI_EXECUTABLE }}
+          ELEVENLABS_VOICE_ID: ${{ vars.ELEVENLABS_VOICE_ID }}
+        run: python services/youtube/reader_audio_test.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: muse-reader-audio
+          path: out/reader-test/
+          if-no-files-found: error
+          retention-days: 7
