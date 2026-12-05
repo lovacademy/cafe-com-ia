@@ -5,7 +5,7 @@ import {moderateComment} from "./cafe-moderation";
 import {uploadCover,listCovers,deleteReaderAvatar,validMediaKey,canDeleteMedia,mediaPublicUrl,getLibraryImage,removeLibraryImage} from "./cafe-media";
 import {GUIDE_MARKER,packGuide} from "./cafe-guide";
 import {isContentType} from "./cafe-content-type";
-import {safeReturnPath,newPkce} from "./cafe-oauth";
+import {safeReturnPath,newPkce,EMAIL_CODE_LOGIN_ENABLED} from "./cafe-oauth";
 import {normalizeUsername,usernameSyntax} from "./cafe-username";
 import {illustratedEditionItem,type EditionItem} from "./cafe-edition-images";
 // Server only: no credentials in VITE_* or client modules.
@@ -102,6 +102,7 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
    return oauthRedirect("google",sessionCookies(token));
   }
   if(action==="session"){const u=await user(false);return json(u?await session(u):null);}
+  if(!EMAIL_CODE_LOGIN_ENABLED&&(action==="otp"||action==="verify"))throw new ApiError(503,"Acesso por código temporariamente indisponível. Continue com Google.");
   if(action==="otp"){const email=mail(body.email);await limit("otp-ip",ip,40);await limit("otp-email",email,10);await auth("otp","POST",{email,create_user:true});return json({ok:true});}
   if(action==="verify"){const email=mail(body.email),token=str(body.code,10);if(!/^\d{6,10}$/.test(token))bad("Código inválido.");await limit("verify-ip",ip,40);await limit("verify-email",email,15);let result:AuthToken;try{result=await auth<AuthToken>("verify","POST",{email,token,type:"email"});}catch(e){if(e instanceof ApiError&&e.status===429)throw e;throw new ApiError(400,"Código inválido ou expirado.");}if(!result.user.email_confirmed_at)throw new ApiError(400,"E-mail não confirmado.");cookies.push(...sessionCookies(result));return json(await session(result.user),200,cookies);}
   if(action==="logout"){try{await user(false);if(currentAccess)await auth("logout?scope=local","POST",undefined,currentAccess);}catch{}return json({ok:true},200,clearSessionCookies());}
