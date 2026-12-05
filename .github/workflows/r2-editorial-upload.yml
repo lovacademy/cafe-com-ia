@@ -22,17 +22,24 @@ jobs:
       - run: python -m pip install --disable-pip-version-check Pillow==12.1.1
       - name: Copiar para R2, sem alterar publicações
         env:
-          CAFE_AUTOMATION_TOKEN: ${{ secrets.CAFE_AUTOMATION_TOKEN }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.CAFE_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.CAFE_R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ vars.CAFE_R2_ENDPOINT }}
+          AWS_DEFAULT_REGION: auto
+          AWS_EC2_METADATA_DISABLED: 'true'
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
         run: |
           python - <<'PY'
-          import hashlib, io, json, os, re, urllib.request, urllib.error, urllib.parse, warnings
+          import hashlib, io, json, os, re, subprocess, tempfile, urllib.request, urllib.error, urllib.parse, warnings
           from pathlib import Path
           from PIL import Image, ImageOps
           class NoRedirect(urllib.request.HTTPRedirectHandler):
               def redirect_request(self, *args, **kwargs):
                   return None
           http = urllib.request.build_opener(NoRedirect())
-          upload = 'https://cafecomia.cc/api/cafe/automation-upload-image'
+          bucket = 'cafe-com-ia-assets'
+          endpoint = os.environ.get('R2_ENDPOINT','').rstrip('/')
           Image.MAX_IMAGE_PIXELS = 25_000_000
           warnings.simplefilter('error', Image.DecompressionBombWarning)
           manifest = Path('.github/cafe-r2-cover-request.json')
@@ -44,15 +51,36 @@ jobs:
           request_id = m['request_id']
           mode = m['mode']
           rows = m['images']
-          if not isinstance(request_id,str) or not re.fullmatch('[a-z0-9-]{4,80}', request_id) or mode not in ('verify','upload') or not isinstance(rows,list) or not 1<=len(rows)<=12:
+          if not isinstance(request_id,str) or not re.fullmatch('[a-z0-9-]{4,80}', request_id) or mode not in ('verify','probe','upload') or not isinstance(rows,list) or not 1<=len(rows)<=12:
               raise SystemExit('Identificador, modo ou lote inválido.')
-          token = os.environ.get('CAFE_AUTOMATION_TOKEN')
-          if mode == 'upload' and not token:
-              raise SystemExit('CAFE_AUTOMATION_TOKEN não está disponível neste workflow.')
+          if mode in ('probe','upload') and (not all(os.environ.get(key) for key in ('AWS_ACCESS_KEY_ID','AWS_SECRET_ACCESS_KEY')) or not re.fullmatch(r'https://[a-f0-9]{32}(?:\.(?:eu|fedramp))?\.r2\.cloudflarestorage\.com',endpoint)):
+              print('::error::Credenciais R2 ou endereço S3 ausentes/inválidos.', flush=True)
+              raise SystemExit(1)
+          def s3(operation, *args):
+              return subprocess.run(['aws','--no-cli-pager','--endpoint-url',endpoint,'s3api',operation,'--bucket',bucket,*args],capture_output=True,text=True,timeout=35)
+          if mode == 'probe':
+              obj = s3('list-objects-v2','--prefix','covers/','--max-keys','1','--output','json')
+              if obj.returncode:
+                  reason = next((code for code in ('AccessDenied','SignatureDoesNotMatch','InvalidAccessKeyId','NoSuchBucket','ExpiredToken') if code in obj.stderr),'falha na conexão')
+                  print('::error::Não foi possível ler o bucket R2: '+reason, flush=True)
+                  raise SystemExit(1)
+              print('::notice::Acesso ao bucket R2 confirmado. Nenhum objeto foi alterado.', flush=True)
+              raise SystemExit(0)
+          def store(key, raw, content):
+              with tempfile.TemporaryDirectory() as directory:
+                  src = Path(directory)/'cover'
+                  src.write_bytes(raw)
+                  put = s3('put-object','--key',key,'--body',str(src),'--content-type',content,'--cache-control','public, max-age=31536000, immutable','--if-none-match','*')
+                  if put.returncode and 'PreconditionFailed' not in put.stderr:
+                      raise RuntimeError('Falha na gravação R2')
+                  listed = s3('list-objects-v2','--prefix',key,'--max-keys','1','--output','json')
+                  if listed.returncode or not any(item['Key']==key and item['Size']==len(raw) for item in json.loads(listed.stdout).get('Contents',[])):
+                      raise RuntimeError('Objeto não listado no bucket')
           allowed = {
               'raw.githubusercontent.com': ('/lovacademy/cafe-com-ia/',),
               'cafecomia.cc': ('/covers/editorial/',),
               'assets.lovable.dev': ('/content/',),
+              'userimg-assets-eu.customeriomail.com': ('/images/client-env-165734/',),
               'images.ctfassets.net': ('/kftzwdyauwt9/','/j22is2dtoxu1/','/2h488pz7kgfv/','/8su2tbn87fck/','/3091ajzcmzlr/'),
               'about.fb.com': ('/wp-content/uploads/','/br/wp-content/uploads/'),
               'muse.ai': ('/images/',),
@@ -108,10 +136,11 @@ jobs:
                           else:
                               raise ValueError('não foi possível otimizar')
                           content,extension = 'image/webp','webp'
-                  expected = 'https://assets.cafecomia.cc/covers/' + hashlib.sha256(raw).hexdigest()+'.'+extension
+                  key = 'covers/' + hashlib.sha256(raw).hexdigest()+'.'+extension
+                  expected = 'https://assets.cafecomia.cc/' + key
                   if mode == 'upload':
-                      result = json.loads(get(upload, 20000, {'Authorization':'Bearer '+token,'Content-Type':content},raw))
-                      if result.get('url') != expected or get(expected, 351*1024) != raw:
+                      store(key, raw, content)
+                      if get(expected, 351*1024) != raw:
                           raise ValueError('arquivo público não confere')
                   print(('R2_OK ' if mode == 'upload' else 'R2_DRY ') +json.dumps({'request_id':request_id,'slug':slug,'url':expected}, ensure_ascii=True), flush=True)
               except urllib.error.HTTPError as e:
