@@ -1,22 +1,10 @@
 {
-  "request_id": "covers-20261205-0613",
+  "request_id": "covers-20261205-0614",
   "mode": "upload",
   "images": [
     {
       "slug": "chatgpt-pro-ganha-sugestoes-de-proximas-mensagens-sem-gastar-creditos",
-      "source_url": "https://images.ctfassets.net/j22is2dtoxu1/7H6QpzVRmwrExprzJnCNkd/4e2d9b770772342dfe6dcff4c9ff3c3f/composer-predictions-overview.png"
-    },
-    {
-      "slug": "gemini-4-ganha-cache-de-ate-12-horas-para-reaproveitar-instrucoes-na-api",
-      "source_url": "https://storage.googleapis.com/gweb-uniblog-publish-prod/images/Homepage.width-1300.png"
-    },
-    {
-      "slug": "chatgpt-permite-fixar-seus-recursos-favoritos-na-barra-do-celular",
-      "source_url": "https://raw.githubusercontent.com/lovacademy/cafe-com-ia/91827fa64f62a761170fa27d0f80d97b9b397e05/public/covers/editorial/chatgpt-atalhos-degrade-20261204.webp"
-    },
-    {
-      "slug": "lovable-permite-visualizar-arquivos-do-notion-figma-e-microsoft-office-no-chat",
-      "source_url": "https://raw.githubusercontent.com/lovacademy/cafe-com-ia/7add6cb1519398b8b86faf6dff0666de59b77b4a/public/covers/editorial/lovable-notion-20261204.webp"
+      "source_url": "https://images.ctfassets.net/kftzwdyauwt9/2gaU36M4HL9PFXBv0FdyPk/2ae5f8690a74d75681e6a51ed3b3fcfb/image__8_.png?fm=webp&q=90&w=1080"
     }
   ]
 }
