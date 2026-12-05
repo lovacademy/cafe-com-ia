@@ -1,30 +1,26 @@
 {
-  "request_id": "covers-20261205-0813",
+  "request_id": "covers-20261205-0843",
   "mode": "upload",
   "images": [
     {
-      "slug": "lovable-permite-criar-paineis-looker-com-acesso-individual-aos-dados",
-      "source_url": "https://assets.lovable.dev/content/news/covers/how-lovable-secures-connected-data.png"
+      "slug": "codex-passa-a-compartilhar-conexoes-mcp-por-padrao",
+      "source_url": "https://i.vimeocdn.com/video/2146771305-b45650996e885a457a912658026b9ae3ee285b803161756ed7ec4c853c2a0530-d?f=webp"
     },
     {
-      "slug": "seu-site-na-lovable-agora-redireciona-automaticamente-para-o-dominio-principal-a7ff85e8b8",
-      "source_url": "https://cafecomia.cc/covers/editorial/lovable-dominio-20261130.webp"
+      "slug": "encontre-seus-conectores-personalizados-e-servidores-mcp-em-um-so-lugar-na-lovable-62bfc8c0b0",
+      "source_url": "https://assets.lovable.dev/content/news/covers/integration-blog-post-asset.jpg"
     },
     {
-      "slug": "use-o-codex-para-investigar-erros-que-acontecem-depois-do-deploy-4e78459bac",
-      "source_url": "https://cafecomia.cc/covers/editorial/codex-deploy-20261130.webp"
+      "slug": "a-lovable-pode-criar-uma-conta-temporaria-para-testar-paginas-com-login-2c5452fcde",
+      "source_url": "https://cafecomia.cc/covers/editorial/lovable-login-20261130.webp"
     },
     {
-      "slug": "crie-paineis-de-vendas-conectados-ao-magento-e-squarespace-na-lovable-0236eea6db",
-      "source_url": "https://cafecomia.cc/covers/editorial/lovable-magento-20261130.webp"
+      "slug": "como-economizar-creditos-de-ia-no-figma-sem-deixar-de-usar-os-recursos-8f8032833b",
+      "source_url": "https://cdn.sanity.io/images/599r6htc/regionalized/255ff11c75a280f55f081df370bd3d1cbc90fa59-2564x1444.png?auto=format&dpr=2&fit=max&q=75&w=1080"
     },
     {
-      "slug": "conheca-o-muse-agente-pessoal-da-meta-que-tambem-funciona-no-whatsapp-76df86539a",
-      "source_url": "https://cafecomia.cc/covers/editorial/muse-meta-20261130.webp"
-    },
-    {
-      "slug": "mapas-do-google-integrados-a-lovable-agora-funcionam-no-seu-dominio-personalizado-2c0759b191",
-      "source_url": "https://cafecomia.cc/covers/editorial/lovable-google-maps-20261130.webp"
+      "slug": "claude-ship-pode-revisar-corrigir-e-aprovar-pull-requests-do-github-d179140dd6",
+      "source_url": "https://assets.claude.com/2a72b687af32e0d798bd2859b12576be1f607f13.png"
     }
   ]
 }
