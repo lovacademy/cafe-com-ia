@@ -19,7 +19,8 @@ def api(action,data):
 def command(*args):
     subprocess.run(args,check=True)
 def fixture():
-    return {"date":"2026-12-03","publish_at":"2026-12-04T09:00:00-03:00","state":None,"posts":[{"slug":"teste-editorial","title":"Uma novidade de IA para conhecer","summary":"Este é apenas um teste local do template.","paragraphs":["Este é um teste da estrutura do boletim."],"image_url":None}]}
+    text="A Meta anunciou conectores do Muse para Shopee, Magalu e lojas que utilizam a VTEX. A ideia é pedir ao agente que procure um produto dentro de um orçamento e compare alternativas sem abrir várias páginas manualmente.\n\nPor exemplo, você pode informar que procura um fone de ouvido e estabelecer um valor máximo. A disponibilidade dos recursos depende da liberação gradual dos conectores; revise valores, condições e ofertas antes de decidir. A decisão final da compra continua com o usuário."
+    return {"date":"2026-12-03","publish_at":"2026-12-04T09:00:00-03:00","state":None,"posts":[{"slug":"teste-muse","title":"Muse ganha conectores de compras no Brasil","summary":text,"paragraphs":text.split("\n\n"),"image_url":None}]}
 def editorial(edition, preview):
     posts=edition["posts"]
     if not posts:raise SystemExit("No previous-day published posts; no video")
