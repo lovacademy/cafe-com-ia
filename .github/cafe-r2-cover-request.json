@@ -1,10 +1,30 @@
 {
-  "request_id": "covers-20261205-0614",
+  "request_id": "covers-20261205-0643",
   "mode": "upload",
   "images": [
     {
-      "slug": "chatgpt-pro-ganha-sugestoes-de-proximas-mensagens-sem-gastar-creditos",
-      "source_url": "https://images.ctfassets.net/kftzwdyauwt9/2gaU36M4HL9PFXBv0FdyPk/2ae5f8690a74d75681e6a51ed3b3fcfb/image__8_.png?fm=webp&q=90&w=1080"
+      "slug": "chatgpt-work-agora-pode-entrar-em-sites-com-o-1password",
+      "source_url": "https://images.ctfassets.net/2h488pz7kgfv/jaCxdJq2cVMfmnQbgoTae/6367f37ae722a2607523560d7bc61e69/opengraph-1password-for-agents.webp"
+    },
+    {
+      "slug": "mistral-lanca-clipstral-para-pesquisar-imagens-e-videos-com-texto",
+      "source_url": "https://mistral.ai/_astro/Thumbnail-Blog-%20Clipstral_Z7R0PO.webp"
+    },
+    {
+      "slug": "amazon-lanca-ergo-modelo-de-ia-para-programacao-com-pesos-disponiveis",
+      "source_url": "https://assets.aboutamazon.com/6b/67/1ebd35c1479095515c9910b81bb5/amazon-ergo-amazon-news.jpg"
+    },
+    {
+      "slug": "chatgpt-agora-permite-editar-plugins-sem-iniciar-uma-conversa",
+      "source_url": "https://images.ctfassets.net/kftzwdyauwt9/6VfBpuEFp1gCvLGwxdmrPi/4a60c7f426acbabf45757df4812aaf21/image.png?w=1600&h=900&fit=fill"
+    },
+    {
+      "slug": "o-que-acontece-quando-voce-conecta-seu-instagram-a-nova-ia-da-meta",
+      "source_url": "https://about.fb.com/wp-content/uploads/2026/09/Introducing-Muse_-Personal-AI-Agent_SocialShare.jpg?w=1200"
+    },
+    {
+      "slug": "gemini-api-permite-mudar-instrucoes-e-ferramentas-durante-uma-conversa",
+      "source_url": "https://storage.googleapis.com/gweb-uniblog-publish-prod/images/GeminiAPI_SocialShare.width-1300.jpg"
     }
   ]
 }
