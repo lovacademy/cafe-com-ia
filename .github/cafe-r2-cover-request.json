@@ -1,22 +1,14 @@
 {
-  "request_id": "covers-20261205-0913",
+  "request_id": "covers-20261205-0943",
   "mode": "upload",
   "images": [
     {
-      "slug": "chatgpt-gpt62-chat-tab",
-      "source_url": "https://images.ctfassets.net/j22is2dtoxu1/1gnKW6ZHImI69W10329ZKE/d878efd57cbcdc4b8f37c33602c076fd/Europa_16x9_Static.png?fm=webp&q=80&w=1344"
+      "slug": "gemini-mac-computer-use",
+      "source_url": "https://storage.googleapis.com/gweb-uniblog-publish-prod/images/hero_header_CU_copy.width-1600.format-webp.webp"
     },
     {
-      "slug": "lovable-contentstack-webflow-connectors",
-      "source_url": "https://assets.lovable.dev/content/news/covers/app-user-connectors.png"
-    },
-    {
-      "slug": "claude-code-mcp-server-skills-beta",
-      "source_url": "https://claude.com/resources/articles/skills/opengraph-image/og"
-    },
-    {
-      "slug": "lovable-elevenlabs-speech-music",
-      "source_url": "https://assets.lovable.dev/content/news/covers/connectors-2-2-.png"
+      "slug": "claude-artifacts-install-desktop-apps",
+      "source_url": "https://assets.claude.com/b79fdaacb4bebc3752c9cf51eecf1304984e7278.png"
     }
   ]
 }
