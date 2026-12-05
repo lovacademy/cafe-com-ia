@@ -1,0 +1,43 @@
+name: Preserve approved Café com IA voice
+on:
+  push:
+    branches: [test/voxcpm2-ptbr]
+    paths: ['.github/workflows/voxcpm2-preserve-voice.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  preserve:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: voxcpm2-ptbr-audio
+          github-token: ${{ github.token }}
+          run-id: 47485927351
+          path: /tmp/approved-cafe-voice
+      - name: Verify and archive the original approved sample
+        run: |
+          python - <<'PY'
+          import json, pathlib, wave, hashlib, shutil
+          src=pathlib.Path('/tmp/approved-cafe-voice')
+          meta=json.loads((src/'metadata.json').read_text())
+          assert meta['model']=='openbmb/VoxCPM2' and meta['seed']==42 and meta['sample_rate']==48000
+          wav=src/'gemini-voxcpm2.wav'
+          with wave.open(str(wav)) as w:
+              assert w.getframerate()==48000 and w.getnframes()>480000
+          dest=pathlib.Path('services/youtube/voice')
+          dest.mkdir(parents=True, exist_ok=True)
+          shutil.copyfile(wav,dest/'cafe-approved.wav')
+          meta['sha256']=hashlib.sha256(wav.read_bytes()).hexdigest()
+          meta['source_run']=47485927351
+          (dest/'cafe-approved.json').write_text(json.dumps(meta,ensure_ascii=False,indent=2))
+          print('Archived reference SHA256:',meta['sha256'])
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add services/youtube/voice/
+          git commit -m "Archive approved original VoxCPM2 voice reference"
+          git push origin HEAD:refs/heads/test/voxcpm2-ptbr
