@@ -1,30 +1,14 @@
 {
-  "request_id": "covers-20261205-0713",
+  "request_id": "covers-20261205-0743",
   "mode": "upload",
   "images": [
     {
       "slug": "lovable-permite-limitar-os-creditos-gastos-por-cada-automacao",
-      "source_url": "https://assets.lovable.dev/content/news/simplifying-billing/billing-spend-breakdown.png"
+      "source_url": "https://assets.lovable.dev/content/news/covers/agent-launch-queuing_-blog-in-app-notification-and-socials.png"
     },
     {
-      "slug": "conecte-ferramentas-ao-seu-projeto-lovable-sem-gastar-creditos",
-      "source_url": "https://assets.lovable.dev/content/news/how-we-made-lovable-apps-work-with-the-rest-of-your-stack/connectors-marketplace.png"
-    },
-    {
-      "slug": "muse-agente-de-ia-da-meta-chega-ao-brasil-e-funciona-em-portugues",
-      "source_url": "https://about.fb.com/br/wp-content/uploads/sites/11/2026/12/Jolly-Brasil-16x9-1.png?w=1200"
-    },
-    {
-      "slug": "programe-tarefas-recorrentes-com-o-github-copilot-no-jetbrains",
-      "source_url": "https://raw.githubusercontent.com/lovacademy/cafe-com-ia/bc4841499d91173d9e2cedba5df20a9066f1c3b8/public/covers/editorial/copilot-jetbrains-editor-20261201.webp"
-    },
-    {
-      "slug": "claude-organiza-varias-tarefas-ao-mesmo-tempo-em-uma-unica-conversa-para-equipes",
-      "source_url": "https://raw.githubusercontent.com/lovacademy/cafe-com-ia/ab1c32231342cf775e3f435e74057d88761c8ca8/public/covers/editorial/claude-parallel-tasks-20261201.webp"
-    },
-    {
-      "slug": "veja-o-que-o-muse-ia-da-meta-pode-fazer",
-      "source_url": "https://raw.githubusercontent.com/lovacademy/cafe-com-ia/32138a346898b22d89d814f75133b77236c996cd/public/covers/editorial/muse-meta-editor-20261201.webp"
+      "slug": "ia-da-meta-pode-comparar-precos-na-shopee-e-no-magalu-veja-como-funciona",
+      "source_url": "https://muse.ai/images/landing/brand/og-image.jpg?v=3"
     }
   ]
 }
