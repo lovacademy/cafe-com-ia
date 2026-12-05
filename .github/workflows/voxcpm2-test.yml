@@ -1,0 +1,39 @@
+name: VoxCPM2 — teste de narração PT-BR
+on:
+  push:
+    branches: [test/voxcpm2-ptbr]
+    paths:
+      - '.github/workflows/voxcpm2-test.yml'
+      - 'services/youtube/voxcpm2_test.py'
+permissions:
+  contents: read
+jobs:
+  audio:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      PYTHONUNBUFFERED: '1'
+      HF_HUB_DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install CPU PyTorch and original VoxCPM2
+        run: |
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch torchaudio
+          python -m pip install "git+https://github.com/OpenBMB/VoxCPM.git@300e4260b509066151d623dc9c0aa922cf82232b"
+      - name: Generate genuine VoxCPM2 narration on CPU
+        run: python services/youtube/voxcpm2_test.py
+      - name: Encode MP3 and inspect audio
+        run: |
+          ffmpeg -hide_banner -loglevel error -y -i out/voxcpm2-test/gemini-voxcpm2.wav -codec:a libmp3lame -b:a 192k out/voxcpm2-test/gemini-voxcpm2.mp3
+          ffprobe -v error -show_entries stream=codec_name,sample_rate:format=duration,size -of json out/voxcpm2-test/gemini-voxcpm2.mp3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voxcpm2-ptbr-audio
+          path: out/voxcpm2-test/
+          if-no-files-found: error
+          retention-days: 7
