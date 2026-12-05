@@ -67,20 +67,8 @@ def render(edition,script):
             page.close()
         browser.close()
 def audio(script,preview):
-    text="Bom dia! Este é o Café com IA. Confira as notícias de ontem. "+" ".join(x["text"] for x in script["segments"])+" Mais informações em café com IA ponto c c."
-    (OUT/"script.txt").write_text(text)
-    if preview:
-        command("espeak-ng","-v","pt-br","-f",str(OUT/"script.txt"),"-w",str(OUT/"preview.wav"))
-        command("ffmpeg","-y","-loglevel","error","-i",str(OUT/"preview.wav"),str(OUT/"audio.mp3"));return
-    engine=env("CAFE_TTS_ENGINE")
-    if engine!="elevenlabs_official":raise SystemExit("Reader CLI cannot be enabled for public export without provider permission. Configure an authorized engine.")
-    voice=env("ELEVENLABS_VOICE_ID")
-    if not re.fullmatch(r"[A-Za-z0-9_-]+",voice):raise ValueError("Voice ID invalid")
-    # Official TTS API only; never extract or log private app credentials.
-    r=requests.post("https://api.elevenlabs.io/v1/text-to-speech/"+voice,json={"text":text,"model_id":"eleven_multilingual_v2"},headers={"xi-api-key":env("ELEVENLABS_API_KEY"),"accept":"audio/mpeg"},timeout=180,allow_redirects=False)
-    r.raise_for_status()
-    if not r.headers.get("content-type","").startswith("audio/"):raise ValueError("TTS did not return audio")
-    (OUT/"audio.mp3").write_bytes(r.content)
+    from voxcpm_voice import narrate
+    narrate([x["text"] for x in script["segments"]],OUT)
 def render_video():
     command("ffmpeg","-y","-loglevel","error","-loop","1","-framerate","25","-i",str(OUT/"screen.png"),"-i",str(OUT/"audio.mp3"),"-c:v","libx264","-preset","fast","-tune","stillimage","-pix_fmt","yuv420p","-c:a","aac","-b:a","160k","-af","loudnorm=I=-16:TP=-1.5:LRA=11","-shortest","-movflags","+faststart",str(OUT/"video.mp4"))
     command("ffprobe","-v","error","-show_entries","format=duration,size","-of","json",str(OUT/"video.mp4"))
@@ -119,6 +107,10 @@ def upload(edition,script,headers):
     api("record",{"date":date,"video_id":video,"state":"scheduled"})
     print("Scheduled",video,actual["publishAt"])
 def main():
+    if "--oauth-check" in sys.argv:
+        oauth()
+        print("YouTube channel verified; no video uploaded")
+        return
     preview="--fixture" in sys.argv
     edition=fixture() if preview else api("edition",{})
     if not edition["posts"]:print("No articles yesterday");return
