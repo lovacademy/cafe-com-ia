@@ -21,6 +21,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Install and verify FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          ffmpeg -version
+          ffprobe -version
       - name: Install CPU PyTorch and original VoxCPM2
         run: |
           python -m pip install --index-url https://download.pytorch.org/whl/cpu torch torchaudio
@@ -32,6 +38,7 @@ jobs:
           ffmpeg -hide_banner -loglevel error -y -i out/voxcpm2-test/gemini-voxcpm2.wav -codec:a libmp3lame -b:a 192k out/voxcpm2-test/gemini-voxcpm2.mp3
           ffprobe -v error -show_entries stream=codec_name,sample_rate:format=duration,size -of json out/voxcpm2-test/gemini-voxcpm2.mp3
       - uses: actions/upload-artifact@v4
+        if: ${{ always() && hashFiles('out/voxcpm2-test/*.wav') != '' }}
         with:
           name: voxcpm2-ptbr-audio
           path: out/voxcpm2-test/
