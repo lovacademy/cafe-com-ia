@@ -193,6 +193,7 @@ export function Timeline({initial,mode="feed",topic="",query="",showNewsletter=t
  const router=useRouter();const auth=useAuth();const showSignup=showNewsletter&&auth.ready&&!auth.session?.username&&!auth.session?.newsletter_active;
  const [posts,setPosts]=useState(initial),[offset,setOffset]=useState(startOffset+initial.length),[more,setMore]=useState(initial.length===pageSize),[busy,setBusy]=useState(false),[error,setError]=useState("");const sentinel=useRef<HTMLDivElement>(null),loading=useRef(false),pendingFeed=useRef<AbortController|null>(null);const [restore,setRestore]=useState<FeedReturn|null>(null);const timeline=useRef<HTMLDivElement>(null);
  useEffect(()=>()=>{pendingFeed.current?.abort();pendingFeed.current=null;loading.current=false;},[]);
+ useEffect(()=>{pendingFeed.current?.abort();pendingFeed.current=null;loading.current=false;setBusy(false);setPosts(initial);setOffset(startOffset+initial.length);setMore(initial.length===pageSize);},[initial,startOffset]);
  async function load(){if(loading.current||!more)return;loading.current=true;const controller=new AbortController();pendingFeed.current=controller;setBusy(true);setError("");try{const rows=await feed(mode,topic,query,offset,controller.signal);if(controller.signal.aborted)return;setOffset(v=>v+rows.length);setPosts(v=>{const ids=new Set(v.map(p=>p.id));return [...v,...rows.filter(p=>!ids.has(p.id))];});setMore(rows.length===pageSize);}catch(e){if(!controller.signal.aborted)setError(e instanceof Error?e.message:"Erro ao carregar.");}finally{if(pendingFeed.current===controller){pendingFeed.current=null;loading.current=false;if(!controller.signal.aborted)setBusy(false);}}}
  useEffect(()=>{
   function recover(persisted=false){
@@ -201,7 +202,7 @@ export function Timeline({initial,mode="feed",topic="",query="",showNewsletter=t
   try{explicit=sessionStorage.getItem("cafe-feed-return-explicit")===saved.slug;sessionStorage.removeItem("cafe-feed-return-explicit");const ref=new URL(document.referrer);fromArticle=ref.origin===location.origin&&ref.pathname==="/noticia/"+saved.slug;}catch{}
   const back=performance.getEntriesByType("navigation").some(n=>(n as PerformanceNavigationTiming).type==="back_forward");
   if((explicit||fromArticle||back||persisted||pendingFeedReturn===saved)&&(!saved.entryKey||!currentEntryKey()||saved.entryKey===currentEntryKey())){
-   if(Array.isArray(saved.posts)&&saved.posts.some(p=>p.slug===saved.slug)){setPosts(saved.posts);setOffset(saved.offset);setMore(saved.more??true);}
+   // Restore position, never restore old article objects after editorial withdrawal.
    setError("");setBusy(false);setRestore({...saved});pendingFeedReturn=null;try{sessionStorage.removeItem(FEED_RETURN);}catch{}
   }
   }
@@ -224,7 +225,7 @@ export function Timeline({initial,mode="feed",topic="",query="",showNewsletter=t
   const slug=card?.dataset.feedSlug;if(!slug||!card)return;
   const direct=target.closest<HTMLAnchorElement>("a[href]");const link=direct??(mobileCardClick(e,target)?card.querySelector<HTMLAnchorElement>("h2 a[href]"):null);
   if(!link||link.origin!==location.origin||link.pathname!=="/noticia/"+slug||link.target&&link.target!=="_self")return;
-  const snapshot:FeedReturn={path:location.pathname+location.search,slug,top:card.getBoundingClientRect().top,offset,scrollY:window.scrollY,at:Date.now(),entryKey:currentEntryKey(),posts,more};
+  const snapshot:FeedReturn={path:location.pathname+location.search,slug,top:card.getBoundingClientRect().top,offset,scrollY:window.scrollY,at:Date.now(),entryKey:currentEntryKey(),more};
   pendingFeedReturn=snapshot;
   try{const serialized=JSON.stringify(snapshot);sessionStorage.setItem(FEED_RETURN,serialized.length<700000?serialized:JSON.stringify({...snapshot,posts:undefined}));}catch{}
   e.preventDefault();void router.navigate({to:"/noticia/$slug",params:{slug},hash:link.hash.slice(1)}).catch(()=>{window.location.assign(link.href);});
