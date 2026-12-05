@@ -5,3 +5,6 @@ export function safeReturnPath(value:unknown):string{
 }
 function base64url(bytes:Uint8Array){return btoa(String.fromCharCode(...bytes)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
 export async function newPkce(){const verifier=base64url(crypto.getRandomValues(new Uint8Array(32)));const challenge=base64url(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(verifier))));return {verifier,challenge};}
+
+// Temporary SMTP incident: keep Google login and existing sessions; pause email OTP entry.
+export const EMAIL_CODE_LOGIN_ENABLED:boolean=false;
