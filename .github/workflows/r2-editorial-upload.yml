@@ -53,9 +53,14 @@ jobs:
           rows = m['images']
           if not isinstance(request_id,str) or not re.fullmatch('[a-z0-9-]{4,80}', request_id) or mode not in ('verify','probe','upload') or not isinstance(rows,list) or not 1<=len(rows)<=12:
               raise SystemExit('Identificador, modo ou lote inválido.')
-          if mode in ('probe','upload') and (not all(os.environ.get(key) for key in ('AWS_ACCESS_KEY_ID','AWS_SECRET_ACCESS_KEY')) or not re.fullmatch(r'https://[a-f0-9]{32}(?:\.(?:eu|fedramp))?\.r2\.cloudflarestorage\.com',endpoint)):
-              print('::error::Credenciais R2 ou endereço S3 ausentes/inválidos.', flush=True)
-              raise SystemExit(1)
+          if mode in ('probe','upload'):
+              absent = [label for env, label in (('AWS_ACCESS_KEY_ID','CAFE_R2_ACCESS_KEY_ID'),('AWS_SECRET_ACCESS_KEY','CAFE_R2_SECRET_ACCESS_KEY'),('R2_ENDPOINT','CAFE_R2_ENDPOINT')) if not os.environ.get(env)]
+              if absent:
+                  print('::error::GitHub Actions não recebeu: '+', '.join(absent), flush=True)
+                  raise SystemExit(1)
+              if not re.fullmatch(r'https://[a-f0-9]{32}(?:\.(?:eu|fedramp))?\.r2\.cloudflarestorage\.com',endpoint):
+                  print('::error::CAFE_R2_ENDPOINT não contém uma URL S3 válida do Cloudflare.', flush=True)
+                  raise SystemExit(1)
           def s3(operation, *args):
               return subprocess.run(['aws','--no-cli-pager','--endpoint-url',endpoint,'s3api',operation,'--bucket',bucket,*args],capture_output=True,text=True,timeout=35)
           if mode == 'probe':
