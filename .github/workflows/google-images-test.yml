@@ -1,0 +1,17 @@
+name: Google Images adapter test
+on:
+  pull_request:
+    paths: ['services/editorial/**','.github/workflows/google-images-test.yml']
+permissions:
+  contents: read
+jobs:
+  google-images:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install Pillow==12.1.1
+      - run: python services/editorial/test_google_images.py
+      - run: python services/youtube/test_reader_adapter.py

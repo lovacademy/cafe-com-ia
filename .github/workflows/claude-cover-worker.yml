@@ -20,6 +20,13 @@ jobs:
       - run: pip install Pillow==12.1.1
       - name: Pesquisar e anexar capa
         env:
+          SERPAPI_API_KEY: ${{ secrets.SERPAPI_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           CAFE_AUTOMATION_TOKEN: ${{ secrets.CAFE_AUTOMATION_TOKEN }}
         run: python services/editorial/cover_worker.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: google-image-leads
+          path: out/editorial/google-image-leads.json
+          retention-days: 7
