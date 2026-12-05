@@ -55,7 +55,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 90
   render:
-    if: github.event_name != 'push'
+    if: github.event_name != 'push' || github.event.head_commit.message == 'Authorize episode 001 revised narration once'
     needs: prepare
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -90,10 +90,12 @@ jobs:
           name: cafe-youtube-edition
           path: |
             out/youtube/video.mp4
+            out/youtube/audio-review.mp3
             out/youtube/thumbnail.jpg
             out/youtube/youtube-package.json
           retention-days: 90
   own-voice:
+    if: github.event_name != 'push' || github.event.head_commit.message != 'Authorize episode 001 revised narration once'
     needs: prepare
     runs-on: ubuntu-24.04
     timeout-minutes: 70

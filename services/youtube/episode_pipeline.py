@@ -13,7 +13,7 @@ OUT=pathlib.Path("out/youtube")
 OUT.mkdir(parents=True,exist_ok=True)
 VOICE="r3KkFedJ4n8aabIZ0RFQ"
 MODEL="eleven_flash_v2_5"
-RATE=2.25 # conservative observed connector estimate for this exact voice
+RATE=0.50 # conservative direct-API rate: observed 259 credits for 577 characters (~0.45); keep 1500 hard estimate cap
 CAP=1500
 RESERVE=9000
 OPEN="Bom dia. Seja bem-vindo ao Café com IA. Preparado para receber sua Dose Diária? Não esqueça de deixar o seu like e se inscrever no canal."
@@ -321,6 +321,7 @@ def paid(name,text,prefix):
     if not r.content or not r.headers.get("content-type","").startswith("audio/"):raise RuntimeError("Paid request did not return audio; reconcile history")
     p=save(name,r.content,prefix)
     save(name+".receipt.json",jsonbytes({**info,"request_id":r.headers.get("request-id"),"character_cost":r.headers.get("character-cost"),"audio_sha256":hashlib.sha256(r.content).hexdigest()}),prefix)
+    print("Paid audio saved:",name,"API character_cost",r.headers.get("character-cost"),"estimated ceiling",estimate,flush=True)
     return p
 def render():
     preflight()
@@ -331,6 +332,7 @@ def render():
     total=0
     for name,txt,prefix in [("opening.mp3",OPEN,fixed),("news.mp3",script["body"],PREFIX),("closing.mp3",CLOSE,fixed)]:
         if get(prefix+"/"+name+".enc") is None:total+=math.ceil(len(txt)*RATE)
+    print("New paid audio estimate",total,"credits; episode cap",CAP,flush=True)
     if total>CAP:raise RuntimeError("Combined paid requests exceed episode cap")
     if total:check_subscription(total)
     opening=paid("opening.mp3",OPEN,fixed)
@@ -342,8 +344,24 @@ def render():
         run("ffmpeg","-y","-v","error","-i",str(opening),"-i",str(news),"-i",str(closing),"-filter_complex","[0:a][1:a][2:a]concat=n=3:v=0:a=1,loudnorm=I=-16:TP=-1.5:LRA=7[a]","-map","[a]","-ar","48000","-c:a","pcm_s24le",str(tmp))
         return tmp.read_bytes()
     wav=stage("audio.wav",master)
+    original_seconds=duration(wav)
+    if original_seconds<=0:raise RuntimeError("Invalid audio duration")
+    # Adjust only the existing mastered audio, never buy another take for timing.
+    if original_seconds>179 or original_seconds<165:
+        factor=max(0.88,min(1.30,original_seconds/177.5))
+        def fit():
+            tmp=OUT/"duration-fit.tmp.wav"
+            run("ffmpeg","-y","-v","error","-i",str(wav),"-af",f"atempo={factor:.8f}","-ar","48000","-c:a","pcm_s24le",str(tmp))
+            return tmp.read_bytes()
+        wav=stage("audio-fit.wav",fit)
     seconds=duration(wav)
-    if seconds<=0 or seconds>179.5:raise RuntimeError("Narration exceeds three-minute maximum; no automatic paid regeneration")
+    print("Narration duration raw",original_seconds,"final",seconds,flush=True)
+    if seconds<=0 or seconds>179.5:raise RuntimeError("Narration exceeds three-minute maximum; original paid audio preserved; no automatic paid regeneration")
+    def listening_copy():
+        tmp=OUT/"audio-review.tmp.mp3"
+        run("ffmpeg","-y","-v","error","-i",str(wav),"-c:a","libmp3lame","-b:a","192k",str(tmp))
+        return tmp.read_bytes()
+    stage("audio-review.mp3",listening_copy)
     def video():
         tmp=OUT/"video.tmp.mp4"
         run("ffmpeg","-y","-v","error","-loop","1","-framerate","25","-i",str(OUT/"thumbnail.png"),"-i",str(wav),"-c:v","libx264","-preset","fast","-tune","stillimage","-pix_fmt","yuv420p","-c:a","aac","-b:a","192k","-shortest","-movflags","+faststart",str(tmp))
