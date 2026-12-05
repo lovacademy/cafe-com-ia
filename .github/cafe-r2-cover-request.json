@@ -1,14 +1,10 @@
 {
-  "request_id": "covers-20261205-0943",
+  "request_id": "covers-20261205-1813",
   "mode": "upload",
   "images": [
     {
-      "slug": "gemini-mac-computer-use",
-      "source_url": "https://storage.googleapis.com/gweb-uniblog-publish-prod/images/hero_header_CU_copy.width-1600.format-webp.webp"
-    },
-    {
-      "slug": "claude-artifacts-install-desktop-apps",
-      "source_url": "https://assets.claude.com/b79fdaacb4bebc3752c9cf51eecf1304984e7278.png"
+      "slug": "claude-code-agora-instala-plugins-diretamente-do-github",
+      "source_url": "https://assets.claude.com/81805a2d45f087f2cc153168759f8bf015706b04.png"
     }
   ]
 }
