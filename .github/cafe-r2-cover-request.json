@@ -1,14 +1,30 @@
 {
-  "request_id": "covers-20261205-0743",
+  "request_id": "covers-20261205-0813",
   "mode": "upload",
   "images": [
     {
-      "slug": "lovable-permite-limitar-os-creditos-gastos-por-cada-automacao",
-      "source_url": "https://assets.lovable.dev/content/news/covers/agent-launch-queuing_-blog-in-app-notification-and-socials.png"
+      "slug": "lovable-permite-criar-paineis-looker-com-acesso-individual-aos-dados",
+      "source_url": "https://assets.lovable.dev/content/news/covers/how-lovable-secures-connected-data.png"
     },
     {
-      "slug": "ia-da-meta-pode-comparar-precos-na-shopee-e-no-magalu-veja-como-funciona",
-      "source_url": "https://muse.ai/images/landing/brand/og-image.jpg?v=3"
+      "slug": "seu-site-na-lovable-agora-redireciona-automaticamente-para-o-dominio-principal-a7ff85e8b8",
+      "source_url": "https://cafecomia.cc/covers/editorial/lovable-dominio-20261130.webp"
+    },
+    {
+      "slug": "use-o-codex-para-investigar-erros-que-acontecem-depois-do-deploy-4e78459bac",
+      "source_url": "https://cafecomia.cc/covers/editorial/codex-deploy-20261130.webp"
+    },
+    {
+      "slug": "crie-paineis-de-vendas-conectados-ao-magento-e-squarespace-na-lovable-0236eea6db",
+      "source_url": "https://cafecomia.cc/covers/editorial/lovable-magento-20261130.webp"
+    },
+    {
+      "slug": "conheca-o-muse-agente-pessoal-da-meta-que-tambem-funciona-no-whatsapp-76df86539a",
+      "source_url": "https://cafecomia.cc/covers/editorial/muse-meta-20261130.webp"
+    },
+    {
+      "slug": "mapas-do-google-integrados-a-lovable-agora-funcionam-no-seu-dominio-personalizado-2c0759b191",
+      "source_url": "https://cafecomia.cc/covers/editorial/lovable-google-maps-20261130.webp"
     }
   ]
 }
