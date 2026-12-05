@@ -1,30 +1,30 @@
 {
-  "request_id": "covers-20261205-0643",
+  "request_id": "covers-20261205-0713",
   "mode": "upload",
   "images": [
     {
-      "slug": "chatgpt-work-agora-pode-entrar-em-sites-com-o-1password",
-      "source_url": "https://images.ctfassets.net/2h488pz7kgfv/jaCxdJq2cVMfmnQbgoTae/6367f37ae722a2607523560d7bc61e69/opengraph-1password-for-agents.webp"
+      "slug": "lovable-permite-limitar-os-creditos-gastos-por-cada-automacao",
+      "source_url": "https://assets.lovable.dev/content/news/simplifying-billing/billing-spend-breakdown.png"
     },
     {
-      "slug": "mistral-lanca-clipstral-para-pesquisar-imagens-e-videos-com-texto",
-      "source_url": "https://mistral.ai/_astro/Thumbnail-Blog-%20Clipstral_Z7R0PO.webp"
+      "slug": "conecte-ferramentas-ao-seu-projeto-lovable-sem-gastar-creditos",
+      "source_url": "https://assets.lovable.dev/content/news/how-we-made-lovable-apps-work-with-the-rest-of-your-stack/connectors-marketplace.png"
     },
     {
-      "slug": "amazon-lanca-ergo-modelo-de-ia-para-programacao-com-pesos-disponiveis",
-      "source_url": "https://assets.aboutamazon.com/6b/67/1ebd35c1479095515c9910b81bb5/amazon-ergo-amazon-news.jpg"
+      "slug": "muse-agente-de-ia-da-meta-chega-ao-brasil-e-funciona-em-portugues",
+      "source_url": "https://about.fb.com/br/wp-content/uploads/sites/11/2026/12/Jolly-Brasil-16x9-1.png?w=1200"
     },
     {
-      "slug": "chatgpt-agora-permite-editar-plugins-sem-iniciar-uma-conversa",
-      "source_url": "https://images.ctfassets.net/kftzwdyauwt9/6VfBpuEFp1gCvLGwxdmrPi/4a60c7f426acbabf45757df4812aaf21/image.png?w=1600&h=900&fit=fill"
+      "slug": "programe-tarefas-recorrentes-com-o-github-copilot-no-jetbrains",
+      "source_url": "https://raw.githubusercontent.com/lovacademy/cafe-com-ia/bc4841499d91173d9e2cedba5df20a9066f1c3b8/public/covers/editorial/copilot-jetbrains-editor-20261201.webp"
     },
     {
-      "slug": "o-que-acontece-quando-voce-conecta-seu-instagram-a-nova-ia-da-meta",
-      "source_url": "https://about.fb.com/wp-content/uploads/2026/09/Introducing-Muse_-Personal-AI-Agent_SocialShare.jpg?w=1200"
+      "slug": "claude-organiza-varias-tarefas-ao-mesmo-tempo-em-uma-unica-conversa-para-equipes",
+      "source_url": "https://raw.githubusercontent.com/lovacademy/cafe-com-ia/ab1c32231342cf775e3f435e74057d88761c8ca8/public/covers/editorial/claude-parallel-tasks-20261201.webp"
     },
     {
-      "slug": "gemini-api-permite-mudar-instrucoes-e-ferramentas-durante-uma-conversa",
-      "source_url": "https://storage.googleapis.com/gweb-uniblog-publish-prod/images/GeminiAPI_SocialShare.width-1300.jpg"
+      "slug": "veja-o-que-o-muse-ia-da-meta-pode-fazer",
+      "source_url": "https://raw.githubusercontent.com/lovacademy/cafe-com-ia/32138a346898b22d89d814f75133b77236c996cd/public/covers/editorial/muse-meta-editor-20261201.webp"
     }
   ]
 }
