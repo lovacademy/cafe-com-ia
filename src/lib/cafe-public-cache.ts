@@ -24,11 +24,11 @@ export function publicConfig(runtime?:unknown):PublicConfig{
 const columns="id,slug,title,summary,paragraphs,topic,content_type,author,source_url,source_name,image_url,image_alt,youtube_id,video_url,published_at,updated_at,likes,saves,reads,clicks,views,seo_title,seo_description,seo_focus_keyphrase,seo_keywords";
 export function upstreamQuery(q:PublicQuery):{path:string;body?:Record<string,unknown>}{
  if(q.kind==="feed"){const base={p_topic:q.topic,p_query:q.q,p_offset:q.offset,p_limit:q.limit};return q.mode==="tips"||q.mode==="updates"?{path:"rpc/cafe_editorial_feed?select="+columns,body:{...base,p_content_type:q.mode==="tips"?"tip":"update"}}:{path:"rpc/cafe_feed?select="+columns,body:{...base,p_mode:q.mode}};}
- if(q.kind==="post")return {path:"cafe_posts?select="+columns+"&slug=eq."+encodeURIComponent(q.slug!)+"&limit=1"};
+ if(q.kind==="post")return {path:"cafe_posts?select="+columns+"&slug=eq."+encodeURIComponent(q.slug!)+"&status=eq.published&published_at=lte."+encodeURIComponent(new Date().toISOString())+"&limit=1"};
  if(q.kind==="edition")return {path:"cafe_editions?select=edition_date,published_at,title,items&edition_date=eq."+encodeURIComponent(q.date!)+"&limit=1"};
  return {path:"cafe_editorial_profiles?select=author,avatar"};
 }
-export function cacheSeconds(q:PublicQuery){return q.kind==="post"?120:q.kind==="edition"?60:q.kind==="profiles"?300:q.q?0:q.mode==="trending"?30:60;}
+export function cacheSeconds(q:PublicQuery){return q.kind==="profiles"?300:q.kind==="edition"?0:0;}
 type EdgeCache={match:(key:Request)=>Promise<Response|undefined>;put:(key:Request,value:Response)=>Promise<void>;delete:(key:Request)=>Promise<boolean>};
 function edge(){try{return (globalThis.caches as unknown as {default?:EdgeCache}|undefined)?.default;}catch{return undefined;}}
 const memory=new Map<string,{until:number;data:unknown}>();
@@ -38,7 +38,7 @@ const known=new Map<string,PublicQuery>();
 const MAX=128;
 let generation=0;
 function remember<T>(map:Map<string,T>,k:string,v:T){map.delete(k);map.set(k,v);while(map.size>MAX){const first=map.keys().next().value;if(first===undefined)break;map.delete(first);}}
-function keyFor(config:PublicConfig,q:PublicQuery){const u=new URL("/__cafe_public_cache/v12",config.origin);u.search=queryParams(q).toString();u.searchParams.set("project",new URL(config.url).hostname);return u.href;}
+function keyFor(config:PublicConfig,q:PublicQuery){const u=new URL("/__cafe_public_cache/v13",config.origin);u.search=queryParams(q).toString();u.searchParams.set("project",new URL(config.url).hostname);return u.href;}
 export function emergencyPublic(q:PublicQuery):unknown[]{
  const rows=snapshot.posts.map(p=>({...p,slug:canonicalSlug(p.slug)}));
  if(q.kind==="post")return rows.filter(p=>p.slug===canonicalSlug(q.slug??"")).slice(0,1);
@@ -51,7 +51,7 @@ export function emergencyPublic(q:PublicQuery):unknown[]{
 }
 async function upstream(config:PublicConfig,q:PublicQuery,signal?:AbortSignal){
  const {path,body}=upstreamQuery(q);
- const res=await fetch(config.url.replace(/\/$/,"")+"/rest/v1/"+path,{method:body?"POST":"GET",signal,headers:{apikey:config.key,Authorization:"Bearer "+config.key,"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});
+ const res=await fetch(config.url.replace(/\/$/,"")+"/rest/v1/"+path,{method:body?"POST":"GET",signal,cache:"no-store",headers:{apikey:config.key,Authorization:"Bearer "+config.key,"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});
  if(!res.ok){let code="";try{const body=await res.json() as {code?:unknown};if(typeof body.code==="string"&&/^[A-Z0-9_]{1,30}$/.test(body.code))code=body.code;}catch{}throw Error("Public upstream HTTP "+res.status+(code?" "+code:""));}
  let data:unknown=await res.json();
  if(q.kind==="post"&&Array.isArray(data)&&data.length===0&&q.slug){const alias=legacySlug(q.slug);if(alias)return upstream(config,{...q,slug:alias},signal);}
@@ -61,9 +61,24 @@ async function upstream(config:PublicConfig,q:PublicQuery,signal?:AbortSignal){
 }
 export async function readPublic<T>(q0:PublicQuery,config=publicConfig(),signal?:AbortSignal):Promise<T>{
  const q=normalizePublicQuery(queryParams(q0));
- if(!config.url||!config.key){if(q.kind==="feed"||q.kind==="post")return emergencyPublic(q) as T;throw Error("Serviço ainda não configurado.");}
+ if(!config.url||!config.key)throw Error("Serviço ainda não configurado.");
  const ttl=cacheSeconds(q);
- if(!ttl){try{return await upstream(config,q,signal??AbortSignal.timeout(8000)) as T;}catch(e){if(signal?.aborted)throw e;if(q.kind==="feed")return emergencyPublic(q) as T;throw e;}}
+ // Editorial publication status is authoritative. Never resurrect a snapshot or cached article.
+ if(!ttl){
+  const read=async()=>{const data=await upstream(config,q,signal??AbortSignal.timeout(8000));if(!Array.isArray(data))throw Error("Invalid public response");return data as T;};
+  try{return await read();}catch(first){
+   if(signal?.aborted)throw first;
+   if(q.kind==="feed"&&(q.mode==="feed"||q.mode==="latest")&&!q.q){
+    const params=new URLSearchParams({select:columns,status:"eq.published",published_at:"lte."+new Date().toISOString(),order:"published_at.desc,id.asc",limit:String(q.limit),offset:String(q.offset)});
+    if(q.topic)params.set("topic","eq."+q.topic);
+    const res=await fetch(config.url.replace(/\/$/,"")+"/rest/v1/cafe_posts?"+params,{signal:signal??AbortSignal.timeout(6000),headers:{apikey:config.key,Authorization:"Bearer "+config.key},cache:"no-store"});
+    if(!res.ok)throw Error("Public direct query HTTP "+res.status);
+    const rows=await res.json();if(!Array.isArray(rows))throw Error("Invalid public response");
+    return rows.map(p=>({...p,slug:canonicalSlug(p.slug)})) as T;
+   }
+   return await read();
+  }
+ }
  const k=keyFor(config,q),cache=edge(),request=new Request(k),staleRequest=new Request(k+"&last_good=1"),version=generation;
  // Each Worker invocation owns its own I/O. Only settled JSON is shared between requests.
  const work=(async()=>{

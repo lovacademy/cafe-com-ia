@@ -71,7 +71,8 @@ export default {
       }
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
-      const normalized=await normalizeCatastrophicSsrResponse(response);
+      const original=await normalizeCatastrophicSsrResponse(response);
+      const freshHeaders=new Headers(original.headers);freshHeaders.set("Cache-Control","no-store, max-age=0");freshHeaders.set("CDN-Cache-Control","no-store");freshHeaders.set("Cloudflare-CDN-Cache-Control","no-store");const normalized=new Response(original.body,{status:original.status,statusText:original.statusText,headers:freshHeaders});
       if(url.hostname!=="cafecomia.cc"||/^\/(?:backend|api|para-depois|perfil|cancelar-newsletter)(?:\/|$)/.test(url.pathname)||normalized.status>=400){const headers=new Headers(normalized.headers);headers.set("X-Robots-Tag","noindex, follow");return new Response(normalized.body,{status:normalized.status,statusText:normalized.statusText,headers});}
       return normalized;
     } catch (error) {
