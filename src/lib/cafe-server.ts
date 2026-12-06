@@ -89,6 +89,21 @@ export async function cafeApi(request:Request,runtime:unknown):Promise<Response>
   async function limit(scope:string,bucket:string,max:number){const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(bucket+"|"+(env.CAFE_RATE_SECRET??env.SUPABASE_SERVICE_ROLE_KEY))))).map(x=>x.toString(16).padStart(2,"0")).join("");if(!await rest<boolean>("rpc/cafe_limit","POST",{p_scope:scope,p_bucket:hash,p_max:max}))throw new ApiError(429,"Limite de solicitações nesta hora atingido. Tente novamente na próxima hora.");}
   async function ensureWritable(u:User){const p=await readerState(u.id);if(p?.moderation_status==="banned"||p?.moderation_status==="restricted"&&(!p.restricted_until||Date.parse(p.restricted_until)>Date.now()))throw new ApiError(403,"Sua conta está restrita. Consulte seu perfil.");}
   const ip=request.headers.get("cf-connecting-ip")??"unknown";
+  if(action==="mobile-google-start"||action==="mobile-google-exchange"){
+   if(env.CAFE_GOOGLE_AUTH_ENABLED!=="true")throw new ApiError(503,"O login com Google ainda está sendo configurado.");
+   if(action==="mobile-google-start"){
+    await limit("mobile-google-start",ip,20);
+    const challenge=str(body.challenge,43);if(!/^[-_a-zA-Z0-9]{43}$/.test(challenge))bad("Desafio inválido.");
+    const authorize=new URL(base+"/auth/v1/authorize");authorize.searchParams.set("provider","google");authorize.searchParams.set("scopes","openid email");authorize.searchParams.set("redirect_to","cc.cafecomia.android://auth");authorize.searchParams.set("code_challenge",challenge);authorize.searchParams.set("code_challenge_method","s256");
+    return json({url:authorize.href});
+   }
+   await limit("mobile-google-exchange",ip,20);
+   const verifier=str(body.verifier,43),code=str(body.code,2048);if(!/^[-_a-zA-Z0-9]{43}$/.test(verifier))bad("Verificador inválido.");
+   const token=await auth<AuthToken>("token?grant_type=pkce","POST",{auth_code:code,code_verifier:verifier});
+   const verified=await auth<User>("user","GET",undefined,token.access_token);
+   if(!verified.email_confirmed_at||!emailRegex.test(verified.email)||verified.id!==token.user.id)throw new ApiError(403,"Conta inválida.");
+   return json(await session(verified),200,sessionCookies(token));
+  }
   if(action==="google-start"){
    if(env.CAFE_GOOGLE_AUTH_ENABLED!=="true")throw new ApiError(503,"O login com Google ainda está sendo configurado.");
    await limit("google-start",ip,20);const {verifier,challenge}=await newPkce();const authorize=new URL(base+"/auth/v1/authorize");authorize.searchParams.set("provider","google");authorize.searchParams.set("scopes","openid email");authorize.searchParams.set("redirect_to",new URL("/api/cafe/google-callback",request.url).href);authorize.searchParams.set("code_challenge",challenge);authorize.searchParams.set("code_challenge_method","s256");
