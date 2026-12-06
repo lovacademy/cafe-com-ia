@@ -24,6 +24,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import coil.ImageLoader
+import coil.decode.SvgDecoder
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.draw.shadow
+import androidx.compose.runtime.saveable.rememberSaveable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.CancellationException
@@ -55,7 +65,7 @@ fun CafeApp(api: Api, callback: String?, clearCallback: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snack = remember { SnackbarHostState() }
-    var dark by remember { mutableStateOf(false) }
+    var dark by rememberSaveable { mutableStateOf(false) }
     var tab by remember { mutableStateOf("Feed") }
     var mode by remember { mutableStateOf("feed") }
     var topic by remember { mutableStateOf("") }
@@ -77,7 +87,16 @@ fun CafeApp(api: Api, callback: String?, clearCallback: () -> Unit) {
     fun task(block: suspend () -> Unit) { scope.launch {
         try { block() } catch (e: CancellationException) { throw e } catch(e: Exception) { snack.showSnackbar(e.message ?: "Não foi possível concluir.") }
     } }
-    fun go(name: String) { selected = null; tab = name; menu = false }
+    fun go(name: String) {
+        selected = null; menu = false; searchOpen = false
+        when(name) {
+            "Feed", "Em alta", "Dicas", "Atualizações" -> {
+                tab = "Feed"; mode = when(name) {"Em alta" -> "trending"; "Dicas" -> "tips"; "Atualizações" -> "updates"; else -> "feed"}; topic = ""; search = ""; revision++; scope.launch { feedState.scrollToItem(0) }
+            }
+            "Fale Conosco" -> { tab = "Fale Conosco" }
+            else -> { tab = name }
+        }
+    }
     fun login() { task { external(api.loginUrl()) } }
     LaunchedEffect(Unit) { try { session = api.action("session") as? JSONObject } catch (_: Exception) {} }
     LaunchedEffect(callback) {
@@ -87,36 +106,28 @@ fun CafeApp(api: Api, callback: String?, clearCallback: () -> Unit) {
             finally { clearCallback() }
         }
     }
-    BackHandler(selected != null || tab != "Feed") { if (selected != null) selected = null else go("Feed") }
-    MaterialTheme(colorScheme = if (dark) darkColorScheme(primary = androidx.compose.ui.graphics.Color.White) else lightColorScheme(primary = androidx.compose.ui.graphics.Color(0xFF151515), background = androidx.compose.ui.graphics.Color.White, surface = androidx.compose.ui.graphics.Color.White)) {
-        Scaffold(snackbarHost = { SnackbarHost(snack) }, topBar = {
-            Column {
-                CenterAlignedTopAppBar(title = { Text(if (selected != null) "Café com IA" else if(tab == "Feed") "Café com IA" else tab, fontWeight = FontWeight.Black, letterSpacing = (-1).sp) },
-                    navigationIcon = {
-                        if(selected != null) IconButton(onClick = { selected = null }) { Icon(Icons.Default.ArrowBack, "Voltar") }
-                        else Box {
-                            IconButton(onClick = { menu = true }) { Icon(Icons.Default.Menu, "Menu") }
-                            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                                listOf("Feed", "Explorar", "Dose do Dia", "Para depois", "Perfil", "Sobre").forEach { name -> DropdownMenuItem(text = { Text(name) }, onClick = { go(name) }) }
-                                DropdownMenuItem(text = { Text(if(dark) "Tema claro" else "Tema escuro") }, onClick = { dark = !dark; menu = false })
-                            }
-                        }
-                    }, actions = {
-                        IconButton(onClick = { selected = null; tab = "Feed"; searchOpen = !searchOpen }) { Icon(Icons.Default.Search, "Buscar") }
-                        IconButton(onClick = { revision++ }) { Icon(Icons.Default.Refresh, "Atualizar") }
-                    })
-                if (selected == null && tab == "Feed") {
-                    if(searchOpen) OutlinedTextField(search, { search = it.take(120) }, Modifier.fillMaxWidth().padding(horizontal=16.dp), placeholder = { Text("Buscar notícias") }, singleLine = true)
-                    LazyRow(contentPadding = PaddingValues(horizontal=16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(modes.entries.toList()) { (key, label) -> FilterChip(selected = mode == key, onClick = { mode = key }, label = { Text(label) }) }
-                    }
+    BackHandler(menu || searchOpen || selected != null || tab != "Feed" || mode != "feed") {
+        when { menu -> menu = false; searchOpen -> searchOpen = false; selected != null -> selected = null; else -> go("Feed") }
+    }
+    val ink = if(dark) Color.White else Color(0xFF080808)
+    val bg = if(dark) Color(0xFF080808) else Color.White
+    val typography = Typography(bodyLarge = TextStyle(fontFamily=FontFamily.SansSerif,fontSize=17.sp,lineHeight=27.2.sp,color=ink), bodyMedium = TextStyle(fontFamily=FontFamily.SansSerif,fontSize=15.sp,color=ink))
+    MaterialTheme(colorScheme = if(dark) darkColorScheme(primary=ink,background=bg,surface=bg,onSurface=ink) else lightColorScheme(primary=ink,background=bg,surface=bg,onSurface=ink),typography=typography) {
+        Box(Modifier.fillMaxSize().background(bg)) {
+        if(dark) CafeAsset("mobile-background.svg", Modifier.fillMaxWidth().align(Alignment.TopCenter), ContentScale.FillWidth)
+        Scaffold(containerColor=Color.Transparent,snackbarHost={SnackbarHost(snack)},topBar={
+            Column(Modifier.statusBarsPadding()) {
+                Box(Modifier.fillMaxWidth().height(83.dp).padding(horizontal=16.dp)) {
+                    CafeCircle(Modifier.align(Alignment.CenterStart), { menu=true }) { Icon(Icons.Default.Menu,"Abrir menu",Modifier.size(24.dp)) }
+                    CafeAsset(if(dark)"logo-white.svg" else "logo.png",Modifier.align(Alignment.Center).size(43.dp,49.dp).clickable{go("Feed")})
+                    CafeCircle(Modifier.align(Alignment.CenterEnd), {searchOpen=!searchOpen}) { CafeAsset(if(dark)"icons/white/explorar.svg" else "icons/explorar.svg",Modifier.size(24.dp)) }
                 }
-                HorizontalDivider()
-            }
-        }, bottomBar = {
-            NavigationBar {
-                listOf("Feed" to Icons.Default.Home, "Explorar" to Icons.Default.Search, "Dose do Dia" to Icons.Default.Coffee, "Para depois" to Icons.Default.Bookmark, "Perfil" to Icons.Default.Person).forEach { (name, icon) ->
-                    NavigationBarItem(selected = tab == name, onClick = { go(name) }, icon = { Icon(icon, name) }, label = { Text(if(name == "Dose do Dia") "Dose" else if(name == "Para depois") "Salvos" else name, fontSize=10.sp) })
+                Box(Modifier.fillMaxWidth().height(1.dp).background(Brush.horizontalGradient(listOf(Color.Transparent,Color.Transparent,Color(0xFF2D2D2D),Color.Transparent,Color.Transparent))))
+                if(searchOpen) {
+                    Row(Modifier.fillMaxWidth().padding(16.dp),verticalAlignment=Alignment.CenterVertically) {
+                        OutlinedTextField(search,{search=it.take(120);selected=null;tab="Feed";mode="feed"},Modifier.weight(1f),placeholder={Text("Um café e uma pesquisa...")},singleLine=true,shape=CircleShape)
+                        IconButton(onClick={searchOpen=false}){Icon(Icons.Default.Close,"Fechar pesquisa")}
+                    }
                 }
             }
         }) { pad ->
@@ -124,15 +135,15 @@ fun CafeApp(api: Api, callback: String?, clearCallback: () -> Unit) {
                 val slug = selected
                 when {
                     slug != null -> ArticleScreen(api, slug, session, revision, { go("Perfil") }, { external(it) }, { url -> context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply { type="text/plain"; putExtra(Intent.EXTRA_TEXT,url) }, "Compartilhar")) })
-                    tab == "Feed" -> FeedScreen(api, mode, topic, search, revision, feedState) { selected = it }
+                    tab == "Feed" -> FeedScreen(api, mode, topic, search, revision, feedState, session, {go("Perfil")}) { selected = it }
                     tab == "Explorar" -> LazyColumn(Modifier.fillMaxSize(), contentPadding=PaddingValues(16.dp)) {
                         items(topics.entries.toList()) { (key,label) ->
                             ListItem(headlineContent={ Text(label, fontWeight=FontWeight.Bold) }, trailingContent={ Icon(Icons.Default.ChevronRight,"Abrir") }, modifier=Modifier.clickable { topic=key; mode="feed"; search=""; go("Feed") })
                             HorizontalDivider()
                         }
                     }
-                    tab == "Dose do Dia" -> RemoteList(revision, { val ed=api.edition(); (ed?.optJSONArray("items") ?: JSONArray()).objects() }, "Nenhuma edição publicada hoje.") { selected=it }
-                    tab == "Para depois" -> if(session?.str("username").isNullOrBlank()) EmptyScreen("Entre para acessar suas notícias salvas.", "Entrar") { go("Perfil") } else RemoteList(revision, { (api.action("saved") as JSONArray).objects() }, "Você ainda não salvou notícias.") { selected=it }
+                    tab == "Dose do Dia" -> RemoteList(revision, { val ed=api.edition(); (ed?.optJSONArray("items") ?: JSONArray()).objects() }, "Nenhuma edição publicada hoje.", api, session, {go("Perfil")}) { selected=it }
+                    tab == "Para depois" -> if(session?.str("username").isNullOrBlank()) EmptyScreen("Entre para acessar suas notícias salvas.", "Entrar") { go("Perfil") } else RemoteList(revision, { (api.action("saved") as JSONArray).objects() }, "Você ainda não salvou notícias.", api, session, {go("Perfil")}) { selected=it }
                     tab == "Perfil" -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement=Arrangement.spacedBy(14.dp)) {
                         val current = session
                         if(current == null) {
@@ -161,6 +172,7 @@ fun CafeApp(api: Api, callback: String?, clearCallback: () -> Unit) {
                         }
                         TextButton(onClick={external("https://cafecomia.cc/privacidade")}) { Text("Política de privacidade") }
                     }
+                    tab == "Fale Conosco" -> Column(Modifier.padding(20.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) { Text("Fale Conosco",fontSize=24.sp); TextButton(onClick={external("https://cafecomia.cc/fale-conosco")}){Text("Abrir formulário de contato")} }
                     else -> Column(Modifier.padding(20.dp), verticalArrangement=Arrangement.spacedBy(12.dp)) {
                         Text("Café com IA", fontSize=30.sp, fontWeight=FontWeight.Black)
                         Text("Sua dose diária de inteligência artificial.")
@@ -169,6 +181,34 @@ fun CafeApp(api: Api, callback: String?, clearCallback: () -> Unit) {
                     }
                 }
             }
+        }
+        if(menu) {
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha=.5f)).clickable{menu=false})
+            Column(Modifier.fillMaxHeight().fillMaxWidth(.82f).widthIn(max=340.dp).clip(RoundedCornerShape(topEnd=30.dp,bottomEnd=30.dp)).background(bg).statusBarsPadding().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal=18.dp,vertical=12.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
+                    Text("Menu",fontSize=24.sp,fontWeight=FontWeight.SemiBold); CafeCircle(Modifier,{menu=false}){Icon(Icons.Default.Close,"Fechar menu",Modifier.size(22.dp))}
+                }
+                val entries=listOf("Feed" to "feed","Dose do Dia" to "dose-do-dia","Em alta" to "em-alta","Dicas" to "dicas","Atualizações" to "atualizacoes","Para depois" to "para-depois","Fale Conosco" to "fale-conosco","Sobre" to "sobre")
+                val edge=ink.copy(alpha=.21f)
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).border(1.dp,edge,RoundedCornerShape(22.dp)).background(ink.copy(alpha=.025f))) {
+                    entries.forEachIndexed { index,(label,asset) ->
+                        val active=if(tab=="Feed") mode==when(label){"Feed"->"feed";"Em alta"->"trending";"Dicas"->"tips";"Atualizações"->"updates";else->""} else tab==label
+                        Row(Modifier.fillMaxWidth().heightIn(min=51.dp).background(if(active)ink.copy(alpha=.07f) else Color.Transparent).clickable{go(label)}.padding(horizontal=14.dp,vertical=10.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+                            if(asset=="dicas") Icon(Icons.Default.Lightbulb,"",Modifier.size(22.dp))
+                            else CafeAsset("icons/"+(if(dark&&asset!="dose-do-dia")"white/" else "")+asset+".svg",Modifier.size(23.dp))
+                            Text(if(label=="Sobre")"Sobre Nós" else if(label=="Dose do Dia")"Dose do dia" else label,fontSize=15.sp,fontWeight=if(active)FontWeight.SemiBold else FontWeight.Normal,color=if(asset=="dose-do-dia")Color(0xFFFD2683) else ink)
+                        }
+                        if(index<entries.lastIndex) HorizontalDivider(color=edge)
+                    }
+                }
+                if(session!=null) {Text("@"+session?.str("username").orEmpty(),fontWeight=FontWeight.Medium);Text(session?.str("email").orEmpty(),fontSize=12.sp)}
+                Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
+                    CafeCircle(Modifier,{dark=!dark}) { Icon(if(dark)Icons.Default.LightMode else Icons.Default.DarkMode,"Alternar tema",Modifier.size(22.dp)) }
+                    TextButton(onClick={go("Perfil")}){Text(if(session==null)"Entrar" else "Meu perfil")}
+                }
+                Text("Privacidade e termos · Cookies",fontSize=12.sp,modifier=Modifier.clickable{external("https://cafecomia.cc/legal")})
+            }
+        }
         }
     }
 }
@@ -179,7 +219,7 @@ private fun EmptyScreen(text: String, action: String? = null, onAction: () -> Un
 @Composable
 private fun Loading() { Box(Modifier.fillMaxSize(), contentAlignment=Alignment.Center){ CircularProgressIndicator() } }
 @Composable
-private fun FeedScreen(api: Api, mode: String, topic: String, q: String, revision: Int, state: LazyListState, open: (String)->Unit) {
+private fun FeedScreen(api: Api, mode: String, topic: String, q: String, revision: Int, state: LazyListState, session: JSONObject?, login: ()->Unit, open: (String)->Unit) {
     var posts by remember(mode,topic,q,revision){mutableStateOf<List<JSONObject>>(emptyList())}
     var offset by remember(mode,topic,q,revision){mutableIntStateOf(0)}
     var more by remember(mode,topic,q,revision){mutableStateOf(true)}
@@ -195,8 +235,8 @@ private fun FeedScreen(api: Api, mode: String, topic: String, q: String, revisio
     }
     val end by remember(state, posts.size) { derivedStateOf { val info=state.layoutInfo; info.totalItemsCount>0 && (info.visibleItemsInfo.lastOrNull()?.index ?: -1) >= posts.size-1 } }
     LaunchedEffect(end, busy, more, error, posts.size) { if(end && !busy && more && error.isBlank() && posts.isNotEmpty()) trigger++ }
-    if(posts.isEmpty() && busy) Loading() else LazyColumn(state=state, contentPadding=PaddingValues(16.dp), verticalArrangement=Arrangement.spacedBy(16.dp)) {
-        items(posts,key={it.str("slug")}){ PostCard(it,open) }
+    if(posts.isEmpty() && busy) Loading() else LazyColumn(state=state, contentPadding=PaddingValues(start=20.dp,end=20.dp,top=24.dp,bottom=40.dp), verticalArrangement=Arrangement.spacedBy(28.dp)) {
+        items(posts,key={it.str("slug")}){ PostCard(it,open,api,session,login) }
         item {
             if(error.isNotBlank()) { Text(error); OutlinedButton(onClick={trigger++}){Text("Tentar novamente")} }
             else if(busy) CircularProgressIndicator()
@@ -206,24 +246,78 @@ private fun FeedScreen(api: Api, mode: String, topic: String, q: String, revisio
     }
 }
 @Composable
-private fun RemoteList(revision: Int, load: suspend ()->List<JSONObject>, empty: String, open: (String)->Unit){
+private fun RemoteList(revision: Int, load: suspend ()->List<JSONObject>, empty: String, api: Api, session: JSONObject?, login: ()->Unit, open: (String)->Unit){
     var rows by remember { mutableStateOf<List<JSONObject>?>(null) }
     var error by remember { mutableStateOf("") }
     var retry by remember { mutableIntStateOf(0) }
     LaunchedEffect(revision,retry){rows=null;error="";try{rows=load()}catch(e:CancellationException){throw e}catch(e:Exception){error=e.message?:"Falha ao carregar."}}
     val items=rows
-    if(error.isNotBlank()) EmptyScreen(error,"Tentar novamente"){retry++} else if(items==null) Loading() else if(items.isEmpty()) EmptyScreen(empty) else LazyColumn(contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){items(items,key={it.str("slug")}){PostCard(it,open)}}
+    if(error.isNotBlank()) EmptyScreen(error,"Tentar novamente"){retry++} else if(items==null) Loading() else if(items.isEmpty()) EmptyScreen(empty) else LazyColumn(contentPadding=PaddingValues(20.dp),verticalArrangement=Arrangement.spacedBy(28.dp)){items(items,key={it.str("slug")}){PostCard(it,open,api,session,login)}}
 }
 @Composable
-private fun PostCard(p: JSONObject, open: (String)->Unit) {
-    Column(Modifier.fillMaxWidth().clickable { open(p.str("slug")) }, verticalArrangement=Arrangement.spacedBy(8.dp)) {
-        Text(p.str("topic").uppercase(), fontSize=11.sp, fontWeight=FontWeight.Bold, color=MaterialTheme.colorScheme.onSurfaceVariant)
+private fun CafeAsset(path:String, modifier:Modifier=Modifier, scale:ContentScale=ContentScale.Fit) {
+    val context=LocalContext.current
+    val loader=remember(context){ImageLoader.Builder(context).components{add(SvgDecoder.Factory())}.build()}
+    AsyncImage(model="file:///android_asset/cafe/"+path,contentDescription=null,imageLoader=loader,modifier=modifier,contentScale=scale)
+}
+@Composable
+private fun CafeCircle(modifier:Modifier,onClick:()->Unit,content:@Composable ()->Unit){
+    val ink=MaterialTheme.colorScheme.onSurface
+    val bg=MaterialTheme.colorScheme.surface
+    Box(modifier.size(48.dp).shadow(3.dp,CircleShape).clip(CircleShape).background(Brush.linearGradient(listOf(bg,bg.copy(alpha=.82f),bg))).border(1.dp,ink.copy(alpha=.11f),CircleShape).clickable(onClick=onClick),contentAlignment=Alignment.Center){content()}
+}
+@Composable
+private fun Author(p:JSONObject){
+    val manual=p.str("author")=="manual"
+    Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)){
+        CafeAsset(if(manual)"avatar-manual.webp" else "avatar-automatic.webp",Modifier.size(36.dp).clip(CircleShape),ContentScale.Crop)
+        Text(if(manual)"@lovacademy" else "@cafecomia.cc",fontSize=16.sp,lineHeight=20.sp)
+    }
+}
+@Composable
+private fun PostCard(p: JSONObject, open: (String)->Unit, api:Api, session:JSONObject?, login:()->Unit) {
+    val scope=rememberCoroutineScope()
+    val context=LocalContext.current
+    val id=p.str("id")
+    var liked by remember(id){mutableStateOf(false)}
+    var saved by remember(id){mutableStateOf(false)}
+    var likes by remember(id){mutableIntStateOf(p.optInt("likes"))}
+    var count by remember(id){mutableIntStateOf(0)}
+    var preview by remember(id){mutableStateOf<JSONObject?>(null)}
+    var busy by remember(id){mutableStateOf(false)}
+    var message by remember(id){mutableStateOf("")}
+    val logged=!session?.str("username").isNullOrBlank()
+    val ink=MaterialTheme.colorScheme.onSurface
+    LaunchedEffect(id,logged){
+        if(id.isNotBlank()){
+            if(logged) runCatching{api.action("reactions",json("id" to id)) as JSONObject}.onSuccess{liked=it.optBoolean("liked");saved=it.optBoolean("saved")}
+            runCatching{api.action("comments",json("id" to id,"offset" to 0,"personal" to false)) as JSONObject}.onSuccess{count=it.optInt("count");preview=it.optJSONArray("items")?.optJSONObject(0)}
+        }
+    }
+    fun toggle(kind:String){if(!logged){login();return};if(busy||id.isBlank())return;busy=true;scope.launch{try{val next=if(kind=="like")!liked else !saved;api.action("react",json("id" to id,"kind" to kind,"enabled" to next));if(kind=="like"){liked=next;likes=(likes+if(next)1 else -1).coerceAtLeast(0)}else saved=next}catch(e:Exception){message=e.message.orEmpty()}finally{busy=false}}}
+    Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(10.dp)){
+        Author(p)
+        Text(p.str("title"),Modifier.clickable{open(p.str("slug"))},fontSize=18.5.sp,lineHeight=23.31.sp,fontWeight=FontWeight.Medium,letterSpacing=0.sp)
+        Text(p.str("summary"),Modifier.clickable{open(p.str("slug"))},fontSize=17.sp,lineHeight=27.2.sp,letterSpacing=(-.35).sp)
+        val full=(p.optJSONArray("paragraphs")?.length()?:0)>1
+        val video=p.str("youtube_id").isNotBlank()||p.str("video_url").isNotBlank()
+        if(full||video) Text(if(video)"Ler e assistir" else "Ler mais",Modifier.clickable{open(p.str("slug"))},fontSize=15.sp,color=Color(0xFFFD2683))
         val image=absolute(p.str("image_url"))
-        if(image.isNotBlank()) AsyncImage(model=image,contentDescription=p.str("image_alt"),modifier=Modifier.fillMaxWidth().aspectRatio(16f/9f).clip(RoundedCornerShape(12.dp)),contentScale=ContentScale.Crop)
-        Text(p.str("title"),fontSize=22.sp,lineHeight=27.sp,fontWeight=FontWeight.Bold)
-        Text(p.str("summary"),fontSize=15.sp,lineHeight=22.sp)
-        Row(horizontalArrangement=Arrangement.spacedBy(16.dp),verticalAlignment=Alignment.CenterVertically){Icon(Icons.Default.FavoriteBorder,"Curtidas",Modifier.size(18.dp));Text(p.optInt("likes").toString());Icon(Icons.Default.BookmarkBorder,"Salvos",Modifier.size(18.dp));Text(p.optInt("saves").toString())}
-        HorizontalDivider()
+        if(image.isNotBlank()&&full) AsyncImage(image,p.str("image_alt"),Modifier.fillMaxWidth().aspectRatio(597f/337f).clip(RoundedCornerShape(24.dp)).clickable{open(p.str("slug"))},contentScale=ContentScale.Crop)
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
+            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(15.dp)){
+                Row(Modifier.heightIn(min=44.dp).clickable{toggle("like")},verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)){Icon(if(liked)Icons.Default.Favorite else Icons.Default.FavoriteBorder,"Curtir",Modifier.size(20.dp),tint=if(liked)Color(0xFFFD2683) else ink);if(likes>0)Text(likes.toString(),fontSize=14.sp)}
+                Row(Modifier.heightIn(min=44.dp).clickable{open(p.str("slug"))},verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)){Icon(Icons.Default.ChatBubbleOutline,"Comentários",Modifier.size(20.dp));if(count>0)Text(count.toString(),fontSize=14.sp)}
+            }
+            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(15.dp)){
+                IconButton(onClick={context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply{type="text/plain";putExtra(Intent.EXTRA_TEXT,"https://cafecomia.cc/noticia/"+p.str("slug"))},"Compartilhar"))}){Icon(Icons.Default.Share,"Compartilhar",Modifier.size(20.dp))}
+                IconButton(onClick={toggle("save")}){Icon(if(saved)Icons.Default.Bookmark else Icons.Default.BookmarkBorder,"Salvar",Modifier.size(20.dp))}
+            }
+        }
+        preview?.let{c->Column(Modifier.fillMaxWidth().clickable{open(p.str("slug"))},verticalArrangement=Arrangement.spacedBy(4.dp)){Text("@"+c.str("username"),fontSize=13.sp,fontWeight=FontWeight.Medium);Text(c.str("content"),fontSize=14.sp,maxLines=3,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)}}
+        if(message.isNotBlank())Text(message,fontSize=12.sp)
+        Spacer(Modifier.height(10.dp))
+        HorizontalDivider(color=ink.copy(alpha=.18f))
     }
 }
 @Composable
@@ -248,12 +342,13 @@ private fun ArticleScreen(api: Api, slug: String, session: JSONObject?, revision
         }catch(e:CancellationException){throw e}catch(e:Exception){error=e.message?:"Falha ao carregar."}
     }
     val p=post
-    if(error.isNotBlank()) EmptyScreen(error,"Tentar novamente"){retry++} else if(p==null) Loading() else LazyColumn(contentPadding=PaddingValues(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+    if(error.isNotBlank()) EmptyScreen(error,"Tentar novamente"){retry++} else if(p==null) Loading() else LazyColumn(contentPadding=PaddingValues(20.dp),verticalArrangement=Arrangement.spacedBy(22.dp)){
         item{
-            Text(p.str("topic").uppercase(),fontWeight=FontWeight.Bold)
-            Text(p.str("title"),fontSize=30.sp,lineHeight=36.sp,fontWeight=FontWeight.Black)
-            Text(p.str("summary"),fontSize=18.sp,lineHeight=26.sp)
-            val img=absolute(p.str("image_url"));if(img.isNotBlank()) AsyncImage(img,p.str("image_alt"),Modifier.fillMaxWidth().aspectRatio(16f/9f).clip(RoundedCornerShape(12.dp)),contentScale=ContentScale.Crop)
+            Column(verticalArrangement=Arrangement.spacedBy(22.dp)){
+                Text(p.str("title"),fontSize=18.5.sp,lineHeight=23.31.sp,fontWeight=FontWeight.Medium)
+                val img=absolute(p.str("image_url"));if(img.isNotBlank()&&(p.optJSONArray("paragraphs")?.length()?:0)>1) AsyncImage(img,p.str("image_alt"),Modifier.fillMaxWidth().aspectRatio(597f/337f).clip(RoundedCornerShape(24.dp)),contentScale=ContentScale.Crop)
+                Author(p)
+            }
             Row(verticalAlignment=Alignment.CenterVertically){
                 IconButton(enabled=!busy,onClick={if(!logged) login() else {busy=true;scope.launch{try{api.action("react",json("id" to p.str("id"),"kind" to "like","enabled" to !liked));liked=!liked;count=(count+if(liked)1 else -1).coerceAtLeast(0)}catch(e:Exception){actionError=e.message.orEmpty()}finally{busy=false}}}}){Icon(if(liked)Icons.Default.Favorite else Icons.Default.FavoriteBorder,"Curtir")}
                 Text(count.toString())
