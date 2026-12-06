@@ -21,11 +21,35 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build native debug APK
+      - name: Build Android APK
         run: gradle -p android :app:assembleDebug :app:lintDebug --no-daemon
+      - name: Report APK certificate and asset links
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          SIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$SIGNER" verify --print-certs "$APK" | tee signing-certificate.txt
+          python3 - <<'PY'
+          import re,json
+          raw=open('signing-certificate.txt').read()
+          digest=re.search(r'certificate SHA-256 digest: ([0-9a-fA-F]+)',raw).group(1).upper()
+          fingerprint=':'.join(digest[i:i+2] for i in range(0,len(digest),2))
+          data=[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"cc.cafecomia.android","sha256_cert_fingerprints":[fingerprint]}}]
+          open('assetlinks.json','w').write(json.dumps(data,indent=2)+'\n')
+          print("DAL_FINGERPRINT="+fingerprint)
+          PY
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: cafe-com-ia-android-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+      - name: Upload certificate association
+        uses: actions/upload-artifact@v4
+        with:
+          name: cafe-com-ia-assetlinks
+          path: |
+            assetlinks.json
+            signing-certificate.txt
           if-no-files-found: error
