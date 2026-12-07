@@ -26,7 +26,7 @@ function excerpt(value, max) {
 export function carrosselData(post, { title, text, cover } = {}) {
  const customTitle = plain(title);
  const customText = String(text ?? '').trim();
- const headline = customTitle || plain(post.title);
+ const headline = customTitle || excerpt(plain(post.title), 105);
  if (!headline || Array.from(headline).length > 180) throw Error('Título do carrossel: limite de 180 caracteres.');
  if (Array.from(customText).length > 440) throw Error('Texto do carrossel: limite de 440 caracteres.');
  const raw = Array.isArray(post.paragraphs) ? post.paragraphs : [];
@@ -56,10 +56,12 @@ export async function renderCarrossel(page, data, path) {
   const box = (s) => get(s).getBoundingClientRect();
   const heading = get('h1');
   const headingLimit = box('.media').top - 22;
-  for (let px=116; px>=38; px-=2) {
+  for (let px=116; px>=32; px-=2) {
    heading.style.fontSize = px+'px';
    if (box('h1').bottom<=headingLimit && heading.scrollWidth<=heading.clientWidth+1) break;
   }
+  const copy=get('.copy');
+  for (let px=32; box('.copy').bottom>=box('.footer').top-16 && px>=25; px--) copy.style.fontSize=px+'px';
   const style = getComputedStyle(get('.media'));
   return box('.slide').width===W && box('.slide').height===H && font.some(f=>f.status==='loaded')
    && box('h1').bottom<=headingLimit && heading.scrollWidth<=heading.clientWidth+1
