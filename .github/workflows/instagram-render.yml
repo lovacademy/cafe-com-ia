@@ -6,6 +6,25 @@ on:
         description: Slug de publicação existente
         required: true
         type: string
+      modelo:
+        description: 'Modelo de arte (1080 × 1350)'
+        required: true
+        type: choice
+        options: [capa, carrossel]
+        default: capa
+      carrossel_titulo:
+        description: 'Título curto do slide (opcional)'
+        required: false
+        type: string
+      carrossel_texto:
+        description: 'Texto do slide (opcional, até 440 caracteres)'
+        required: false
+        type: string
+      carrossel_usar_capa:
+        description: 'No carrossel, preencher espaço cinza com a capa da matéria'
+        required: false
+        type: boolean
+        default: false
   pull_request:
     paths:
       - 'services/instagram/**'
@@ -24,13 +43,21 @@ jobs:
           node-version: '22'
       - run: npm install --no-save --package-lock=false --prefix services/instagram playwright@1.56.1
       - run: services/instagram/node_modules/.bin/playwright install --with-deps chromium
-      - name: Teste sem credenciais
+      - name: Testar capa e carrossel sem credenciais
         if: github.event_name == 'pull_request'
-        run: node --experimental-strip-types services/instagram/render.mjs --fixture
+        run: |
+          node --experimental-strip-types services/instagram/render.mjs --fixture
+          INSTAGRAM_LAYOUT=carrossel node --experimental-strip-types services/instagram/render.mjs --fixture
+          INSTAGRAM_LAYOUT=carrossel CARROSSEL_USAR_CAPA=true node --experimental-strip-types services/instagram/render.mjs --fixture
+          test -s out/instagram/post.jpg && test -s out/instagram/carrossel.jpg
       - name: Gerar arte atual da matéria
         if: github.event_name == 'workflow_dispatch'
         env:
           POST_SLUG: ${{ inputs.post_slug }}
+          INSTAGRAM_LAYOUT: ${{ inputs.modelo }}
+          CARROSSEL_TITULO: ${{ inputs.carrossel_titulo }}
+          CARROSSEL_TEXTO: ${{ inputs.carrossel_texto }}
+          CARROSSEL_USAR_CAPA: ${{ inputs.carrossel_usar_capa }}
           CAFE_SUPABASE_URL: https://mtbpmsbklpzsztvxtxmg.supabase.co
           CAFE_SUPABASE_ANON_KEY: ${{ secrets.CAFE_SUPABASE_ANON_KEY }}
         run: node --experimental-strip-types services/instagram/render.mjs
