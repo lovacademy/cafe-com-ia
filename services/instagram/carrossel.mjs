@@ -23,7 +23,7 @@ function excerpt(value, max) {
  return (space > 0 ? cut.slice(0, space) : cut).replace(/[,;:.]+$/u, '') + '…';
 }
 
-export function carrosselData(post, { title, text, cover } = {}) {
+export function carrosselData(post, { title, text, cover, hideMedia = false } = {}) {
  const customTitle = plain(title);
  const customText = String(text ?? '').trim();
  const headline = customTitle || excerpt(plain(post.title), 105);
@@ -39,7 +39,7 @@ export function carrosselData(post, { title, text, cover } = {}) {
   : (defaults.filter(Boolean).length ? defaults : [post.summary || post.title]).map(value => excerpt(plain(value), 165));
  if (paragraphs.length > 3) throw Error('Use até três parágrafos no carrossel.');
  return {
-  title: headline, paragraphs, imageUrl: cover || '', alt: cover ? 'Capa da matéria' : '',
+  title: headline, paragraphs, imageUrl: hideMedia ? '' : cover || '', alt: cover && !hideMedia ? 'Capa da matéria' : '', hideMedia,
   year: new Date(post.published_at).toLocaleDateString('pt-BR', {year:'numeric',timeZone:'America/Sao_Paulo'}),
  };
 }
@@ -55,7 +55,7 @@ export async function renderCarrossel(page, data, path) {
   const get = (s) => document.querySelector(s);
   const box = (s) => get(s).getBoundingClientRect();
   const heading = get('h1');
-  const headingLimit = box('.media').top - 22;
+  const headingLimit = (data.hideMedia ? box('.slide').top + W * .364 : box('.media').top) - 22;
   for (let px=116; px>=32; px-=2) {
    heading.style.fontSize = px+'px';
    if (box('h1').bottom<=headingLimit && heading.scrollWidth<=heading.clientWidth+1) break;
@@ -66,7 +66,9 @@ export async function renderCarrossel(page, data, path) {
   return box('.slide').width===W && box('.slide').height===H && font.some(f=>f.status==='loaded')
    && box('h1').bottom<=headingLimit && heading.scrollWidth<=heading.clientWidth+1
    && box('.copy').bottom<box('.footer').top-16
-   && (data.imageUrl ? get('#illustration').naturalWidth>0 : get('#illustration').hidden && style.backgroundColor==='rgb(233, 233, 237)');
+   && (data.hideMedia
+    ? style.display==='none' && box('.media').height===0 && !get('#illustration').hasAttribute('src') && Math.abs(box('.copy').top-box('h1').bottom-W*.047)<1
+    : data.imageUrl ? get('#illustration').naturalWidth>0 : get('#illustration').hidden && style.backgroundColor==='rgb(233, 233, 237)');
  }, { data, W, H });
  if (!valid) throw Error('Carrossel fora do layout. Encurte o título ou o texto e tente novamente.');
  return page.locator('.slide').screenshot({type:'jpeg',quality:92,path,animations:'disabled'});

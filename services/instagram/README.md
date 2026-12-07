@@ -8,6 +8,8 @@ Informe o `post_slug` publicado e selecione `modelo = carrossel`. O título e o 
 do slide podem ser informados (opcionais); caso contrário, são usados o título
 e trechos da matéria. O espaço central fica cinza por padrão. Para usar a
 capa da matéria nessa área, marque `carrossel_usar_capa` (apenas mídia do R2).
+Para deixar só título e texto, marque `carrossel_ocultar_capa`. Essa opção
+tem prioridade se as duas estiverem marcadas: ela remove a imagem e o espaço cinza.
 
 - **Template:** `services/instagram/templates/carrossel.html`, com Inter e a marca aprovada.
 - **Dimensões:** 1080 × 1350 px (4:5).

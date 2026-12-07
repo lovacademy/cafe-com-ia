@@ -22,6 +22,10 @@
   .media img[hidden] { display:none; }
   .media img { display:block; width:100%; height:100%; object-fit:cover; object-position:50% 50%; }
   .copy { position:absolute; left:11.15cqw; top:83.55cqw; width:77.7cqw; font-size:3.02cqw; line-height:1.31; font-weight:400; letter-spacing:-.052cqw; }
+  .slide.text-only { padding:21.3cqw 11.15cqw 0; }
+  .slide.text-only .media { display:none; }
+  .slide.text-only h1 { position:static; width:78.15cqw; margin-left:-.45cqw; }
+  .slide.text-only .copy { position:static; margin-top:4.7cqw; }
   .copy { white-space:normal; } .copy p { margin:0 0 1.13em; white-space:normal; } .copy p:last-child { margin-bottom:0; }
   .footer { top:114.15cqw; }
   .profile { display:inline-flex; align-items:center; gap:1cqw; font-size:2.2cqw; font-weight:500; letter-spacing:-.037cqw; }
@@ -51,9 +55,9 @@
   </article>
 </main>
 <script>
-  // Para integrar ao renderizador: window.setSlide({title, paragraphs, imageUrl, alt, year}).
+  // Para integrar ao renderizador: window.setSlide({title, paragraphs, imageUrl, alt, year, hideMedia}).
   // Imagem pode ser um data URL, URL HTTPS ou um arquivo resolvido pelo renderizador.
-  window.setSlide = ({title, paragraphs, imageUrl, alt, year} = {}) => {
+  window.setSlide = ({title, paragraphs, imageUrl, alt, year, hideMedia} = {}) => {
     if (typeof title === 'string') document.getElementById('title').textContent = title;
     if (Array.isArray(paragraphs)) {
       document.getElementById('copy').replaceChildren(...paragraphs.map(text => {
@@ -66,6 +70,10 @@
       if (imageUrl) img.src = imageUrl; else img.removeAttribute('src');
     }
     if (typeof alt === 'string') img.alt = alt;
+    if (typeof hideMedia === 'boolean') {
+      document.querySelector('.slide').classList.toggle('text-only', hideMedia);
+      document.querySelector('.media').hidden = hideMedia;
+    }
     if (year != null) document.querySelector('.year').textContent = String(year);
   };
 </script>
