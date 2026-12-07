@@ -1,10 +1,10 @@
 {
-  "request_id": "covers-20261207-pillowfort",
+  "request_id": "covers-20261207-elevenlabs-flows",
   "mode": "upload",
   "images": [
     {
-      "slug": "crie-jogos-com-a-nova-ia-do-google-pillowfort",
-      "source_url": "https://raw.githubusercontent.com/lovacademy/cafe-com-ia/2456e44d27830eb24b1ea3ccb614fd215f9e7f9f/editorial-media/pillowfort-cover.png"
+      "slug": "a-ia-que-faz-a-voz-do-seu-video-agora-tambem-edita-a-cena",
+      "source_url": "https://raw.githubusercontent.com/lovacademy/cafe-com-ia/b4c0f64a9d85b0d98952e5a45717c819ac176792/editorial-media/elevenlabs-flows-cover.webp"
     }
   ]
 }
