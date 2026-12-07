@@ -1,10 +1,10 @@
 {
-  "request_id": "covers-20261207-0013",
+  "request_id": "covers-20261207-0113",
   "mode": "upload",
   "images": [
     {
-      "slug": "lovable-amplia-bancos-de-dados-para-aplicativos-com-mais-usuarios",
-      "source_url": "https://assets.lovable.dev/content/use-cases/websites/backend/use-cases-websites-backend-backend.png"
+      "slug": "lovable-agora-cria-sistemas-conectados-ao-microsoft-dataverse",
+      "source_url": "https://assets.lovable.dev/content/news/covers/microsoft-partnership.png"
     }
   ]
 }
