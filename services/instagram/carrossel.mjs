@@ -23,7 +23,7 @@ function excerpt(value, max) {
  return (space > 0 ? cut.slice(0, space) : cut).replace(/[,;:.]+$/u, '') + '…';
 }
 
-export function carrosselData(post, { title, text, cover, hideMedia = false } = {}) {
+export function carrosselData(post, { title, text, hideMedia = false } = {}) {
  const customTitle = plain(title);
  const customText = String(text ?? '').trim();
  const headline = customTitle || excerpt(plain(post.title), 105);
@@ -39,7 +39,7 @@ export function carrosselData(post, { title, text, cover, hideMedia = false } = 
   : (defaults.filter(Boolean).length ? defaults : [post.summary || post.title]).map(value => excerpt(plain(value), 165));
  if (paragraphs.length > 3) throw Error('Use até três parágrafos no carrossel.');
  return {
-  title: headline, paragraphs, imageUrl: hideMedia ? '' : cover || '', alt: cover && !hideMedia ? 'Capa da matéria' : '', hideMedia,
+  title: headline, paragraphs, imageUrl: '', alt: '', hideMedia,
   year: new Date(post.published_at).toLocaleDateString('pt-BR', {year:'numeric',timeZone:'America/Sao_Paulo'}),
  };
 }
