@@ -6,10 +6,9 @@ Reutiliza instagramHtml do site, Chromium headless, JPEG 1080x1350 e legenda com
 No GitHub: **Actions → Instagram — renderizar JPEG → Run workflow**.
 Informe o `post_slug` publicado e selecione `modelo = carrossel`. O título e o texto
 do slide podem ser informados (opcionais); caso contrário, são usados o título
-e trechos da matéria. O espaço central fica cinza por padrão. Para usar a
-capa da matéria nessa área, marque `carrossel_usar_capa` (apenas mídia do R2).
-Para deixar só título e texto, marque `carrossel_ocultar_capa`. Essa opção
-tem prioridade se as duas estiverem marcadas: ela remove a imagem e o espaço cinza.
+e trechos da matéria. O espaço central fica cinza por padrão e nunca puxa a
+capa da matéria. Para deixar só título e texto, marque `carrossel_ocultar_capa`;
+o espaço cinza será removido. A capa da matéria é usada somente no `modelo = capa`.
 
 - **Template:** `services/instagram/templates/carrossel.html`, com Inter e a marca aprovada.
 - **Dimensões:** 1080 × 1350 px (4:5).
