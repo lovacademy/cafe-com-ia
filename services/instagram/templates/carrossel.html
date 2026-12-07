@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Café com IA • Carrossel de continuação</title>
+<!-- Inter: see ../assets/Inter-OFL.txt. -->
+<style>
+  @font-face { font-family:Inter; src:url("%%INTER%%") format("woff2"); font-style:normal; font-weight:100 900; font-display:block; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; padding:0; }
+  body { background:#f1f1f3; display:grid; place-items:start center; color:#161d2a; font-family:Inter,sans-serif; font-optical-sizing:auto; }
+  .canvas { width:min(100vw,1080px); container-type:inline-size; }
+  .slide { position:relative; width:100%; aspect-ratio:4/5; background:#FFFFFF; overflow:hidden; }
+  .top,.footer { position:absolute; left:11.15cqw; right:11.15cqw; display:flex; align-items:center; justify-content:space-between; }
+  .top { top:8.15cqw; height:4.2cqw; }
+  .cup { display:block; width:5.1cqw; height:5.1cqw; margin-left:-.45cqw; }
+  .signature { font-size:2.62cqw; letter-spacing:-.075cqw; font-weight:700; }
+  .signature span { font-weight:500; }
+  h1 { position:absolute; z-index:1; left:10.7cqw; right:11.15cqw; top:21.3cqw; margin:0; font-size:10.75cqw; line-height:1.01; font-weight:650; letter-spacing:-.075em; }
+  .media { position:absolute; left:11.15cqw; top:36.4cqw; width:77.7cqw; height:42.45cqw; overflow:hidden; margin:0; border-radius:3.5cqw; background:#E9E9ED; }
+  .media img[hidden] { display:none; }
+  .media img { display:block; width:100%; height:100%; object-fit:cover; object-position:50% 50%; }
+  .copy { position:absolute; left:11.15cqw; top:83.55cqw; width:77.7cqw; font-size:3.02cqw; line-height:1.31; font-weight:400; letter-spacing:-.052cqw; }
+  .copy { white-space:normal; } .copy p { margin:0 0 1.13em; white-space:normal; } .copy p:last-child { margin-bottom:0; }
+  .footer { top:114.15cqw; }
+  .profile { display:inline-flex; align-items:center; gap:1cqw; font-size:2.2cqw; font-weight:500; letter-spacing:-.037cqw; }
+  .profile img { width:2.9cqw; height:2.9cqw; border-radius:50%; object-fit:cover; }
+  .year { font-size:1.62cqw; letter-spacing:-.031cqw; }
+  .slide :focus-visible { outline:2px solid #f03583; outline-offset:4px; }
+  @page { size:1080px 1350px; margin:0; }
+  @media print { body{background:#fff} .canvas{width:1080px} }
+</style>
+</head>
+<body>
+<main class="canvas">
+  <article class="slide" aria-label="Slide de continuação do Café com IA">
+    <header class="top">
+      <img class="cup" alt="Ícone da xícara do Café com IA" src="%%CUP%%">
+      <div class="signature"><span>By</span> LovAcademy</div>
+    </header>
+    <h1 id="title" contenteditable="plaintext-only" spellcheck="false">Título do slide</h1>
+    <figure class="media"><img id="illustration" alt="" hidden></figure>
+    <section class="copy" id="copy" aria-label="Texto do slide">
+      <p contenteditable="plaintext-only" spellcheck="false">Texto do slide de continuação.</p>
+    </section>
+    <footer class="footer">
+      <div class="profile"><img alt="Perfil Café com IA" src="%%AVATAR%%"><span>@cafecomia.cc</span></div>
+      <span class="year">2026</span>
+    </footer>
+  </article>
+</main>
+<script>
+  // Para integrar ao renderizador: window.setSlide({title, paragraphs, imageUrl, alt, year}).
+  // Imagem pode ser um data URL, URL HTTPS ou um arquivo resolvido pelo renderizador.
+  window.setSlide = ({title, paragraphs, imageUrl, alt, year} = {}) => {
+    if (typeof title === 'string') document.getElementById('title').textContent = title;
+    if (Array.isArray(paragraphs)) {
+      document.getElementById('copy').replaceChildren(...paragraphs.map(text => {
+        const p = document.createElement('p'); p.contentEditable = 'plaintext-only'; p.spellcheck = false; p.textContent = String(text); return p;
+      }));
+    }
+    const img = document.getElementById('illustration');
+    if (typeof imageUrl === 'string') {
+      img.hidden = !imageUrl;
+      if (imageUrl) img.src = imageUrl; else img.removeAttribute('src');
+    }
+    if (typeof alt === 'string') img.alt = alt;
+    if (year != null) document.querySelector('.year').textContent = String(year);
+  };
+</script>
+</body>
+</html>

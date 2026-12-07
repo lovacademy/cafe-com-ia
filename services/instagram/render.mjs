@@ -1,8 +1,12 @@
 import { chromium } from 'playwright';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { instagramHtml } from '../../src/lib/cafe-instagram-render.ts';
+import { carrosselData, renderCarrossel } from './carrossel.mjs';
 const slug=process.env.POST_SLUG||'';
 const fixture=process.argv.includes('--fixture');
+const layout=process.env.INSTAGRAM_LAYOUT||'capa';
+if(!['capa','carrossel'].includes(layout))throw Error('Modelo inválido. Escolha capa ou carrossel.');
+const needsCover=layout==='capa'||process.env.CARROSSEL_USAR_CAPA==='true';
 let post;
 if(fixture){
  post={slug:'render-smoke-test',title:'Como usar a nova IA da Meta?',paragraphs:['Exemplo de legenda de teste.'],topic:'ferramentas',status:'published',published_at:'2026-12-03T12:00:00Z'};
@@ -19,10 +23,10 @@ if(fixture){
  if(!post||post.status!=='published')throw Error('Artigo não está publicado');
 }
 let cover;
-if(fixture){
+if(needsCover&&fixture){
  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350"><rect width="1080" height="1350" fill="#29334c"/><circle cx="540" cy="450" r="260" fill="#ae3677"/></svg>';
  cover='data:image/svg+xml;base64,'+Buffer.from(svg).toString('base64');
-}else{
+}else if(needsCover){
  if(!post.image_url)throw Error('Artigo sem capa: selecione uma imagem no painel antes da renderização.');
  const u=new URL(post.image_url);
  // Download only the project's approved public media origin. External covers must be copied to R2 first.
@@ -38,11 +42,17 @@ const browser=await chromium.launch({headless:true});
 try{
  const page=await browser.newPage({viewport:{width:1080,height:1350},deviceScaleFactor:1});
  await page.route('**/*',route=>route.abort());
- await page.setContent(instagramHtml(post.title,cover,50),{waitUntil:'load'});
- const valid=await page.evaluate(async()=>{await document.fonts.ready;await Promise.all([...document.images].map(i=>i.decode()));const h=document.querySelector('.content-group').getBoundingClientRect();return h.top>=0&&h.bottom<=1350&&[...document.images].every(i=>i.naturalWidth>0);});
- if(!valid)throw Error('Arte inválida: título excede o layout ou imagem não carregou');
  await mkdir('out/instagram',{recursive:true});
- const data=await page.screenshot({type:'jpeg',quality:92,path:'out/instagram/post.jpg'});
+ let data;
+ if(layout==='carrossel'){
+  const content=carrosselData(post,{title:process.env.CARROSSEL_TITULO,text:process.env.CARROSSEL_TEXTO,cover});
+  data=await renderCarrossel(page,content,'out/instagram/carrossel.jpg');
+ }else{
+  await page.setContent(instagramHtml(post.title,cover,50),{waitUntil:'load'});
+  const valid=await page.evaluate(async()=>{await document.fonts.ready;await Promise.all([...document.images].map(i=>i.decode()));const h=document.querySelector('.content-group').getBoundingClientRect();return h.top>=0&&h.bottom<=1350&&[...document.images].every(i=>i.naturalWidth>0);});
+  if(!valid)throw Error('Arte inválida: título excede o layout ou imagem não carregou');
+  data=await page.screenshot({type:'jpeg',quality:92,path:'out/instagram/post.jpg'});
+ }
  if(data[0]!==255||data[1]!==216)throw Error('Exportação JPEG inválida');
  const p=post.paragraphs?.[0]==='::cafe-guide-v1::'?post.summary:post.paragraphs?.[0];
  const topic={chatgpt:'ChatGPT',claude:'Claude',gemini:'Gemini',lovable:'Lovable',codex:'Codex'}[post.topic];
@@ -50,6 +60,6 @@ try{
  const suffix='\n\n...\n\nMais informações no cafecomia.cc\n\n'+[...new Set(tags)].join(' ');
  const caption=Array.from(String(p||post.title)).slice(0,2200-Array.from(suffix).length).join('')+suffix;
  await writeFile('out/instagram/caption.txt',caption);
- await writeFile('out/instagram/metadata.json',JSON.stringify({slug:post.slug,published_at:post.published_at,scheduled_at:new Date(Date.parse(post.published_at)+86400000).toISOString(),width:1080,height:1350,format:'jpeg',fixture},null,2));
+ await writeFile('out/instagram/metadata.json',JSON.stringify({slug:post.slug,published_at:post.published_at,scheduled_at:new Date(Date.parse(post.published_at)+86400000).toISOString(),width:1080,height:1350,format:'jpeg',fixture,...(layout==='carrossel'?{layout,filename:'carrossel.jpg',with_image:needsCover}:{})},null,2));
  console.log('Arte JPEG e legenda geradas. Nenhuma publicação externa realizada.');
 }finally{await browser.close();}
