@@ -25,6 +25,11 @@ on:
         required: false
         type: boolean
         default: false
+      carrossel_ocultar_capa:
+        description: 'Ocultar imagem e espaço cinza: só título e texto'
+        required: false
+        type: boolean
+        default: false
   pull_request:
     paths:
       - 'services/instagram/**'
@@ -49,6 +54,7 @@ jobs:
           node --experimental-strip-types services/instagram/render.mjs --fixture
           INSTAGRAM_LAYOUT=carrossel node --experimental-strip-types services/instagram/render.mjs --fixture
           INSTAGRAM_LAYOUT=carrossel CARROSSEL_USAR_CAPA=true node --experimental-strip-types services/instagram/render.mjs --fixture
+          INSTAGRAM_LAYOUT=carrossel CARROSSEL_OCULTAR_CAPA=true CARROSSEL_USAR_CAPA=true node --experimental-strip-types services/instagram/render.mjs --fixture
           test -s out/instagram/post.jpg && test -s out/instagram/carrossel.jpg
       - name: Gerar arte atual da matéria
         if: github.event_name == 'workflow_dispatch'
@@ -58,6 +64,7 @@ jobs:
           CARROSSEL_TITULO: ${{ inputs.carrossel_titulo }}
           CARROSSEL_TEXTO: ${{ inputs.carrossel_texto }}
           CARROSSEL_USAR_CAPA: ${{ inputs.carrossel_usar_capa }}
+          CARROSSEL_OCULTAR_CAPA: ${{ inputs.carrossel_ocultar_capa }}
           CAFE_SUPABASE_URL: https://mtbpmsbklpzsztvxtxmg.supabase.co
           CAFE_SUPABASE_ANON_KEY: ${{ secrets.CAFE_SUPABASE_ANON_KEY }}
         run: node --experimental-strip-types services/instagram/render.mjs
