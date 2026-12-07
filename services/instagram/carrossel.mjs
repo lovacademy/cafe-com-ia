@@ -56,7 +56,7 @@ export async function renderCarrossel(page, data, path) {
   const box = (s) => get(s).getBoundingClientRect();
   const heading = get('h1');
   const headingLimit = (data.hideMedia ? box('.slide').top + W * .364 : box('.media').top) - 22;
-  for (let px=116; px>=32; px-=2) {
+  for (let px=81; px>=32; px-=2) {
    heading.style.fontSize = px+'px';
    if (box('h1').bottom<=headingLimit && heading.scrollWidth<=heading.clientWidth+1) break;
   }
