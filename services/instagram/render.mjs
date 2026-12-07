@@ -6,7 +6,10 @@ const slug=process.env.POST_SLUG||'';
 const fixture=process.argv.includes('--fixture');
 const layout=process.env.INSTAGRAM_LAYOUT||'capa';
 if(!['capa','carrossel'].includes(layout))throw Error('Modelo inválido. Escolha capa ou carrossel.');
-const hideMedia=layout==='carrossel'&&process.env.CARROSSEL_OCULTAR_CAPA==='true';
+// Regra (07/12/2026): lâmina de continuação sem imagem é só título e texto,
+// sem o espaço cinza. O caminho do carrossel nunca fornece imagem, então o
+// padrão é ocultar a mídia; só aparece o espaço cinza se CARROSSEL_OCULTAR_CAPA=false.
+const hideMedia=layout==='carrossel'&&process.env.CARROSSEL_OCULTAR_CAPA!=='false';
 const needsCover=layout==='capa';
 let post;
 if(fixture){
