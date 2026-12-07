@@ -1,10 +1,10 @@
 {
-  "request_id": "covers-20261207-1013",
+  "request_id": "covers-20261207-1113",
   "mode": "upload",
   "images": [
     {
-      "slug": "codex-facilita-a-revisao-de-alteracoes-de-codigo-sem-sair-da-conversa",
-      "source_url": "https://images.ctfassets.net/kftzwdyauwt9/5CWrXjTHrPVHU13RzVPxdt/8fcb2830bb1aae090d866926d7c63640/hero.png"
+      "slug": "codex-mostra-consumo-limites-e-permissoes-em-um-so-comando",
+      "source_url": "https://images.ctfassets.net/j22is2dtoxu1/1MPyqZkw4PkJ8rmVWtWUjf/8f75cf4fd74a8a0b13e5de5413f72ddd/lbas-086d2b577d22daa5060c0a7fc2fbfc0a803e50ac80ebc4abedab03a50146b0f9.png"
     }
   ]
 }
