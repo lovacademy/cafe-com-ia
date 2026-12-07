@@ -1,30 +1,10 @@
 {
-  "request_id": "covers-20261207-seis-artes-marca",
+  "request_id": "covers-20261207-pillowfort",
   "mode": "upload",
   "images": [
     {
-      "slug": "lovable-muda-a-configuracao-do-login-com-apple-veja-o-que-seu-app-precisa",
-      "source_url": "https://assets.lovable.dev/content/marketing/social/lovable-social-preview-fe2fea6c.jpg"
-    },
-    {
-      "slug": "lovable-amplia-bancos-de-dados-para-aplicativos-com-mais-usuarios",
-      "source_url": "https://assets.lovable.dev/content/news/covers/frame-2085660791.png"
-    },
-    {
-      "slug": "codex-mostra-consumo-limites-e-permissoes-em-um-so-comando",
-      "source_url": "https://images.ctfassets.net/kftzwdyauwt9/Y2KhgPVYyo6q0UwBjEAwV/7ff5e4acda2b610b1e063ed421a8c0c2/Codex_Blog_SEO_16.9.png"
-    },
-    {
-      "slug": "codex-facilita-a-revisao-de-alteracoes-de-codigo-sem-sair-da-conversa",
-      "source_url": "https://images.ctfassets.net/8su2tbn87fck/1AFmJlFiOIpmqlLkWyw9oR/4a5d06b26c38f883e1b8f25771b7876a/image.png"
-    },
-    {
-      "slug": "claude-code-permite-continuar-conversando-enquanto-uma-skill-trabalha-em-segundo-plano",
-      "source_url": "https://assets.claude.com/d3d40f0a3076bfb9077e50f1caabe01103f2eb60.jpg"
-    },
-    {
-      "slug": "claude-code-agora-instala-plugins-diretamente-do-github",
-      "source_url": "https://assets.claude.com/f66071070c4701ea2c37fc01b3c0f83623cf29d3.jpg?w=2400&h=1260&fit=crop"
+      "slug": "crie-jogos-com-a-nova-ia-do-google-pillowfort",
+      "source_url": "https://raw.githubusercontent.com/lovacademy/cafe-com-ia/2456e44d27830eb24b1ea3ccb614fd215f9e7f9f/editorial-media/pillowfort-cover.png"
     }
   ]
 }
