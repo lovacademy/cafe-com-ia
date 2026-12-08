@@ -1,0 +1,72 @@
+name: Dose Diaria 002 - quatro minutos e cards por noticia
+on:
+  push:
+    branches: [feature/dose-diaria-4min]
+    paths: ['.github/workflows/dose-diaria-4min.yml','services/youtube/multi_story.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cafe-dose-2026-12-07-002
+  cancel-in-progress: false
+env:
+  CAFE_FIRST_EPISODE: 'true'
+  AWS_DEFAULT_REGION: auto
+  AWS_EC2_METADATA_DISABLED: 'true'
+  AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+  AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+  PYTHONUNBUFFERED: '1'
+jobs:
+  generate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install requests==2.32.5 Pillow==12.1.1 playwright==1.56.0
+      - run: python -m playwright install --with-deps chromium
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-roboto fonts-liberation
+      - name: Claude - validar cobertura completa e criar cards
+        env:
+          CAFE_AUTOMATION_TOKEN: ${{ secrets.CAFE_AUTOMATION_TOKEN }}
+          CAFE_EPISODE_ARCHIVE_KEY: ${{ secrets.CAFE_EPISODE_ARCHIVE_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.CAFE_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.CAFE_R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ vars.CAFE_R2_ENDPOINT }}
+        run: python services/youtube/multi_story.py prepare
+      - name: ElevenLabs - narracao por noticia e render sincronizado
+        env:
+          CAFE_AUTOMATION_TOKEN: ${{ secrets.CAFE_AUTOMATION_TOKEN }}
+          CAFE_EPISODE_ARCHIVE_KEY: ${{ secrets.CAFE_EPISODE_ARCHIVE_KEY }}
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.CAFE_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.CAFE_R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ vars.CAFE_R2_ENDPOINT }}
+        run: python services/youtube/multi_story.py render
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: dose-diaria-002-video-completo
+          path: |
+            out/youtube/video.mp4
+            out/youtube/audio-review.mp3
+            out/youtube/thumbnail.jpg
+            out/youtube/thumbnail.png
+            out/youtube/cards/
+            out/youtube/script.json
+            out/youtube/timeline.json
+            out/youtube/youtube-package.json
+          if-no-files-found: error
+          retention-days: 90
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dose-diaria-002-backup-encrypted
+          path: out/youtube/encrypted-backup/
+          if-no-files-found: ignore
+          retention-days: 90
