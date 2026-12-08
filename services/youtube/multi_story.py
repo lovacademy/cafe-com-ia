@@ -180,6 +180,70 @@ def fit_and_render(script,audio):
     if not 237<=e.duration(tmp)<=240.05:raise RuntimeError("Final video duration not four minutes")
     return tmp.read_bytes()
 
+def complete_short_episode(edition,script,audio):
+    # Recover the already paid recordings. Only request genuinely new details
+    # within unused character budgets; the original audio is never regenerated.
+    initial=sum(e.duration(p) for p in audio)
+    print("Original recorded duration:",round(initial,2),flush=True)
+    if initial>=205:
+        return audio
+    lookup={p["slug"]:p for p in edition["posts"]}
+    segments=script["segments"]
+    limits=allocate(len(segments),3450)
+    def plan():
+        extra=[]
+        for i,(segment,limit) in enumerate(zip(segments,limits)):
+            room=limit-len(segment["narration"])-1
+            if room<70:
+                extra.append("");continue
+            article=lookup[segment["slug"]]
+            prompt=("Complete a notícia já narrada com informações adicionais úteis e verificáveis presentes no artigo. "
+                "Não repita fatos, não faça nova abertura, não pesquise, não invente. "
+                "Produza uma continuação fluida em português brasileiro falado, com frases completas. "
+                f"Alvo {room-10} caracteres; máximo absoluto {room} incluindo espaços e pontuação. "
+                "Se não houver informação nova suficiente, retorne uma string vazia. Retorne exclusivamente JSON com narration.")
+            payload={"article":{k:article.get(k) for k in ("title","summary","paragraphs")},"already_narrated":segment["narration"],"maximum_characters":room}
+            text=""
+            for attempt in range(2):
+                req={"model":"claude-haiku-5-5","thinking":{"type":"disabled"},"max_tokens":400,"system":prompt,"messages":[{"role":"user","content":json.dumps(payload,ensure_ascii=False)}]}
+                response=requests.post("https://api.anthropic.com/v1/messages",headers={"x-api-key":e.env("ANTHROPIC_API_KEY"),"anthropic-version":"2023-06-01"},json=req,timeout=100,allow_redirects=False)
+                response.raise_for_status()
+                raw="".join(x["text"] for x in response.json()["content"] if x["type"]=="text")
+                try:
+                    text=" ".join(json.loads(raw[raw.index("{"):raw.rindex("}")+1]).get("narration","").split())
+                except (TypeError,ValueError,KeyError):
+                    text=""
+                if not text or (len(text)<=room and text[-1] in ".!?"):break
+                payload={"original_source":payload.get("article",{"summary":article.get("summary")}),"already_narrated":segment["narration"],"oversized_text":text,"actual_characters":len(text),"excess_characters":max(0,len(text)-room),"maximum_characters":room}
+            if len(text)>room or (text and text[-1] not in ".!?"):
+                from editorial_budget import fit_sentences
+                text=fit_sentences(text,room)
+            if text and text.casefold() in segment["narration"].casefold():text=""
+            extra.append(text)
+            print("Supplement",i+1,"characters",len(text),"remaining allowance",room,flush=True)
+        return e.jsonbytes(extra)
+    additions=e.readjson(stage("supplements-v1.json",plan))
+    if len(additions)!=len(segments):raise RuntimeError("Supplement plan mismatch")
+    original_cost=sum(math.ceil(len(x["narration"])*e.RATE) for x in segments)
+    extra_cost=sum(math.ceil(len(x)*e.RATE) for x in additions if x)
+    if original_cost+extra_cost+math.ceil(len(e.OPEN)*e.RATE)+math.ceil(len(e.CLOSE)*e.RATE)>e.CAP:
+        raise RuntimeError("Total episode budget exceeded")
+    print("Supplement maximum estimated credits:",extra_cost,flush=True)
+    merged=[audio[0]]
+    work=OUT/"supplement-merge";work.mkdir(exist_ok=True)
+    for i,text in enumerate(additions):
+        base=audio[i+1]
+        if not text:
+            merged.append(base);continue
+        more=e.paid(f"supplement-{i:02d}.mp3",text,PREFIX)
+        wav=work/f"{i:02d}.wav"
+        run("ffmpeg","-y","-v","error","-i",str(base),"-i",str(more),"-filter_complex","[0:a]aformat=sample_rates=48000:channel_layouts=mono[a];[1:a]aformat=sample_rates=48000:channel_layouts=mono[b];[a][b]concat=n=2:v=0:a=1[out]","-map","[out]","-c:a","pcm_s16le",str(wav))
+        merged.append(wav)
+    merged.append(audio[-1])
+    save("narration-final.json",e.jsonbytes({"segments":[{"slug":x["slug"],"narration":(x["narration"]+" "+additions[i]).strip()} for i,x in enumerate(segments)],"estimated_total_story_credits":original_cost+extra_cost}))
+    print("Expanded audio duration:",round(sum(e.duration(p) for p in merged),2),flush=True)
+    return merged
+
 def render():
     e.preflight()
     edition=read("articles.json");script=read("script.json")
@@ -194,6 +258,8 @@ def render():
     if estimate:e.check_subscription(estimate)
     print("Total new audio estimated ceiling",estimate,flush=True)
     audio=[e.paid(name,txt,prefix) for name,txt,prefix in requests_to_make]
+    if e.get(PREFIX+"/video.mp4.enc") is None:
+        audio=complete_short_episode(edition,script,audio)
     video=stage("video.mp4",lambda:fit_and_render(script,audio))
     if not (OUT/"timeline.json").exists():e.restore("timeline.json",True,PREFIX)
     if not (OUT/"audio-review.mp3").exists():

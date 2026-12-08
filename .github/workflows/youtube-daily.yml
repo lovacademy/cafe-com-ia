@@ -33,7 +33,7 @@ jobs:
       - run: python3 -m py_compile services/youtube/multi_story.py services/youtube/episode_pipeline.py services/youtube/daily.py services/youtube/editorial_budget.py
       - run: python3 -m unittest discover -s services/youtube -p test_editorial_budget.py
   daily:
-    if: github.event_name != 'push' || github.event.head_commit.message == 'Start December 7 episode with targeted editorial repairs'
+    if: github.event_name != 'push' || github.event.head_commit.message == 'Recover existing episode audio and supplement underfilled stories'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
@@ -68,6 +68,7 @@ jobs:
         run: python services/youtube/multi_story.py prepare
       - name: ElevenLabs - narração e vídeo de 4 minutos
         env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           CAFE_AUTOMATION_TOKEN: ${{ secrets.CAFE_AUTOMATION_TOKEN }}
           CAFE_EPISODE_ARCHIVE_KEY: ${{ secrets.CAFE_EPISODE_ARCHIVE_KEY }}
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
@@ -86,6 +87,7 @@ jobs:
             out/youtube/thumbnail.png
             out/youtube/cards/
             out/youtube/script.json
+            out/youtube/narration-final.json
             out/youtube/timeline.json
             out/youtube/youtube-package.json
           if-no-files-found: error
