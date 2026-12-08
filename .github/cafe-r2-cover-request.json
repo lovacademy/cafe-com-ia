@@ -1,10 +1,10 @@
 {
-  "request_id": "covers-20261208-kaggle-course",
+  "request_id": "covers-20261208-grok-compras-enviada",
   "mode": "upload",
   "images": [
     {
-      "slug": "google-abre-inscricoes-para-curso-gratuito-de-testes-de-agentes-de-ia",
-      "source_url": "https://storage.googleapis.com/gweb-uniblog-publish-prod/images/Kaggle_Technical-Overlay_Benchmarks_Hero.width-1300.png"
+      "slug": "grok-bot-ganha-carrinho-de-compras-dentro-da-conversa",
+      "source_url": "https://raw.githubusercontent.com/lovacademy/cafe-com-ia/e5628deff9a07a6c53c00de31d022814479ad24b/editorial-media/grok-bot-compras-capa-enviada.jpeg"
     }
   ]
 }
