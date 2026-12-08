@@ -1,0 +1,30 @@
+name: YouTube - teste único de agendamento 09-12
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'services/youtube/test_schedule_once_20261209.py'
+permissions:
+  contents: read
+jobs:
+  schedule-test:
+    if: github.event.head_commit.message == 'Run authorized one-off YouTube scheduling test' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install requests==2.32.5 Pillow==12.1.1 playwright==1.56.0
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+      - name: Upload temporario e verificacao do agendamento
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          YOUTUBE_CHANNEL_ID: UCveb44IWl0rD0L39FqEDPOA
+          PYTHONUNBUFFERED: '1'
+        run: python services/youtube/test_schedule_once_20261209.py
