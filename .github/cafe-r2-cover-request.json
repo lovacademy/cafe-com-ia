@@ -1,10 +1,10 @@
 {
-  "request_id": "covers-20261208-grok-compras-enviada",
+  "request_id": "covers-20261208-grok-paineis",
   "mode": "upload",
   "images": [
     {
-      "slug": "grok-bot-ganha-carrinho-de-compras-dentro-da-conversa",
-      "source_url": "https://raw.githubusercontent.com/lovacademy/cafe-com-ia/e5628deff9a07a6c53c00de31d022814479ad24b/editorial-media/grok-bot-compras-capa-enviada.jpeg"
+      "slug": "grok-bot-cria-paineis-que-atualizam-os-dados-ao-abrir",
+      "source_url": "https://images.unsplash.com/photo-1757310998437-b2e8a7bd2e97?auto=format&fit=max&fm=jpg&q=90&w=1600"
     }
   ]
 }
