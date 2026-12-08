@@ -1,10 +1,10 @@
 {
-  "request_id": "covers-20261208-antigravity",
+  "request_id": "covers-20261208-kaggle-course",
   "mode": "upload",
   "images": [
     {
-      "slug": "google-antigravity-deixa-voce-testar-dois-designs-sem-mexer-no-original",
-      "source_url": "https://storage.googleapis.com/gweb-developer-goog-blog-assets/images/Experience_liftoff_1.2e16d0ba.fill-1200x600.png"
+      "slug": "google-abre-inscricoes-para-curso-gratuito-de-testes-de-agentes-de-ia",
+      "source_url": "https://storage.googleapis.com/gweb-uniblog-publish-prod/images/Kaggle_Technical-Overlay_Benchmarks_Hero.width-1300.png"
     }
   ]
 }
