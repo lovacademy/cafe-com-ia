@@ -1,16 +1,22 @@
-name: YouTube - teste único de agendamento 09-12
+name: YouTube - excluir teste e validar edição aprovada
 on:
   push:
     branches: [main]
     paths:
-      - 'services/youtube/test_schedule_once_20261209.py'
+      - 'services/youtube/cleanup_schedule_test.py'
 permissions:
   contents: read
 jobs:
-  schedule-test:
-    if: github.event.head_commit.message == 'Run authorized one-off YouTube scheduling test' && github.run_attempt == 1
+  cleanup:
+    if: github.event.head_commit.message == 'Enable daily YouTube production and remove authorized scheduling test'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 5
+    env:
+      YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+      YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+      YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+      YOUTUBE_CHANNEL_ID: UCveb44IWl0rD0L39FqEDPOA
+      PYTHONUNBUFFERED: '1'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -19,12 +25,7 @@ jobs:
         with:
           python-version: '3.11'
       - run: pip install requests==2.32.5 Pillow==12.1.1 playwright==1.56.0
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
-      - name: Upload temporario e verificacao do agendamento
-        env:
-          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
-          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
-          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
-          YOUTUBE_CHANNEL_ID: UCveb44IWl0rD0L39FqEDPOA
-          PYTHONUNBUFFERED: '1'
-        run: python services/youtube/test_schedule_once_20261209.py
+      - name: Excluir exclusivamente o video de teste autorizado
+        run: python services/youtube/cleanup_schedule_test.py cleanup
+      - name: Confirmar agendamento da edicao aprovada
+        run: python services/youtube/cleanup_schedule_test.py reconcile
