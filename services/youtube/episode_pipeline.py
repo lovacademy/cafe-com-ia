@@ -189,8 +189,11 @@ def thumbnail(edition,script):
     files={n:uri(OUT/"figma-assets"/n,"image/png" if n.endswith(".png") else "image/svg+xml") for n in ASSETS}
     font_uri="data:font/ttf;base64,"+base64.b64encode(design_font()).decode()
     title_text=script.get("thumbnail_title") or " ".join(script["thumbnail_lines"])
-    word,*rest=title_text.split(" ")
-    title="<div><span>"+html.escape(word)+"</span>"+html.escape(" "+" ".join(rest) if rest else "")+"</div>"
+    explicit=script.get("explicit_lines")
+    if explicit and (not 2<=len(explicit)<=4 or " ".join(explicit)!=title_text):
+        raise RuntimeError("Invalid manual title breaks")
+    title="<div></div>"
+    title_payload=json.dumps({"text":title_text,"lines":explicit},ensure_ascii=False)
     voice_uri=uri(ROOT/"assets"/"voice-approved.svg","image/svg+xml")
     pub_date=(dt.date.fromisoformat(DATE)+dt.timedelta(days=1)).strftime("%d/%m")
     doc='''<!doctype html><html lang="pt-BR"><meta charset="utf-8"><style>
@@ -213,8 +216,51 @@ def thumbnail(edition,script):
         page.route("**/*",lambda route:route.abort() if route.request.url.startswith(("http:","https:")) else route.continue_())
         page.set_content(doc,wait_until="load")
         page.evaluate("document.fonts.load(\"700 100px ABC Camera\").then(()=>document.fonts.ready)")
-        info=page.evaluate("""() => {const t=document.querySelector('.title');let s=144;const d=t.firstElementChild;while((d.scrollWidth>870||d.offsetHeight>460||d.offsetHeight>4*s*1.03+4)&&s>75){t.style.fontSize=(--s)+'px';}return {font:s,width:d.scrollWidth,height:d.offsetHeight,images:[...document.images].every(i=>i.complete&&i.naturalWidth>0),loaded:[...document.fonts].some(f=>f.family.includes("ABC Camera")&&f.status==="loaded")}}""")
-        if not info["images"] or not info["loaded"] or info["width"]>870 or info["height"]>460:raise RuntimeError("Thumbnail layout verification failed")
+        info=page.evaluate("""({text,lines}) => {
+          const t=document.querySelector('.title');const d=t.firstElementChild;
+          d.style.whiteSpace='nowrap';d.style.width='100%';
+          const words=text.split(/\s+/);
+          let best=null;
+          function measure(lines,size){
+            t.style.fontSize=size+'px';d.replaceChildren();
+            const widths=[];
+            for(const line of lines){const row=document.createElement('div');row.style.cssText='white-space:nowrap;width:max-content';row.textContent=line;d.append(row);widths.push(row.getBoundingClientRect().width);}
+            return widths;
+          }
+          let candidates=[];
+          if(lines)candidates=[lines];
+          else {
+            function parts(start,remain,arr){
+              if(remain===1){candidates.push([...arr,words.slice(start).join(' ')]);return;}
+              for(let i=start+1;i<=words.length-remain+1;i++)parts(i,remain-1,[...arr,words.slice(start,i).join(' ')]);
+            }
+            for(let n=2;n<=Math.min(4,words.length);n++)parts(0,n,[]);
+            if(words.length===1)candidates=[[text]];
+          }
+          for(const c of candidates){
+            const base=c.length===4?106:122;
+            const widths=measure(c,base);
+            const size=Math.min(base,Math.floor(base*840/Math.max(...widths)),Math.floor(440/(1.03*c.length)));
+            if(size<75)continue;
+            const ratio=Math.min(...widths)/Math.max(...widths);
+            const score=size+30*ratio-(c.length===4?13:c.length===2?3:0)-(c.some(x=>x.split(' ').length===1)&&c.length>2?12:0);
+            if(!best||score>best.score)best={lines:c,size,score};
+          }
+          if(!best)throw Error('No balanced title layout');
+          t.style.fontSize=best.size+'px';d.replaceChildren();
+          const keyword=(text.match(/\b(?:Lovable|Codex|ElevenLabs|Muse|Pillowfort|ChatGPT|Claude|Gemini|Google|Meta|OpenAI)\b/i)||[text.split(' ')[0]])[0];
+          let colored=false;
+          for(const line of best.lines){
+            const row=document.createElement('div');row.style.cssText='white-space:nowrap;width:max-content';
+            const ix=colored?-1:line.toLowerCase().indexOf(keyword.toLowerCase());
+            if(ix>=0){row.append(document.createTextNode(line.slice(0,ix)));const span=document.createElement('span');span.textContent=line.slice(ix,ix+keyword.length);row.append(span,document.createTextNode(line.slice(ix+keyword.length)));colored=true;}
+            else row.textContent=line;
+            d.append(row);
+          }
+          const width=Math.max(...[...d.children].map(x=>x.getBoundingClientRect().width));
+          return {font:best.size,width,height:d.offsetHeight,lines:best.lines,images:[...document.images].every(i=>i.complete&&i.naturalWidth>0),loaded:[...document.fonts].some(f=>f.family.includes("ABC Camera")&&f.status==="loaded")};
+        }""",json.loads(title_payload))
+        if not info["images"] or not info["loaded"] or info["width"]>870 or info["height"]>460 or len(info["lines"])>4:raise RuntimeError("Thumbnail layout verification failed")
         raw=page.screenshot(type="png");b.close()
     print("Thumbnail geometry verified",info,flush=True)
     return raw

@@ -16,6 +16,9 @@ on:
     branches: [main]
     paths:
       - 'services/youtube/multi_story.py'
+      - 'services/youtube/episode_revision.py'
+      - 'services/youtube/youtube_metadata.py'
+      - 'services/youtube/test_youtube_metadata.py'
       - 'services/youtube/editorial_budget.py'
       - 'services/youtube/duration_budget.py'
       - 'services/youtube/speech_normalize.py'
@@ -50,8 +53,10 @@ jobs:
       - run: python3 -m unittest discover -s services/youtube -p test_editorial_budget.py
       - run: python3 -m unittest discover -s services/youtube -p test_speech_normalize.py
       - run: python3 -m unittest discover -s services/youtube -p test_duration_budget.py
+      - run: python3 -m unittest discover -s services/youtube -p test_youtube_metadata.py
+      - run: python3 -m py_compile services/youtube/episode_revision.py services/youtube/youtube_metadata.py
   daily:
-    if: github.event_name != 'push' || github.event.head_commit.message == 'Correct episode 002 visual identity and spoken numbers'
+    if: github.event_name != 'push' || github.event.head_commit.message == 'Recompile approved episode 002 visuals and schedule with real chapters'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
@@ -67,7 +72,7 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-roboto fonts-liberation
       - name: Confirmar canal YouTube antes de gastar créditos
-        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish)
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && github.event.head_commit.message == 'Recompile approved episode 002 visuals and schedule with real chapters')
         env:
           CAFE_AUTOMATION_TOKEN: ${{ secrets.CAFE_AUTOMATION_TOKEN }}
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
@@ -117,10 +122,11 @@ jobs:
             out/youtube/duration-profile.json
             out/youtube/timeline.json
             out/youtube/youtube-package.json
+            out/youtube/youtube-metadata.json
           if-no-files-found: error
           retention-days: 90
       - name: Enviar vídeo e agendar publicação às 07h de Brasília
-        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish)
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && github.event.head_commit.message == 'Recompile approved episode 002 visuals and schedule with real chapters')
         env:
           CAFE_AUTOMATION_TOKEN: ${{ secrets.CAFE_AUTOMATION_TOKEN }}
           CAFE_EPISODE_ARCHIVE_KEY: ${{ secrets.CAFE_EPISODE_ARCHIVE_KEY }}

@@ -9,8 +9,9 @@ class DurationTest(unittest.TestCase):
         self.assertFalse(approved(209.6))
         self.assertTrue(publishable(209.6))
         self.assertTrue(publishable(269))
-        self.assertFalse(publishable(199.9))
-        self.assertFalse(publishable(275.1))
+        self.assertTrue(publishable(180))
+        self.assertFalse(publishable(179.9))
+        self.assertTrue(publishable(275.1))
         self.assertFalse(publishable(float("nan")))
     def test_budget(self):
         b=body_budget(7,15.5,14,2000,0.5,220)

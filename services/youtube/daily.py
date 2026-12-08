@@ -92,15 +92,16 @@ def oauth():
     return headers
 def upload(edition,script,headers):
     date=edition["date"];target=dt.datetime.fromisoformat(edition["publish_at"])
-    if target<=dt.datetime.now(dt.timezone.utc):raise ValueError("09:00 already passed; no surprise public upload")
+    if target<=dt.datetime.now(dt.timezone.utc):raise ValueError("07:00 already passed; no surprise public upload")
     claim=api("claim",{"date":date})
     if claim["state"]=="scheduled":print("Already scheduled",claim["video_id"]);return
     if not claim["claimed"] and not claim.get("video_id"):raise ValueError("Prior upload uncertain: reconcile YouTube Studio, no duplicate")
     video=claim.get("video_id")
     if not video:
         description="Notícias do Café com IA de "+date+".\n\n"+"\n".join(p["title"]+"\nhttps://cafecomia.cc/noticia/"+p["slug"] for p in edition["posts"])+"\n\nMais informações em https://cafecomia.cc"
-        if len(description.encode())>4900:description=description.encode()[:4800].decode(errors="ignore")+"\nhttps://cafecomia.cc"
-        body={"snippet":{"title":script["title"],"description":description,"categoryId":"28","defaultLanguage":"pt-BR"},"status":{"privacyStatus":"private","selfDeclaredMadeForKids":False}}
+        description=script.get("description") or description
+        if len(description.encode())>4900:raise ValueError("YouTube description exceeds safe length")
+        body={"snippet":{"title":script["title"],"description":description,"tags":script.get("tags",[]),"categoryId":"28","defaultLanguage":"pt-BR"},"status":{"privacyStatus":"private","selfDeclaredMadeForKids":False}}
         file=OUT/"video.mp4"
         r=requests.post("https://www.googleapis.com/upload/youtube/v3/videos",params={"uploadType":"resumable","part":"snippet,status"},headers={**headers,"X-Upload-Content-Type":"video/mp4","X-Upload-Content-Length":str(file.stat().st_size)},json=body,timeout=30,allow_redirects=False);r.raise_for_status()
         location=r.headers["Location"];u=urlparse(location)
@@ -111,7 +112,7 @@ def upload(edition,script,headers):
     with (OUT/"thumb.jpg").open("rb") as f:
         r=requests.post("https://www.googleapis.com/upload/youtube/v3/thumbnails/set",params={"videoId":video,"uploadType":"media"},headers={**headers,"Content-Type":"image/jpeg"},data=f,timeout=60)
     r.raise_for_status()
-    if target<=dt.datetime.now(dt.timezone.utc):raise ValueError("09:00 passed during upload; video remains private")
+    if target<=dt.datetime.now(dt.timezone.utc):raise ValueError("07:00 passed during upload; video remains private")
     r=requests.put("https://www.googleapis.com/youtube/v3/videos",params={"part":"status"},headers=headers,json={"id":video,"status":{"privacyStatus":"private","publishAt":target.isoformat(),"selfDeclaredMadeForKids":False}},timeout=30)
     r.raise_for_status()
     actual=r.json()["status"]

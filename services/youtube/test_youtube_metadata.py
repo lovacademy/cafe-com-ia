@@ -1,0 +1,15 @@
+import unittest
+from youtube_metadata import build_metadata,stamp,EPISODE_002_LINES
+class MetadataTest(unittest.TestCase):
+    def test_chapters(self):
+        edition={"date":"2026-12-08","publish_at":"2026-12-09T07:00:00-03:00","posts":[{"slug":"a","title":"Claude atualiza app"},{"slug":"b","title":"Codex ganha função"}]}
+        script={"title":"Novidades do dia","cover_slug":"a","segments":[{"slug":"a"},{"slug":"b"}]}
+        timeline=[{"slug":"opening","start":0,"end":12.2},{"slug":"a","start":12.2,"end":65.6},{"slug":"b","start":65.6,"end":180.5},{"slug":"closing","start":180.5,"end":187}]
+        out=build_metadata(edition,script,timeline,187)
+        self.assertIn("00:12 Claude",out["description"])
+        self.assertIn("01:05 Codex",out["description"])
+        self.assertIn("Encerramento",out["description"])
+        self.assertIn("#Claude",out["description"])
+        self.assertEqual(stamp(65.9),"01:05")
+        self.assertEqual(len(EPISODE_002_LINES),3)
+if __name__=="__main__":unittest.main()

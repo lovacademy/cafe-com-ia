@@ -185,13 +185,16 @@ def card(edition,segment,index):
     e.cover_bytes=cover
     e.stage=lambda name,fn,prefix=None: ORIGINAL_STAGE(name,fn,prefix or card_prefix)
     try:
-        data=e.thumbnail(edition,{"cover_slug":segment["slug"],"thumbnail_lines":segment["thumbnail_lines"],"thumbnail_title":segment["thumbnail_title"]})
+        data=e.thumbnail(edition,{"cover_slug":segment["slug"],"thumbnail_lines":segment["thumbnail_lines"],"thumbnail_title":segment["thumbnail_title"],"explicit_lines":segment.get("explicit_lines")})
         return data
     finally:
         e.stage=ORIGINAL_STAGE
         e.cover_bytes=ORIGINAL_COVER
 
 def prepare():
+    if DATE=="2026-12-07":
+        import episode_revision,sys
+        return episode_revision.prepare_revision(sys.modules[__name__])
     e.design_font()
     e.preflight()
     edition=e.readjson(stage("articles.json",collect))
@@ -314,6 +317,9 @@ def complete_short_episode(edition,script,audio):
     return merged
 
 def render():
+    if DATE=="2026-12-07":
+        import episode_revision,sys
+        return episode_revision.render_revision(sys.modules[__name__])
     e.preflight()
     edition=read("articles.json");script=read("script.json")
     segments=script["segments"]
@@ -351,25 +357,33 @@ def render():
         # Existing video can be resumed without new TTS.
         run("ffmpeg","-y","-v","error","-i",str(video),"-vn","-c:a","libmp3lame","-b:a","192k",str(OUT/"audio-review.mp3"))
     desc="Dose Diária — notícias de "+DATE+"\n\n"+"\n".join(p["title"]+"\nhttps://cafecomia.cc/noticia/"+p["slug"] for p in edition["posts"])
-    package={"episode":NUMBER,"date":DATE,"title":script["title"],"description":desc,"cover_slug":script["cover_slug"],"article_count":len(segments),"duration_seconds":e.duration(video),"publish_at":edition["publish_at"],"video_sha256":hashlib.sha256(video.read_bytes()).hexdigest(),"status":"ready_for_review","publication":False}
+    from youtube_metadata import build_metadata
+    md=build_metadata(edition,script,e.readjson(OUT/"timeline.json"),e.duration(video))
+    save("youtube-metadata.json",e.jsonbytes(md))
+    package={"episode":NUMBER,"date":DATE,"title":md["title"],"description":md["description"],"cover_slug":script["cover_slug"],"article_count":len(segments),"duration_seconds":e.duration(video),"publish_at":edition["publish_at"],"video_sha256":hashlib.sha256(video.read_bytes()).hexdigest(),"status":"ready_for_review","publication":False}
     save("youtube-package.json",e.jsonbytes(package))
     print("VIDEO READY",package["duration_seconds"],"seconds",package["article_count"],"stories; no upload",flush=True)
 
 def publish():
     from daily import oauth, upload
     import shutil
-    edition=read("articles.json")
-    script=read("script.json")
-    package=read("youtube-package.json")
+    selected=PREFIX+"/approved-visual-r1" if DATE=="2026-12-07" else PREFIX
+    edition=read("articles.json",selected)
+    script=read("script.json",selected)
+    package=read("youtube-package.json",selected)
     if package["date"]!=DATE or package["article_count"]!=len(edition["posts"]):
         raise RuntimeError("Incomplete publication package")
-    video=e.restore("video.mp4",True,PREFIX)
-    e.restore("thumbnail.jpg",True,PREFIX)
+    video=e.restore("video.mp4",True,selected)
+    e.restore("thumbnail.jpg",True,selected)
+    from youtube_metadata import build_metadata
+    timeline=read("timeline.json",selected)
+    md=build_metadata(edition,script,timeline,e.duration(video))
+    script={**script,**md}
     if hashlib.sha256(video.read_bytes()).hexdigest()!=package["video_sha256"]:
         raise RuntimeError("Video integrity mismatch")
     actual_duration=e.duration(video)
     if not publishable(actual_duration):
-        raise RuntimeError("Video outside safe publication duration 3m20–4m35; artifact retained for review")
+        raise RuntimeError("Video shorter than 3 minutes; artifact retained for review")
     if not approved(actual_duration):
         print("Natural narration accepted within duration tolerance:",actual_duration,flush=True)
     if EDITION_DAY>=dt.datetime.now(e.TZ).date():
