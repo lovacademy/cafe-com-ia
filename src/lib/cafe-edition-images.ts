@@ -1,4 +1,4 @@
-const labels:Record<string,string>={chatgpt:"ChatGPT",claude:"Claude",lovable:"Lovable",codex:"Codex",gemini:"Gemini",desenvolvimento:"Desenvolvimento",automacao:"Automação",ferramentas:"Ferramentas"};
+const labels:Record<string,string>={chatgpt:"ChatGPT",claude:"Claude",lovable:"Lovable",codex:"Codex",gemini:"Gemini",grok:"Grok",desenvolvimento:"Desenvolvimento",automacao:"Automação",ferramentas:"Ferramentas"};
 export type EditionItem={slug:string;title:string;summary:string;topic?:string;image_url?:string|null;image_alt?:string|null};
 export function editionTopic(item:Pick<EditionItem,"topic"|"slug">){
  const topic=item.topic??item.slug.split("-")[0]??"";return Object.hasOwn(labels,topic)?topic:"ferramentas";

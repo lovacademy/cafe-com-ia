@@ -59,7 +59,7 @@ try{
  }
  if(data[0]!==255||data[1]!==216)throw Error('Exportação JPEG inválida');
  const p=post.paragraphs?.[0]==='::cafe-guide-v1::'?post.summary:post.paragraphs?.[0];
- const topic={chatgpt:'ChatGPT',claude:'Claude',gemini:'Gemini',lovable:'Lovable',codex:'Codex'}[post.topic];
+ const topic={chatgpt:'ChatGPT',claude:'Claude',gemini:'Gemini',grok:'Grok',lovable:'Lovable',codex:'Codex'}[post.topic];
  const tags=['inteligenciaartificial','IA',topic,...(/Muse/i.test(post.title)?['Muse','Meta']:[]),'CafeComIA'].filter(Boolean).map(x=>'#'+x);
  const suffix='\n\n...\n\nMais informações no cafecomia.cc\n\n'+[...new Set(tags)].join(' ');
  const caption=Array.from(String(p||post.title)).slice(0,2200-Array.from(suffix).length).join('')+suffix;
