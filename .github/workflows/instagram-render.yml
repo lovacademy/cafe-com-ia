@@ -21,10 +21,10 @@ on:
         required: false
         type: string
       carrossel_ocultar_capa:
-        description: 'Ocultar imagem e espaço cinza: só título e texto'
+        description: 'Ocultar imagem e espaço cinza: só título e texto (padrão; desmarque para mostrar o espaço cinza)'
         required: false
         type: boolean
-        default: false
+        default: true
   pull_request:
     paths:
       - 'services/instagram/**'
