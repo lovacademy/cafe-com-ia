@@ -1,0 +1,39 @@
+name: Dose Diaria - teste editorial real sem ElevenLabs
+on:
+  push:
+    branches: [test/dose-diaria-editorial-v2]
+    paths: ['.github/workflows/dose-editorial-test.yml']
+permissions:
+  contents: read
+jobs:
+  editorial:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      CAFE_FIRST_EPISODE: 'true'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install requests==2.32.5 Pillow==12.1.1 playwright==1.56.0
+      - name: Testar Claude com as sete matérias de 7 de dezembro
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          python - <<'PY'
+          import sys,json
+          sys.path.insert(0,"services/youtube")
+          import multi_story as m
+          m.DATE="2026-12-07"
+          m.NUMBER=2
+          edition=json.load(open("services/youtube/editions/2026-12-07.json"))
+          data=json.loads(m.editorial(edition))
+          assert len(data["segments"])==len(edition["posts"])
+          print("Roteiro aprovado:",data["word_count"],"palavras;",len(data["segments"]),"noticias")
+          print("Titulo:",data["title"])
+          print("Nenhuma chamada ElevenLabs ou YouTube.")
+          PY
