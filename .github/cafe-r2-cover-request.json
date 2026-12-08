@@ -1,10 +1,10 @@
 {
-  "request_id": "covers-20261208-muse-europa",
+  "request_id": "covers-20261208-grok-bot",
   "mode": "upload",
   "images": [
     {
-      "slug": "muse-da-meta-chega-a-uniao-europeia-e-amplia-acesso-ao-assistente-pessoal",
-      "source_url": "https://about.fb.com/wp-content/uploads/2026/12/Jolly-EU-2-1.png?fit=819%2C1024"
+      "slug": "grok-a-ia-do-elon-musk",
+      "source_url": "https://raw.githubusercontent.com/lovacademy/cafe-com-ia/6c8e73206afd7b6152a94bd2f94d25d841d2b98c/editorial-media/grok-bot-1-0.webp"
     }
   ]
 }
