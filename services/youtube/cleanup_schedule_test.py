@@ -1,6 +1,7 @@
 """Authorized cleanup of the exact temporary test, plus readback of the approved episode."""
 import datetime as dt
 import os
+import time
 import requests
 from daily import oauth
 BASE="https://www.googleapis.com/youtube/v3/videos"
@@ -22,12 +23,16 @@ def get(h,video_id):
 def cleanup():
     h=oauth()
     test=get(h,TEST_ID)
-    if test:
+    if test and test["status"].get("uploadStatus")!="deleted":
         if test["snippet"]["title"]!=TEST_TITLE or TEST_ID==PRODUCTION_ID:
             raise RuntimeError("Refuse deletion: test title or ID mismatch")
         r=requests.delete(BASE,params={"id":TEST_ID},headers=h,timeout=30)
         r.raise_for_status()
-    if get(h,TEST_ID) is not None:raise RuntimeError("Test deletion not confirmed")
+    for _ in range(10):
+        current=get(h,TEST_ID)
+        if current is None or current["status"].get("uploadStatus")=="deleted":break
+        time.sleep(5)
+    else:raise RuntimeError("Test deletion not confirmed after polling")
     print("TEST DELETION VERIFIED:",TEST_ID,flush=True)
     prod=get(h,PRODUCTION_ID)
     if not prod:raise RuntimeError("Approved episode not found; do not upload again")
