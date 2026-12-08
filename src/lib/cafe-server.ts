@@ -15,7 +15,7 @@ type AuthToken={access_token:string;refresh_token:string;expires_in:number;user:
 type PostInput={content_type:import("./cafe-content-type").ContentType;slug:string;title:string;summary:string;paragraphs:string[];topic:string;author:"manual"|"automatic";source_url:string;source_name:string;image_url:string|null;image_alt:string|null;youtube_id:string|null;video_url:string|null;source_event_key?:string;status:"published"};
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const emailRegex=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const topics=new Set(["chatgpt","claude","lovable","codex","gemini","desenvolvimento","automacao","ferramentas"]);
+const topics=new Set(["chatgpt","claude","lovable","codex","gemini","grok","desenvolvimento","automacao","ferramentas"]);
 class ApiError extends Error{constructor(public status:number,message:string){super(message);}}
 const bad=(message:string)=>{throw new ApiError(400,message);};
 function str(v:unknown,max:number){if(typeof v!=="string"||!v.trim()||v.length>max)throw new ApiError(400,"Preencha os campos corretamente.");return v.trim();}

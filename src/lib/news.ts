@@ -1,5 +1,5 @@
 export const topics = [
- {slug:"chatgpt",name:"ChatGPT"},{slug:"claude",name:"Claude"},{slug:"lovable",name:"Lovable"},{slug:"codex",name:"Codex"},{slug:"gemini",name:"Gemini"},{slug:"desenvolvimento",name:"Desenvolvimento"},{slug:"automacao",name:"Automação"},{slug:"ferramentas",name:"Ferramentas"}
+ {slug:"chatgpt",name:"ChatGPT"},{slug:"claude",name:"Claude"},{slug:"lovable",name:"Lovable"},{slug:"codex",name:"Codex"},{slug:"gemini",name:"Gemini"},{slug:"grok",name:"Grok"},{slug:"desenvolvimento",name:"Desenvolvimento"},{slug:"automacao",name:"Automação"},{slug:"ferramentas",name:"Ferramentas"}
 ] as const;
 export type Topic=typeof topics[number]["slug"];
 export type News={slug:string;title:string;topic:Topic;body:string[];source:{name:string;url:string};image?:string;imageAlt?:string};

@@ -5,7 +5,7 @@ type PublicKind="feed"|"post"|"edition"|"profiles";
 export type PublicQuery={kind:PublicKind;mode?:string;topic?:string;q?:string;offset?:number;limit?:number;slug?:string;date?:string};
 type PublicConfig={url:string;key:string;origin:string};
 const modes=new Set(["feed","latest","trending","tips","updates"]);
-const topics=new Set(["","chatgpt","claude","lovable","codex","gemini","desenvolvimento","automacao","ferramentas"]);
+const topics=new Set(["","chatgpt","claude","lovable","codex","gemini","grok","desenvolvimento","automacao","ferramentas"]);
 const slugPattern=/^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export function normalizePublicQuery(p:URLSearchParams):PublicQuery{
  const kind=p.get("kind");

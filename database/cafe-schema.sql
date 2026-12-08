@@ -2,7 +2,7 @@
 begin;
 create table public.cafe_posts (
  id uuid primary key default gen_random_uuid(),slug text unique not null check(slug~'^[a-z0-9]+(-[a-z0-9]+)*$'),title text not null check(char_length(title) between 1 and 180),summary text not null check(char_length(summary) between 1 and 600),
- paragraphs text[] not null check(cardinality(paragraphs) between 1 and 3),topic text not null check(topic in ('chatgpt','claude','lovable','codex','gemini','desenvolvimento','automacao','ferramentas')),
+ paragraphs text[] not null check(cardinality(paragraphs) between 1 and 3),topic text not null check(topic in ('chatgpt','claude','lovable','codex','gemini','grok','desenvolvimento','automacao','ferramentas')),
  content_type text check(content_type in ('tip','update')),
  author text not null check(author in ('manual','automatic')),source_url text not null check(source_url like 'https://%'),source_name text not null,
  image_url text check(image_url is null or image_url like 'https://%'),image_alt text,source_event_key text unique,
