@@ -170,8 +170,7 @@ def cover_bytes(edition,script):
         buf=io.BytesIO();im.save(buf,"JPEG",quality=94);return buf.getvalue()
 def design_font():
     # Private, split repository secrets. Never print, archive or publish font bytes.
-    import gzip
-    import hashlib
+    import gzip, base64
     parts=[os.environ.get(f"CAFE_FONT_{i:02d}","") for i in range(1,9)]
     if not parts[0]:
         raise RuntimeError("Exact ABC Camera Plain font missing. Add private CAFE_FONT_01... secrets before rendering. No paid synthesis attempted.")

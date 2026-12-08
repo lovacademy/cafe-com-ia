@@ -43,9 +43,9 @@ def normalize(text):
     text=re.sub(r"(US\$|R\$|\$|€)\s*(\d+(?:[.,]\d+)*)(?:\s+(milhões|milhão|bilhões|bilhão|mil))?",money,text,flags=re.I)
     text=re.sub(r"(?<!\w)(\d+(?:[.,]\d+)*)\s*%",lambda m:number(m[1])+" por cento",text)
     # Explicit version notation and multi-dot semantic versions.
-    text=re.sub(r"\b(versão\s+|version\s+|v(?=\d))(\d+(?:\.\d+)+)(?![\d.])",lambda m:("versão " if m[1].lower().startswith("v") else m[1])+version(m[2]),text,flags=re.I)
-    text=re.sub(r"(?<![\d.])(\d+(?:\.\d+){2,})(?![\d.])",lambda m:version(m[1]),text)
-    text=re.sub(r"(?<![\d.])(\d+\.\d{4,})(?![\d.])",lambda m:version(m[1]),text)
+    text=re.sub(r"\b(versão\s+|version\s+|v(?=\d))(\d+(?:\.\d+)+)(?!\d|\.\d)",lambda m:("versão " if m[1].lower().startswith("v") else m[1])+version(m[2]),text,flags=re.I)
+    text=re.sub(r"(?<![\d.])(\d+(?:\.\d+){2,})(?!\d|\.\d)",lambda m:version(m[1]),text)
+    text=re.sub(r"(?<![\d.])(\d+\.\d{4,})(?!\d|\.\d)",lambda m:version(m[1]),text)
     text=re.sub(r"(?<!\w)(\d+)\s*([dD])\b",lambda m:integer(m[1])+" dê",text)
     text=re.sub(r"\b(\d+(?:[.,]\d+)*)\b",lambda m:number(m[1]),text)
     return " ".join(text.split())

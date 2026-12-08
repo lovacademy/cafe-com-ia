@@ -117,6 +117,8 @@ def editorial(edition):
         for entity in ENTITIES:
             headline=re.sub(r"(?<!\w)"+re.escape(entity)+r"(?!\w)",entity,headline,flags=re.I)
         headline=re.sub(r"\bia\b","IA",headline,flags=re.I)
+        if len(headline)>85 or re.search(r"\b(?:com|de|do|da|a|o|para|em|e|\d+)\s*$",headline,flags=re.I):
+            headline=article["title"]
         if i==0:
             candidate=" ".join(str(meta.get("title") or article["title"]).split())
             suffix=" | Dose Diária"
