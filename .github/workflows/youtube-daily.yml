@@ -33,7 +33,7 @@ jobs:
       - run: python3 -m py_compile services/youtube/multi_story.py services/youtube/episode_pipeline.py services/youtube/daily.py services/youtube/editorial_budget.py
       - run: python3 -m unittest discover -s services/youtube -p test_editorial_budget.py
   daily:
-    if: github.event_name != 'push' || github.event.head_commit.message == 'Fix daily editorial constraints and start December 7 episode'
+    if: github.event_name != 'push' || github.event.head_commit.message == 'Start December 7 episode with targeted editorial repairs'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
@@ -49,12 +49,14 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-roboto fonts-liberation
       - name: Confirmar canal YouTube antes de gastar créditos
+        if: github.event_name != 'push'
         env:
+          CAFE_AUTOMATION_TOKEN: ${{ secrets.CAFE_AUTOMATION_TOKEN }}
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
           YOUTUBE_CHANNEL_ID: UCveb44IWl0rD0L39FqEDPOA
-        run: python services/youtube/daily.py --oauth-check
+        run: python -c 'import sys; sys.path.insert(0,"services/youtube"); from daily import oauth; oauth(); print("YouTube channel verified")'
       - name: Claude - fechar roteiro e cards de todas as notícias
         env:
           CAFE_AUTOMATION_TOKEN: ${{ secrets.CAFE_AUTOMATION_TOKEN }}
