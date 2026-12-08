@@ -48,13 +48,43 @@ def collect():
     return e.jsonbytes(live)
 
 from editorial_budget import allocate,bounded_story
+from duration_budget import estimate,body_budget,approved,speed_for,profile,BOOTSTRAP_CHARS_PER_SECOND
+
+def timing_profile():
+    # No ElevenLabs call: read duration measurements from completed prior editions.
+    for offset in range(1,8):
+        day=EDITION_DAY-dt.timedelta(days=offset)
+        number=2+(day-dt.date(2026,12,7)).days
+        if number<2:break
+        key=f"{e.ROOTKEY}/episodes/{day.isoformat()}/{number:03d}/multi-story-v2/duration-profile.json.enc"
+        raw=e.get(key)
+        if raw:
+            prior=json.loads(raw)
+            if prior.get("voice")==e.VOICE and prior.get("model")==e.MODEL and 8<=prior.get("chars_per_second",0)<=25:
+                return prior["chars_per_second"]
+    return BOOTSTRAP_CHARS_PER_SECOND
+
+def fixed_duration(rate):
+    total=0.0
+    for name,text in (("opening.mp3",e.OPEN),("closing.mp3",e.CLOSE)):
+        p=e.restore(name,prefix=FIXED)
+        total+=e.duration(p) if p else len(text)/rate
+    return total
+
+def plan_timing(script,rate,fixed):
+    return estimate([x["narration"] for x in script["segments"]],rate,fixed)
+
+
 
 def editorial(edition):
     import textwrap
     posts=edition["posts"]
     facts=[{k:p.get(k) for k in ("slug","title","summary","paragraphs")} for p in posts]
-    budget=3450
+    rate=timing_profile()
+    fixed=fixed_duration(rate)
+    budget=body_budget(len(facts),rate,fixed,e.CAP,e.RATE,len(e.OPEN)+len(e.CLOSE))
     limits=allocate(len(facts),budget)
+    print('Estimated speech rate chars/s',round(rate,2),'fixed seconds',round(fixed,1),'target body budget',budget,flush=True)
     print("Character plan (before Claude):",limits,"total",sum(limits),flush=True)
     def claude(system,payload):
         req={"model":"claude-haiku-5-5","thinking":{"type":"disabled"},"max_tokens":600,"system":system,"messages":[{"role":"user","content":json.dumps(payload,ensure_ascii=False)}]}
@@ -65,7 +95,7 @@ def editorial(edition):
     seg=[];main_title=None
     for i,(article,limit) in enumerate(zip(facts,limits)):
         previous=facts[i-1]["title"] if i else None
-        fingerprint=hashlib.sha256(e.jsonbytes({"version":3,"article":article,"limit":limit,"previous":previous,"position":i,"count":len(facts)})).hexdigest()[:24]
+        fingerprint=hashlib.sha256(e.jsonbytes({"version":4,"article":article,"limit":limit,"previous":previous,"position":i,"count":len(facts)})).hexdigest()[:24]
         name=f"editorial-stories/{fingerprint}.json"
         def generate():
             return e.jsonbytes(bounded_story(claude,article,i,len(facts),limit,previous))
@@ -86,12 +116,49 @@ def editorial(edition):
             main_title=candidate[:85-len(suffix)].rstrip()+suffix
         seg.append({"slug":article["slug"],"narration":narration,"thumbnail_lines":lines,"maximum_characters":limit,"actual_characters":len(narration),"repair_calls":meta.get("repair_calls",0)})
         print("Claude story",i+1,"/",len(facts),"chars",len(narration),"limit",limit,"repairs",meta.get("repair_calls",0),flush=True)
+    # Only rework underfilled stories, before the first paid audio call.
+    seconds=estimate([x["narration"] for x in seg],rate,fixed)
+    if seconds<210:
+        for i,(article,limit) in enumerate(zip(facts,limits)):
+            current=seg[i]["narration"];room=limit-len(current)-1
+            if room<45:continue
+            def expand():
+                payload={"article":article,"current_narration":current,"minimum_characters":max(len(current)+1,int(limit*.86)),"target_characters":limit-12,"maximum_characters":limit}
+                instruction=("Reescreva somente esta notícia para preencher o tempo de narração. "
+                    "Use os fatos do artigo fornecido, sem pesquisa, sem inventar ou repetir fatos. "
+                    "Preserve o conector, o sentido e limitações. "
+                    f"O texto atual tem {len(current)} caracteres; alvo {limit-12}, máximo {limit}. "
+                    "Retorne JSON com narration, com frases completas.")
+                from editorial_budget import connected,complete,fit_sentences
+                candidate=current
+                for attempt in range(2):
+                    payload.update(actual_characters=len(candidate),excess_characters=max(0,len(candidate)-limit))
+                    obj=claude(instruction,payload)
+                    text=connected(obj.get("narration"),i)
+                    if len(text)>limit:
+                        payload["oversized_narration"]=text
+                        payload["excess_characters"]=len(text)-limit
+                        text=fit_sentences(text,limit)
+                    if complete(text) and len(candidate)<len(text)<=limit:candidate=text
+                    if len(candidate)>=int(limit*.86):break
+                return e.jsonbytes({"narration":candidate})
+            fingerprint=hashlib.sha256(e.jsonbytes({"article":article,"current":current,"limit":limit})).hexdigest()[:24]
+            candidate=e.readjson(stage(f"editorial-expansion/{fingerprint}.json",expand))["narration"]
+            if len(current)<len(candidate)<=limit and candidate[-1] in ".!?":
+                seg[i]["narration"]=candidate
+                seg[i]["actual_characters"]=len(candidate)
+            seconds=estimate([x["narration"] for x in seg],rate,fixed)
+            if seconds>=225:break
+    seconds=estimate([x["narration"] for x in seg],rate,fixed)
+    print("Pre-TTS estimated duration",round(seconds,1),"seconds",flush=True)
+    if not approved(seconds):
+        raise RuntimeError("Estimated duration outside 3m30–4m25; no ElevenLabs request")
     chars=sum(len(x["narration"]) for x in seg)
     words=sum(len(x["narration"].split()) for x in seg)
     if len(seg)!=len(facts) or len({x["slug"] for x in seg})!=len(facts) or not 0<chars<=budget:
         raise RuntimeError("Coverage or credit validation failed")
     print("Claude validated coverage",len(seg),"of",len(facts),"words",words,"chars",chars,flush=True)
-    return e.jsonbytes({"title":main_title,"cover_slug":seg[0]["slug"],"segments":seg,"date":DATE,"episode":NUMBER,"word_count":words,"characters":chars,"character_budget":budget,"character_limits":limits})
+    return e.jsonbytes({"title":main_title,"cover_slug":seg[0]["slug"],"segments":seg,"date":DATE,"episode":NUMBER,"word_count":words,"characters":chars,"character_budget":budget,"character_limits":limits,"estimated_duration_seconds":round(seconds,1),"speech_rate_chars_per_second":rate,"fixed_duration_seconds":fixed})
 
 def cover(edition,script):
     try:return ORIGINAL_COVER(edition,script)
@@ -136,9 +203,9 @@ def run(*args):
 def fit_and_render(script,audio):
     # Each scene duration is measured from its own actual audio; no guessed timestamps.
     raw=[e.duration(p) for p in audio]
-    factor=sum(raw)/239.2
-    if not 0.60<=factor<=1.45:
-        raise RuntimeError(f"Unnatural timing would be required ({factor:.2f}); raw audio preserved, no paid retry")
+    raw_total=sum(raw)
+    factor=speed_for(raw_total)
+    print("Recorded seconds",round(raw_total,2),"natural speed factor",factor,flush=True)
     work=OUT/"timeline";work.mkdir(exist_ok=True)
     frames=[];scene_durations=[];wav_files=[]
     for i,p in enumerate(audio):
@@ -153,16 +220,8 @@ def fit_and_render(script,audio):
         for w in wav_files:
             with wave.open(str(w),"rb") as f:out.writeframes(f.readframes(f.getnframes()))
     total=sum(scene_durations)
-    if total<239.0 and total>=233:
-        # Pad only the closing scene by a few seconds; no additional narration.
-        extra=round((239.0-total)*48000)
-        with wave.open(str(master),"rb") as f:pcm=f.readframes(f.getnframes())
-        with wave.open(str(master),"wb") as out:
-            out.setnchannels(1);out.setsampwidth(2);out.setframerate(48000)
-            out.writeframes(pcm+b"\x00\x00"*extra)
-        scene_durations[-1]+=extra/48000
-        total=sum(scene_durations)
-    if not 237<=total<=240:raise RuntimeError(f"Unexpected audio duration {total}")
+    if not approved(total):
+        print("Duration outside preferred window; preserve natural narration for review",round(total,2),flush=True)
     # Intro and outro use the official thumbnail. Every news segment uses its own card.
     images=[OUT/"thumbnail.png"]+[OUT/f"cards/{i:02d}.png" for i in range(len(script["segments"]))]+[OUT/"thumbnail.png"]
     concat=work/"scenes.ffconcat"
@@ -177,7 +236,7 @@ def fit_and_render(script,audio):
     run("ffmpeg","-y","-v","error","-i",str(master),"-c:a","libmp3lame","-b:a","192k",str(OUT/"audio-review.mp3"))
     tmp=OUT/"video.tmp.mp4"
     run("ffmpeg","-y","-v","error","-f","concat","-safe","0","-i",str(concat),"-i",str(master),"-map","0:v:0","-map","1:a:0","-vf","fps=25,scale=1920:1080,setsar=1","-c:v","libx264","-preset","veryfast","-tune","stillimage","-crf","18","-pix_fmt","yuv420p","-c:a","aac","-b:a","192k","-t",f"{total:.6f}","-movflags","+faststart",str(tmp))
-    if not 237<=e.duration(tmp)<=240.05:raise RuntimeError("Final video duration not four minutes")
+    if abs(e.duration(tmp)-total)>0.3:raise RuntimeError("Final video/audio duration mismatch")
     return tmp.read_bytes()
 
 def complete_short_episode(edition,script,audio):
@@ -255,11 +314,28 @@ def render():
     requests_to_make=[("opening.mp3",e.OPEN,FIXED)]+[(f"news-{i:02d}.mp3",s["narration"],PREFIX) for i,s in enumerate(segments)]+[("closing.mp3",e.CLOSE,FIXED)]
     estimate=sum(math.ceil(len(txt)*e.RATE) for name,txt,prefix in requests_to_make if e.get(prefix+"/"+name+".enc") is None)
     if estimate>e.CAP:raise RuntimeError("Credit ceiling exceeded before any paid request")
-    if estimate:e.check_subscription(estimate)
+    if estimate:
+        existing_story=any(e.get(PREFIX+f"/news-{i:02d}.mp3.enc") is not None for i in range(len(segments)))
+        if not existing_story:
+            rate=script.get("speech_rate_chars_per_second") or timing_profile()
+            predicted=plan_timing(script,rate,fixed_duration(rate))
+            print("Final pre-TTS predicted duration",round(predicted,1),flush=True)
+            if not approved(predicted):
+                raise RuntimeError("Estimated audio duration outside preferred window; no paid request")
+        e.check_subscription(estimate)
     print("Total new audio estimated ceiling",estimate,flush=True)
     audio=[e.paid(name,txt,prefix) for name,txt,prefix in requests_to_make]
-    if e.get(PREFIX+"/video.mp4.enc") is None:
+    if e.get(PREFIX+"/video.mp4.enc") is None and DATE=="2026-12-07" and not script.get("estimated_duration_seconds"):
+        # Only recover the already-paid legacy episode; future editions use the pre-TTS gate.
         audio=complete_short_episode(edition,script,audio)
+    if e.get(PREFIX+"/duration-profile.json.enc") is None:
+        texts=[x["narration"] for x in segments]
+        additions=e.get(PREFIX+"/supplements-v1.json.enc")
+        if additions:
+            texts=[x+" "+y for x,y in zip(texts,json.loads(additions))]
+        rate=profile(sum(len(x) for x in texts),sum(e.duration(p) for p in audio[1:-1]))
+        if rate:
+            save("duration-profile.json",e.jsonbytes({"voice":e.VOICE,"model":e.MODEL,"chars_per_second":rate,"source_date":DATE}))
     video=stage("video.mp4",lambda:fit_and_render(script,audio))
     if not (OUT/"timeline.json").exists():e.restore("timeline.json",True,PREFIX)
     if not (OUT/"audio-review.mp3").exists():
@@ -282,8 +358,8 @@ def publish():
     e.restore("thumbnail.jpg",True,PREFIX)
     if hashlib.sha256(video.read_bytes()).hexdigest()!=package["video_sha256"]:
         raise RuntimeError("Video integrity mismatch")
-    if not 237<=e.duration(video)<=240.05:
-        raise RuntimeError("Video duration invalid")
+    if not approved(e.duration(video)):
+        raise RuntimeError("Video outside 3m30–4m25 preferred publication window; artifact retained for review")
     target=dt.datetime.fromisoformat(edition["publish_at"])
     live=e.api("edition",{})
     if live.get("date")!=DATE or {p["slug"] for p in live.get("posts",[])}!={p["slug"] for p in edition["posts"]}:

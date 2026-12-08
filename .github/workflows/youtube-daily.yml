@@ -8,6 +8,8 @@ on:
     paths:
       - 'services/youtube/multi_story.py'
       - 'services/youtube/editorial_budget.py'
+      - 'services/youtube/duration_budget.py'
+      - 'services/youtube/test_duration_budget.py'
       - 'services/youtube/test_editorial_budget.py'
       - '.github/workflows/youtube-daily.yml'
 permissions:
@@ -32,6 +34,7 @@ jobs:
           persist-credentials: false
       - run: python3 -m py_compile services/youtube/multi_story.py services/youtube/episode_pipeline.py services/youtube/daily.py services/youtube/editorial_budget.py
       - run: python3 -m unittest discover -s services/youtube -p test_editorial_budget.py
+      - run: python3 -m unittest discover -s services/youtube -p test_duration_budget.py
   daily:
     if: github.event_name != 'push' || github.event.head_commit.message == 'Recover existing episode audio and supplement underfilled stories'
     runs-on: ubuntu-24.04
@@ -88,6 +91,7 @@ jobs:
             out/youtube/cards/
             out/youtube/script.json
             out/youtube/narration-final.json
+            out/youtube/duration-profile.json
             out/youtube/timeline.json
             out/youtube/youtube-package.json
           if-no-files-found: error
