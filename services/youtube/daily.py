@@ -101,7 +101,7 @@ def upload(edition,script,headers):
         description="Notícias do Café com IA de "+date+".\n\n"+"\n".join(p["title"]+"\nhttps://cafecomia.cc/noticia/"+p["slug"] for p in edition["posts"])+"\n\nMais informações em https://cafecomia.cc"
         description=script.get("description") or description
         if len(description.encode())>4900:raise ValueError("YouTube description exceeds safe length")
-        body={"snippet":{"title":script["title"],"description":description,"tags":script.get("tags",[]),"categoryId":"28","defaultLanguage":"pt-BR"},"status":{"privacyStatus":"private","selfDeclaredMadeForKids":False}}
+        body={"snippet":{"title":script["title"],"description":description,"tags":script.get("tags",[]),"categoryId":"28","defaultLanguage":"pt-BR"},"status":{"privacyStatus":"private","publishAt":target.isoformat(),"selfDeclaredMadeForKids":False}}
         file=OUT/"video.mp4"
         r=requests.post("https://www.googleapis.com/upload/youtube/v3/videos",params={"uploadType":"resumable","part":"snippet,status"},headers={**headers,"X-Upload-Content-Type":"video/mp4","X-Upload-Content-Length":str(file.stat().st_size)},json=body,timeout=30,allow_redirects=False);r.raise_for_status()
         location=r.headers["Location"];u=urlparse(location)
@@ -113,10 +113,25 @@ def upload(edition,script,headers):
         r=requests.post("https://www.googleapis.com/upload/youtube/v3/thumbnails/set",params={"videoId":video,"uploadType":"media"},headers={**headers,"Content-Type":"image/jpeg"},data=f,timeout=60)
     r.raise_for_status()
     if target<=dt.datetime.now(dt.timezone.utc):raise ValueError("07:00 passed during upload; video remains private")
-    r=requests.put("https://www.googleapis.com/youtube/v3/videos",params={"part":"status"},headers=headers,json={"id":video,"status":{"privacyStatus":"private","publishAt":target.isoformat(),"selfDeclaredMadeForKids":False}},timeout=30)
+    # Read back the upload's scheduled time, or a manual Studio scheduling.
+    r=requests.get("https://www.googleapis.com/youtube/v3/videos",params={"part":"status","id":video},headers=headers,timeout=30)
     r.raise_for_status()
-    actual=r.json()["status"]
-    if not actual.get("publishAt") or dt.datetime.fromisoformat(actual["publishAt"].replace("Z","+00:00"))!=target:raise ValueError("YouTube did not confirm publishAt")
+    items=r.json().get("items",[])
+    if len(items)!=1 or items[0]["id"]!=video:raise ValueError("Unable to verify existing video; no duplicate upload")
+    actual=items[0]["status"]
+    def scheduled(status):
+        return status.get("privacyStatus")=="private" and status.get("publishAt") and dt.datetime.fromisoformat(status["publishAt"].replace("Z","+00:00"))==target
+    if not scheduled(actual):
+        # Existing uploads may require a stronger OAuth grant for status update.
+        r=requests.put("https://www.googleapis.com/youtube/v3/videos",params={"part":"status"},headers=headers,json={"id":video,"status":{"privacyStatus":"private","publishAt":target.isoformat(),"selfDeclaredMadeForKids":False,"embeddable":actual.get("embeddable",True),"publicStatsViewable":actual.get("publicStatsViewable",True),"license":actual.get("license","youtube")}},timeout=30)
+        if r.status_code==403:
+            try:
+                reasons=[x.get("reason","unknown") for x in r.json().get("error",{}).get("errors",[])]
+            except ValueError:reasons=[]
+            raise RuntimeError("Video already uploaded, schedule not confirmed. YouTube 403 reasons: "+",".join(reasons)+"; manage existing video in Studio: https://studio.youtube.com/video/"+video+"/edit ; status update may require youtube.force-ssl OAuth. Do not re-upload.")
+        r.raise_for_status()
+        actual=r.json()["status"]
+    if not scheduled(actual):raise ValueError("YouTube did not confirm publishAt")
     api("record",{"date":date,"video_id":video,"state":"scheduled"})
     print("Scheduled",video,actual["publishAt"])
 def main():

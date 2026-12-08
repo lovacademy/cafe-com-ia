@@ -16,6 +16,7 @@ on:
     branches: [main]
     paths:
       - 'services/youtube/multi_story.py'
+      - 'services/youtube/daily.py'
       - 'services/youtube/episode_revision.py'
       - 'services/youtube/youtube_metadata.py'
       - 'services/youtube/test_youtube_metadata.py'
