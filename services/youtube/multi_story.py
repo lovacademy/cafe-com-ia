@@ -8,7 +8,7 @@ LOCAL_DAY=dt.datetime.now(e.TZ).date()
 EDITION_DAY=dt.date.fromisoformat(os.environ["CAFE_PREPRODUCE_DATE"]) if os.environ.get("CAFE_PREPRODUCE_DATE") else LOCAL_DAY-dt.timedelta(days=1)
 DATE=EDITION_DAY.isoformat()
 NUMBER=max(2,2+(EDITION_DAY-dt.date(2026,12,7)).days)
-PREFIX=f"{e.ROOTKEY}/episodes/{DATE}/{NUMBER:03d}/multi-story-v2"
+PREFIX=f"{e.ROOTKEY}/episodes/{DATE}/{NUMBER:03d}/multi-story-v3"
 FIXED=e.ROOTKEY+"/fixed/"+e.VOICE+"/"+e.MODEL+"/v1"
 e.DATE=DATE
 e.NUMBER=NUMBER
@@ -48,6 +48,7 @@ def collect():
     return e.jsonbytes(live)
 
 from editorial_budget import allocate,bounded_story
+from speech_normalize import normalize,named_transition,ENTITIES
 from duration_budget import estimate,body_budget,approved,speed_for,profile,BOOTSTRAP_CHARS_PER_SECOND
 
 def timing_profile():
@@ -56,8 +57,8 @@ def timing_profile():
         day=EDITION_DAY-dt.timedelta(days=offset)
         number=2+(day-dt.date(2026,12,7)).days
         if number<2:break
-        key=f"{e.ROOTKEY}/episodes/{day.isoformat()}/{number:03d}/multi-story-v2/duration-profile.json.enc"
-        raw=e.get(key)
+        key=f"{e.ROOTKEY}/episodes/{day.isoformat()}/{number:03d}/multi-story-v3/duration-profile.json.enc"
+        raw=e.get(key) or e.get(key.replace("multi-story-v3","multi-story-v2"))
         if raw:
             prior=json.loads(raw)
             if prior.get("voice")==e.VOICE and prior.get("model")==e.MODEL and 8<=prior.get("chars_per_second",0)<=25:
@@ -95,7 +96,7 @@ def editorial(edition):
     seg=[];main_title=None
     for i,(article,limit) in enumerate(zip(facts,limits)):
         previous=facts[i-1]["title"] if i else None
-        fingerprint=hashlib.sha256(e.jsonbytes({"version":4,"article":article,"limit":limit,"previous":previous,"position":i,"count":len(facts)})).hexdigest()[:24]
+        fingerprint=hashlib.sha256(e.jsonbytes({"version":5,"article":article,"limit":limit,"previous":previous,"position":i,"count":len(facts)})).hexdigest()[:24]
         name=f"editorial-stories/{fingerprint}.json"
         def generate():
             return e.jsonbytes(bounded_story(claude,article,i,len(facts),limit,previous))
@@ -110,11 +111,17 @@ def editorial(edition):
             candidate=" ".join(lines).strip() or article["title"]
             lines=textwrap.wrap(candidate,width=16,break_long_words=True,break_on_hyphens=False)
             lines=(lines+["CAFÉ COM IA","DOSE DIÁRIA","NOTÍCIAS"])[:3]
+        headline=" ".join(str(meta.get("thumbnail_title") or meta.get("title") or article["title"]).split())
+        if headline.isupper():
+            headline=headline.lower().capitalize()
+        for entity in ENTITIES:
+            headline=re.sub(r"(?<!\w)"+re.escape(entity)+r"(?!\w)",entity,headline,flags=re.I)
+        headline=re.sub(r"\bia\b","IA",headline,flags=re.I)
         if i==0:
             candidate=" ".join(str(meta.get("title") or article["title"]).split())
             suffix=" | Dose Diária"
             main_title=candidate[:85-len(suffix)].rstrip()+suffix
-        seg.append({"slug":article["slug"],"narration":narration,"thumbnail_lines":lines,"maximum_characters":limit,"actual_characters":len(narration),"repair_calls":meta.get("repair_calls",0)})
+        seg.append({"slug":article["slug"],"narration":narration,"thumbnail_lines":lines,"thumbnail_title":headline,"maximum_characters":limit,"actual_characters":len(narration),"repair_calls":meta.get("repair_calls",0)})
         print("Claude story",i+1,"/",len(facts),"chars",len(narration),"limit",limit,"repairs",meta.get("repair_calls",0),flush=True)
     # Only rework underfilled stories, before the first paid audio call.
     seconds=estimate([x["narration"] for x in seg],rate,fixed)
@@ -134,7 +141,7 @@ def editorial(edition):
                 for attempt in range(2):
                     payload.update(actual_characters=len(candidate),excess_characters=max(0,len(candidate)-limit))
                     obj=claude(instruction,payload)
-                    text=connected(obj.get("narration"),i)
+                    text=normalize(named_transition(connected(obj.get("narration"),i),article,i))
                     if len(text)>limit:
                         payload["oversized_narration"]=text
                         payload["excess_characters"]=len(text)-limit
@@ -176,13 +183,14 @@ def card(edition,segment,index):
     e.cover_bytes=cover
     e.stage=lambda name,fn,prefix=None: ORIGINAL_STAGE(name,fn,prefix or card_prefix)
     try:
-        data=e.thumbnail(edition,{"cover_slug":segment["slug"],"thumbnail_lines":segment["thumbnail_lines"]})
+        data=e.thumbnail(edition,{"cover_slug":segment["slug"],"thumbnail_lines":segment["thumbnail_lines"],"thumbnail_title":segment["thumbnail_title"]})
         return data
     finally:
         e.stage=ORIGINAL_STAGE
         e.cover_bytes=ORIGINAL_COVER
 
 def prepare():
+    e.design_font()
     e.preflight()
     edition=e.readjson(stage("articles.json",collect))
     script=e.readjson(stage("script.json",lambda:editorial(edition)))
@@ -223,7 +231,7 @@ def fit_and_render(script,audio):
     if not approved(total):
         print("Duration outside preferred window; preserve natural narration for review",round(total,2),flush=True)
     # Intro and outro use the official thumbnail. Every news segment uses its own card.
-    images=[OUT/"thumbnail.png"]+[OUT/f"cards/{i:02d}.png" for i in range(len(script["segments"]))]+[OUT/"thumbnail.png"]
+    images=[OUT/"thumbnail.png"]+[OUT/f"cards/{i:02d}.png" for i in range(len(script["segments"]))]+[OUT/f"cards/{len(script['segments'])-1:02d}.png"]
     concat=work/"scenes.ffconcat"
     lines=["ffconcat version 1.0"]
     timeline=[];t=0.0
@@ -307,6 +315,7 @@ def render():
     e.preflight()
     edition=read("articles.json");script=read("script.json")
     segments=script["segments"]
+    if any(normalize(x["narration"])!=x["narration"] for x in segments):raise RuntimeError("Unnormalized speech; no paid requests")
     if len(segments)!=len(edition["posts"]) or {s["slug"] for s in segments}!={p["slug"] for p in edition["posts"]}:
         raise RuntimeError("Coverage mismatch before TTS")
     for i in range(len(segments)):e.restore(f"cards/{i:02d}.png",True,PREFIX)
@@ -325,9 +334,7 @@ def render():
         e.check_subscription(estimate)
     print("Total new audio estimated ceiling",estimate,flush=True)
     audio=[e.paid(name,txt,prefix) for name,txt,prefix in requests_to_make]
-    if e.get(PREFIX+"/video.mp4.enc") is None and DATE=="2026-12-07" and not script.get("estimated_duration_seconds"):
-        # Only recover the already-paid legacy episode; future editions use the pre-TTS gate.
-        audio=complete_short_episode(edition,script,audio)
+    # All v3 speech is normalized before the first paid request. No post-TTS rewriting.
     if e.get(PREFIX+"/duration-profile.json.enc") is None:
         texts=[x["narration"] for x in segments]
         additions=e.get(PREFIX+"/supplements-v1.json.enc")

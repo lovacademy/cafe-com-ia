@@ -3,12 +3,25 @@ on:
   schedule:
     - cron: '0 3 * * *'
   workflow_dispatch:
+    inputs:
+      edition_date:
+        description: 'Data das noticias (YYYY-MM-DD, vazio = ontem)'
+        required: false
+        type: string
+      publish:
+        description: 'Agendar envio no YouTube quando a edicao estiver fechada'
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
       - 'services/youtube/multi_story.py'
       - 'services/youtube/editorial_budget.py'
       - 'services/youtube/duration_budget.py'
+      - 'services/youtube/speech_normalize.py'
+      - 'services/youtube/test_speech_normalize.py'
+      - 'services/youtube/episode_pipeline.py'
+      - 'services/youtube/assets/voice-approved.svg'
       - 'services/youtube/test_duration_budget.py'
       - 'services/youtube/test_editorial_budget.py'
       - '.github/workflows/youtube-daily.yml'
@@ -33,14 +46,16 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -m py_compile services/youtube/multi_story.py services/youtube/episode_pipeline.py services/youtube/daily.py services/youtube/editorial_budget.py
+      - run: python3 -m pip install --break-system-packages num2words==0.5.14
       - run: python3 -m unittest discover -s services/youtube -p test_editorial_budget.py
+      - run: python3 -m unittest discover -s services/youtube -p test_speech_normalize.py
       - run: python3 -m unittest discover -s services/youtube -p test_duration_budget.py
   daily:
-    if: github.event_name != 'push' || github.event.head_commit.message == 'Recover existing episode audio and supplement underfilled stories'
+    if: github.event_name != 'push' || github.event.head_commit.message == 'Correct episode 002 visual identity and spoken numbers'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
-      CAFE_PREPRODUCE_DATE: ${{ github.event_name == 'push' && '2026-12-07' || '' }}
+      CAFE_PREPRODUCE_DATE: ${{ github.event_name == 'push' && '2026-12-07' || inputs.edition_date || '' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -48,11 +63,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: pip install requests==2.32.5 Pillow==12.1.1 playwright==1.56.0
+      - run: pip install requests==2.32.5 Pillow==12.1.1 playwright==1.56.0 num2words==0.5.14
       - run: python -m playwright install --with-deps chromium
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-roboto fonts-liberation
       - name: Confirmar canal YouTube antes de gastar créditos
-        if: github.event_name != 'push'
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish)
         env:
           CAFE_AUTOMATION_TOKEN: ${{ secrets.CAFE_AUTOMATION_TOKEN }}
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
@@ -62,6 +77,14 @@ jobs:
         run: python -c 'import sys; sys.path.insert(0,"services/youtube"); from daily import oauth; oauth(); print("YouTube channel verified")'
       - name: Claude - fechar roteiro e cards de todas as notícias
         env:
+          CAFE_FONT_01: ${{ secrets.CAFE_FONT_01 }}
+          CAFE_FONT_02: ${{ secrets.CAFE_FONT_02 }}
+          CAFE_FONT_03: ${{ secrets.CAFE_FONT_03 }}
+          CAFE_FONT_04: ${{ secrets.CAFE_FONT_04 }}
+          CAFE_FONT_05: ${{ secrets.CAFE_FONT_05 }}
+          CAFE_FONT_06: ${{ secrets.CAFE_FONT_06 }}
+          CAFE_FONT_07: ${{ secrets.CAFE_FONT_07 }}
+          CAFE_FONT_08: ${{ secrets.CAFE_FONT_08 }}
           CAFE_AUTOMATION_TOKEN: ${{ secrets.CAFE_AUTOMATION_TOKEN }}
           CAFE_EPISODE_ARCHIVE_KEY: ${{ secrets.CAFE_EPISODE_ARCHIVE_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}

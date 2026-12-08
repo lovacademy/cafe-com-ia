@@ -168,6 +168,19 @@ def cover_bytes(edition,script):
     with Image.open(io.BytesIO(r.content)) as im:
         im=ImageOps.exif_transpose(im).convert("RGB");im.thumbnail((1920,1920))
         buf=io.BytesIO();im.save(buf,"JPEG",quality=94);return buf.getvalue()
+def design_font():
+    # Private, split repository secrets. Never print, archive or publish font bytes.
+    import gzip
+    import hashlib
+    parts=[os.environ.get(f"CAFE_FONT_{i:02d}","") for i in range(1,9)]
+    if not parts[0]:
+        raise RuntimeError("Exact ABC Camera Plain font missing. Add private CAFE_FONT_01... secrets before rendering. No paid synthesis attempted.")
+    try:raw=gzip.decompress(base64.b64decode("".join(parts),validate=True))
+    except Exception as exc:raise RuntimeError("Invalid private font upload") from exc
+    if raw[:4] not in (b"\x00\x01\x00\x00",b"OTTO") or not 1000<len(raw)<3000000:
+        raise RuntimeError("Invalid ABC Camera font format")
+    return raw
+
 def thumbnail(edition,script):
     import base64
     from playwright.sync_api import sync_playwright
@@ -175,30 +188,34 @@ def thumbnail(edition,script):
     cover=stage("cover.jpg",lambda:cover_bytes(edition,script))
     def uri(path,mime):return "data:"+mime+";base64,"+base64.b64encode(path.read_bytes()).decode()
     files={n:uri(OUT/"figma-assets"/n,"image/png" if n.endswith(".png") else "image/svg+xml") for n in ASSETS}
-    lines=script["thumbnail_lines"]
-    word,*rest=lines[0].split(" ")
-    title="<div><span>"+html.escape(word)+"</span>"+html.escape(" "+" ".join(rest) if rest else "")+"</div>"+"".join("<div>"+html.escape(x)+"</div>" for x in lines[1:])
+    font_uri="data:font/ttf;base64,"+base64.b64encode(design_font()).decode()
+    title_text=script.get("thumbnail_title") or " ".join(script["thumbnail_lines"])
+    word,*rest=title_text.split(" ")
+    title="<div><span>"+html.escape(word)+"</span>"+html.escape(" "+" ".join(rest) if rest else "")+"</div>"
+    voice_uri=uri(ROOT/"assets"/"voice-approved.svg","image/svg+xml")
+    pub_date=(dt.date.fromisoformat(DATE)+dt.timedelta(days=1)).strftime("%d/%m")
     doc='''<!doctype html><html lang="pt-BR"><meta charset="utf-8"><style>
-*{box-sizing:border-box}html,body{margin:0;width:1920px;height:1080px;overflow:hidden}body{background:#151515;color:white;font-family:"Roboto Condensed","Liberation Sans Narrow","Arial Narrow",sans-serif;font-weight:700}
+*{box-sizing:border-box}html,body{margin:0;width:1920px;height:1080px;overflow:hidden}@font-face{font-family:"ABC Camera";src:url("FONT_URI") format("truetype");font-weight:400 900;font-style:normal;font-display:block}body{background:#151515;color:white;font-family:"ABC Camera",sans-serif;font-weight:700}
 .bg{position:absolute;width:1920px;height:1080px;left:0;top:0;transform:scaleY(-1);object-fit:cover}
 .brand{position:absolute;left:125px;top:180px;display:flex;align-items:center;gap:13px;font-size:72px;line-height:1;letter-spacing:-5px;white-space:nowrap}
 .brand img{width:64px;height:51px;object-fit:contain}
-.title{position:absolute;left:125px;top:290px;width:870px;height:460px;font-size:172px;line-height:.90;letter-spacing:-10px;display:flex;flex-direction:column;justify-content:center;gap:13px}
-.title div{width:max-content;white-space:nowrap}.title span{color:#fd2683}
+.title{position:absolute;left:125px;top:290px;width:870px;height:460px;font-size:144px;line-height:1.03;letter-spacing:-.07em;display:flex;flex-direction:column;justify-content:center;gap:0}
+.title div{width:100%;white-space:normal;overflow-wrap:normal;word-break:normal;text-transform:none}.title span{color:#fd2683}
 .episode{position:absolute;left:125px;top:827px;display:flex;align-items:center;gap:31px;font-size:66px;letter-spacing:-4px;white-space:nowrap}
-.episode img{width:258px;height:60px;object-fit:contain;transform:scaleX(-1)}
+.episode img{width:258px;height:60px;object-fit:contain;filter:brightness(0) invert(1)}
 .card{position:absolute;left:1046px;top:153px;width:774px;height:774px;background:white;border:18px solid white;overflow:hidden}
 .card-header{height:74px;display:flex;align-items:center;justify-content:center;padding-bottom:10px}
-.card-header img{width:676px;height:43px;object-fit:contain}.cover{width:738px;height:664px;display:block;object-fit:cover;object-position:center}
-</style><body><img class="bg" src="BG"><div class="brand"><img src="LOGO">CAFÉ COM IA</div><div class="title">TITLE</div><div class="episode">EPISODE<img src="WAVE"></div><div class="card"><div class="card-header"><img src="HEADER"></div><img class="cover" src="COVER"></div></body></html>'''
-    for k,v in {"BG":files["background.png"],"LOGO":files["logo.svg"],"TITLE":title,"EPISODE":f"#{NUMBER:03d}","WAVE":files["wave.svg"],"HEADER":files["header.svg"],"COVER":uri(cover,"image/jpeg")}.items():doc=doc.replace('src="'+k+'"','src="'+v+'"') if k not in ("TITLE","EPISODE") else doc.replace(k,v)
+.card-header{gap:18px}.card-header .head-logo{width:54px;height:43px;object-fit:contain}.card-header .head-wave{width:600px;height:43px;object-fit:contain}.cover{width:738px;height:664px;display:block;object-fit:cover;object-position:center}
+</style><body><img class="bg" src="BG"><div class="brand"><img src="LOGO">Café com IA</div><div class="title">TITLE</div><div class="episode">EPISODE<img src="WAVE"></div><div class="card"><div class="card-header"><img class="head-logo" src="LOGO"><img class="head-wave" src="WAVE"></div><img class="cover" src="COVER"></div></body></html>'''
+    doc=doc.replace("FONT_URI",font_uri)
+    for k,v in {"BG":files["background.png"],"LOGO":files["logo.svg"],"TITLE":title,"EPISODE":pub_date,"WAVE":voice_uri,"COVER":uri(cover,"image/jpeg")}.items():doc=doc.replace('src="'+k+'"','src="'+v+'"') if k not in ("TITLE","EPISODE") else doc.replace(k,v)
     with sync_playwright() as p:
         b=p.chromium.launch(headless=True);page=b.new_page(viewport={"width":1920,"height":1080},device_scale_factor=1)
         page.route("**/*",lambda route:route.abort() if route.request.url.startswith(("http:","https:")) else route.continue_())
         page.set_content(doc,wait_until="load")
-        page.evaluate("document.fonts.ready")
-        info=page.evaluate("""() => {const t=document.querySelector('.title');let s=172;while([...t.children].some(x=>x.scrollWidth>870)&&s>65){t.style.fontSize=(--s)+'px';}return {font:s,width:Math.max(...[...t.children].map(x=>x.scrollWidth)),images:[...document.images].every(i=>i.complete&&i.naturalWidth>0),lines:t.children.length}}""")
-        if not info["images"] or info["width"]>870 or info["lines"]!=3:raise RuntimeError("Thumbnail layout verification failed")
+        page.evaluate("document.fonts.load(\"700 100px ABC Camera\").then(()=>document.fonts.ready)")
+        info=page.evaluate("""() => {const t=document.querySelector('.title');let s=144;const d=t.firstElementChild;while((d.scrollWidth>870||d.offsetHeight>460||d.offsetHeight>4*s*1.03+4)&&s>75){t.style.fontSize=(--s)+'px';}return {font:s,width:d.scrollWidth,height:d.offsetHeight,images:[...document.images].every(i=>i.complete&&i.naturalWidth>0),loaded:[...document.fonts].some(f=>f.family.includes("ABC Camera")&&f.status==="loaded")}}""")
+        if not info["images"] or not info["loaded"] or info["width"]>870 or info["height"]>460:raise RuntimeError("Thumbnail layout verification failed")
         raw=page.screenshot(type="png");b.close()
     print("Thumbnail geometry verified",info,flush=True)
     return raw
