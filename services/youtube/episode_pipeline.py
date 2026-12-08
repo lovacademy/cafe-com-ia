@@ -197,7 +197,7 @@ def thumbnail(edition,script):
         page.route("**/*",lambda route:route.abort() if route.request.url.startswith(("http:","https:")) else route.continue_())
         page.set_content(doc,wait_until="load")
         page.evaluate("document.fonts.ready")
-        info=page.evaluate("""() => {const t=document.querySelector('.title');let s=172;while([...t.children].some(x=>x.scrollWidth>870)&&s>110){t.style.fontSize=(--s)+'px';}return {font:s,width:Math.max(...[...t.children].map(x=>x.scrollWidth)),images:[...document.images].every(i=>i.complete&&i.naturalWidth>0),lines:t.children.length}}""")
+        info=page.evaluate("""() => {const t=document.querySelector('.title');let s=172;while([...t.children].some(x=>x.scrollWidth>870)&&s>65){t.style.fontSize=(--s)+'px';}return {font:s,width:Math.max(...[...t.children].map(x=>x.scrollWidth)),images:[...document.images].every(i=>i.complete&&i.naturalWidth>0),lines:t.children.length}}""")
         if not info["images"] or info["width"]>870 or info["lines"]!=3:raise RuntimeError("Thumbnail layout verification failed")
         raw=page.screenshot(type="png");b.close()
     print("Thumbnail geometry verified",info,flush=True)

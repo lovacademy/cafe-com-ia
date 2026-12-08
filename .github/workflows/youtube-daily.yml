@@ -30,9 +30,11 @@ jobs:
           persist-credentials: false
       - run: python3 -m py_compile services/youtube/multi_story.py services/youtube/episode_pipeline.py services/youtube/daily.py
   daily:
-    if: github.event_name != 'push'
+    if: github.event_name != 'push' || github.event.head_commit.message == 'Fix daily editorial constraints and start December 7 episode'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    env:
+      CAFE_PREPRODUCE_DATE: ${{ github.event_name == 'push' && '2026-12-07' || '' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -84,6 +86,7 @@ jobs:
           if-no-files-found: error
           retention-days: 90
       - name: Enviar vídeo e agendar publicação às 07h de Brasília
+        if: github.event_name != 'push'
         env:
           CAFE_AUTOMATION_TOKEN: ${{ secrets.CAFE_AUTOMATION_TOKEN }}
           CAFE_EPISODE_ARCHIVE_KEY: ${{ secrets.CAFE_EPISODE_ARCHIVE_KEY }}

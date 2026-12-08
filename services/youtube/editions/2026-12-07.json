@@ -1,0 +1,96 @@
+{
+  "date": "2026-12-07",
+  "publish_at": "2026-12-08T07:00:00-03:00",
+  "posts": [
+    {
+      "slug": "lovable-muda-a-configuracao-do-login-com-apple-veja-o-que-seu-app-precisa",
+      "title": "Lovable muda a configuração do login com Apple: veja o que seu app precisa",
+      "summary": "Novos aplicativos que configuram o login com Apple precisam usar credenciais próprias da conta Apple Developer.",
+      "paragraphs": [
+        "A Lovable anunciou em 7 de dezembro uma mudança para quem deseja adicionar o botão de login com Apple ao seu aplicativo. Novas configurações passam a exigir credenciais de uma conta Apple Developer do próprio responsável pelo projeto.",
+        "Para configurar, abra More → Users → Settings → Apple e siga o assistente para informar o Services ID e a chave. Será necessário reenviar a chave a cada seis meses. Projetos que já utilizam o login Apple gerenciado pela Lovable continuam funcionando; a empresa promete avisar antes de definir a desativação desse formato."
+      ],
+      "image_url": "https://assets.cafecomia.cc/covers/fe2fea6c3b71ddf2c2d2d747d0d540edb9d9d23b759f445b120e75a0f65b4afb.jpg",
+      "published_at": "2026-12-07 14:53:04.989124+00",
+      "editorial_score": 94
+    },
+    {
+      "slug": "codex-agora-permite-iniciar-tarefas-na-nuvem-diretamente-pelo-terminal",
+      "title": "Codex agora permite iniciar tarefas na nuvem diretamente pelo terminal",
+      "summary": "A versão 0.174.0 do Codex CLI permite abrir conversas na nuvem sem sair do terminal.",
+      "paragraphs": [
+        "A atualização de 4 de dezembro do Codex CLI permite iniciar uma conversa na nuvem com o comando `codex --cloud`. Para retomar uma conversa existente, use `codex resume --cloud`.",
+        "Quem trabalha com diferentes ambientes pode selecionar um deles com `--env` seguido do identificador do ambiente. O terminal também memoriza a escolha por projeto. O recurso depende de acesso ao Codex Cloud."
+      ],
+      "image_url": "https://assets.cafecomia.cc/covers/aa126c9607d01b15df8532e8b87f724d9b1a97a50242b31f5919ab075470b16a.webp",
+      "published_at": "2026-12-07 08:56:09.074868+00",
+      "editorial_score": 91
+    },
+    {
+      "slug": "a-ia-que-faz-a-voz-do-seu-video-agora-tambem-edita-a-cena",
+      "title": "A IA que faz a voz do seu vídeo agora também edita a cena",
+      "summary": "A ElevenLabs colocou o editor do Studio dentro do Flows. Agora dá para juntar imagem, locução e texto, ajustar os cortes e exportar no mesmo lugar.",
+      "paragraphs": [
+        "Imagine montar um vídeo curto com uma foto e uma frase narrada. No ElevenCreative Flows, você já conseguia criar imagens e vozes com IA. A novidade de 7 de dezembro é que a linha do tempo do Studio agora abre ali mesmo: dá pra encurtar a imagem, encaixar a fala e adicionar texto sem trocar de editor.",
+        "A edição pode ser manual ou começar com um pedido ao agente do Flows. Por exemplo: colocar o título antes da narração e ajustar quanto tempo cada imagem fica na tela. A montagem continua editável, e o vídeo pode ser exportado sem sair do projeto.",
+        "No mesmo dia, a ElevenLabs anunciou efeitos para as vozes do ElevenCreative. Uma fala pode soar como se viesse de um rádio antigo ou tivesse sido gravada em uma sala com eco. É um recurso separado, mas também pode ser usado no Flows."
+      ],
+      "image_url": "https://assets.cafecomia.cc/covers/390f328c74805518f0dc9be3a454d3a0b86cd8cee7a6fb74a33274a7ae0da076.webp",
+      "published_at": "2026-12-07 20:10:00.10118+00",
+      "editorial_score": 88
+    },
+    {
+      "slug": "codex-facilita-a-revisao-de-alteracoes-de-codigo-sem-sair-da-conversa",
+      "title": "Codex facilita a revisão de alterações de código sem sair da conversa",
+      "summary": "A versão 0.174.0 permite revisar diferenças de código ao lado do chat.",
+      "paragraphs": [
+        "O Codex CLI ganhou uma maneira de revisar alterações sem perder de vista a conversa com a IA. Na versão 0.174.0, o comando `/diff` pode exibir as diferenças ao lado do chat, e referências a arquivos destacam todo o intervalo de linhas citado.",
+        "Isso ajuda a conferir o que a IA modificou antes de aceitar uma mudança. Terminais compatíveis também conseguem mostrar imagens locais referenciadas em Markdown."
+      ],
+      "image_url": "https://assets.cafecomia.cc/covers/b7bff58f29838649b2f1b48c82b4cbacf69779e33c99df51874443d33d92c719.webp",
+      "published_at": "2026-12-07 10:10:00.087642+00",
+      "editorial_score": 85
+    },
+    {
+      "slug": "codex-mostra-consumo-limites-e-permissoes-em-um-so-comando",
+      "title": "Codex mostra consumo, limites e permissões em um só comando",
+      "summary": "O comando /status ganhou um relatório com abas na versão 0.174.0.",
+      "paragraphs": [
+        "O Codex CLI atualizou o comando `/status` para mostrar informações de consumo, limites de uso e permissões confirmadas da conversa atual em um relatório com abas.",
+        "Para consultar essas informações, digite `/status` no terminal do Codex atualizado. É possível copiar um campo específico ou o relatório completo, facilitando o acompanhamento de sessões de desenvolvimento."
+      ],
+      "image_url": "https://assets.cafecomia.cc/covers/016634182c97ae6ce1822f93105aa5f3c22c1dcb21793ae603a4932c1e024eda.webp",
+      "published_at": "2026-12-07 11:10:00.094055+00",
+      "editorial_score": 83
+    },
+    {
+      "slug": "meta-lanca-muse-charm-ia-de-bolso",
+      "title": "Meta lança Muse Charm, um chaveiro de US$ 299 para o seu agente de IA",
+      "summary": "O dispositivo de bolso dá acesso ao agente Muse por voz e chega primeiro aos Estados Unidos, sem previsão anunciada para o Brasil.",
+      "paragraphs": [
+        "A Meta colocou à venda nos Estados Unidos o Muse Charm, seu primeiro aparelho feito para o agente de IA Muse. Ele custa US$ 299 e cabe no bolso ou no chaveiro. A proposta é acionar o mesmo assistente que já existe no app, sem tirar o celular do bolso nem abrir outro aplicativo.",
+        "Na prática, você aperta um botão e fala o que precisa. A Meta mostra o Muse anotando pontos de uma reunião, avisando quando uma passagem baixa de preço e lembrando de um compromisso. Também dá para escolher o nome, a aparência e a voz do personagem que aparece na tela.",
+        "O Charm tem tela OLED de 2 polegadas, leitor de digitais, Wi-Fi, Bluetooth e duas câmeras: uma frontal de 5 MP e outra traseira de 9 MP. Segundo a Meta, as câmeras tiram fotos só quando você pede ao Muse ou toca na tela para fotografar. A autonomia anunciada é de até 24 horas, dependendo do uso.",
+        "A primeira leva é limitada e voltada a maiores de 18 anos nos Estados Unidos. O preço inclui 12 meses de conexão móvel pela Verizon, onde houver cobertura. Para manter a conexão móvel depois do primeiro ano, é preciso contratar um plano pago. A Meta não anunciou data nem preço para o Brasil.",
+        "O teste para o Charm é simples: apertar um botão precisa ser mais fácil, no dia a dia, do que abrir o Muse no celular. É essa conveniência, e não uma IA diferente, que a Meta está tentando vender num aparelho separado."
+      ],
+      "image_url": "https://assets.cafecomia.cc/covers/01c644e28220c5e71dacb70e86883a4d14f9cc41265b5439b912860664a42f87.webp",
+      "published_at": "2026-12-07 17:23:22.601523+00",
+      "editorial_score": null
+    },
+    {
+      "slug": "crie-jogos-com-a-nova-ia-do-google-pillowfort",
+      "title": "Crie jogos com a nova IA do Google: conheça o Pillowfort",
+      "summary": "O Pillowfort ajuda a transformar ideias e desenhos em jogos 2D e 3D que rodam no navegador. No Brasil, o acesso à criação ainda é por lista de espera.",
+      "paragraphs": [
+        "E se aquele jogo que você imaginou começasse num rascunho de papel? O Google Labs apresentou o Pillowfort, uma ferramenta experimental que usa a família Gemini 4 para ajudar a criar jogos 2D e 3D no navegador. Você pode começar descrevendo sua ideia, enviando um desenho ou pegando um jogo da galeria para fazer sua própria versão.",
+        "O diferencial é que você mexe no jogo enquanto testa. Imagine que os inimigos aparecem cedo demais ou que uma plataforma ficou alta demais: dá pra pausar, marcar o ponto na tela e pedir a mudança. A IA ajuda com o código e os elementos visuais, mas você decide as regras, o ritmo e como o jogo deve ficar.",
+        "Quando a versão estiver pronta, você pode compartilhar um link jogável ou baixar o projeto em ZIP para continuar fora da ferramenta. O Google também montou uma galeria com jogos de demonstração: dá pra jogar direto no navegador e usar uma cópia editável como ponto de partida.",
+        "Quer testar? O Google começou a liberar o editor para maiores de 18 anos em sete países. O Brasil ficou de fora da primeira leva, mas já dá pra entrar na lista de espera pelo site do Pillowfort."
+      ],
+      "image_url": "https://assets.cafecomia.cc/covers/593759a3ae069d4aa5caded50fda6084da51fc90dff3bb10d588d085035474ed.webp",
+      "published_at": "2026-12-07 18:48:46.801289+00",
+      "editorial_score": null
+    }
+  ]
+}
