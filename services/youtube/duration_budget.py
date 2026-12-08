@@ -32,6 +32,11 @@ def speed_for(raw):
 def approved(seconds):
     return LOW<=seconds<=HIGH
 
+def publishable(seconds):
+    # Preferred duration is for planning. Allow ten seconds of measured TTS
+    # variation on either side; do not discard a complete, natural narration.
+    return math.isfinite(seconds) and LOW-10<=seconds<=HIGH+10
+
 def profile(chars,seconds):
     rate=chars/seconds if seconds>0 else 0
     return rate if chars>=800 and 8<=rate<=25 else None

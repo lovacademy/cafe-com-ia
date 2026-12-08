@@ -49,7 +49,7 @@ def collect():
 
 from editorial_budget import allocate,bounded_story
 from speech_normalize import normalize,named_transition,ENTITIES
-from duration_budget import estimate,body_budget,approved,speed_for,profile,BOOTSTRAP_CHARS_PER_SECOND
+from duration_budget import estimate,body_budget,approved,publishable,speed_for,profile,BOOTSTRAP_CHARS_PER_SECOND
 
 def timing_profile():
     # No ElevenLabs call: read duration measurements from completed prior editions.
@@ -367,8 +367,13 @@ def publish():
     e.restore("thumbnail.jpg",True,PREFIX)
     if hashlib.sha256(video.read_bytes()).hexdigest()!=package["video_sha256"]:
         raise RuntimeError("Video integrity mismatch")
-    if not approved(e.duration(video)):
-        raise RuntimeError("Video outside 3m30–4m25 preferred publication window; artifact retained for review")
+    actual_duration=e.duration(video)
+    if not publishable(actual_duration):
+        raise RuntimeError("Video outside safe publication duration 3m20–4m35; artifact retained for review")
+    if not approved(actual_duration):
+        print("Natural narration accepted within duration tolerance:",actual_duration,flush=True)
+    if EDITION_DAY>=dt.datetime.now(e.TZ).date():
+        raise RuntimeError("Edition not yet closed; wait for the midnight scheduled workflow")
     target=dt.datetime.fromisoformat(edition["publish_at"])
     live=e.api("edition",{})
     if live.get("date")!=DATE or {p["slug"] for p in live.get("posts",[])}!={p["slug"] for p in edition["posts"]}:
