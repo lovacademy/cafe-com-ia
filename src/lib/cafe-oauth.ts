@@ -7,4 +7,4 @@ function base64url(bytes:Uint8Array){return btoa(String.fromCharCode(...bytes)).
 export async function newPkce(){const verifier=base64url(crypto.getRandomValues(new Uint8Array(32)));const challenge=base64url(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(verifier))));return {verifier,challenge};}
 
 // Email OTP is available with verified custom SMTP; Google sign-in remains available.
-export const EMAIL_CODE_LOGIN_ENABLED:boolean=true;
+export const EMAIL_CODE_LOGIN_ENABLED:boolean=false;
