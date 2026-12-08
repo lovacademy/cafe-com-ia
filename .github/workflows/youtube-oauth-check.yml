@@ -1,0 +1,57 @@
+name: YouTube OAuth - teste seguro
+on:
+  push:
+    branches: [chore/youtube-oauth-check]
+    paths: ['.github/workflows/youtube-oauth-check.yml']
+  workflow_dispatch:
+permissions: {}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Validar credenciais e canal (sem publicar)
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import os, json, urllib.request, urllib.parse, urllib.error, sys
+          keys = ['YOUTUBE_CLIENT_ID', 'YOUTUBE_CLIENT_SECRET', 'YOUTUBE_REFRESH_TOKEN']
+          missing = [k for k in keys if not os.environ.get(k)]
+          if missing:
+              sys.exit('Secrets ausentes: ' + ', '.join(missing))
+          def request(url, data=None, headers=None):
+              try:
+                  with urllib.request.urlopen(urllib.request.Request(url, data=data, headers=headers or {}), timeout=30) as r:
+                      return json.load(r)
+              except urllib.error.HTTPError as e:
+                  try:
+                      body = json.load(e)
+                      err = body.get('error', {})
+                      reason = err if isinstance(err, str) else (err.get('errors') or [{}])[0].get('reason', err.get('status', 'unknown'))
+                  except Exception:
+                      reason = 'unknown'
+                  sys.exit(f'HTTP {e.code}: {reason}')
+          token = request('https://oauth2.googleapis.com/token', urllib.parse.urlencode({
+              'client_id': os.environ[keys[0]], 'client_secret': os.environ[keys[1]],
+              'refresh_token': os.environ[keys[2]], 'grant_type': 'refresh_token'
+          }).encode())
+          access = token.get('access_token')
+          if not access:
+              sys.exit('Google nao retornou access token.')
+          print('OAuth: token renovado com sucesso.')
+          info = request('https://oauth2.googleapis.com/tokeninfo?' + urllib.parse.urlencode({'access_token': access}))
+          scopes = set(info.get('scope', '').split())
+          required = {'https://www.googleapis.com/auth/youtube.upload', 'https://www.googleapis.com/auth/youtube.readonly'}
+          if not required.issubset(scopes):
+              sys.exit('Escopos ausentes: ' + ', '.join(sorted(required - scopes)))
+          print('Escopos upload e readonly confirmados.')
+          channels = request('https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true', headers={'Authorization': 'Bearer ' + access})
+          if not channels.get('items'):
+              sys.exit('Nenhum canal autorizado encontrado.')
+          for ch in channels['items']:
+              print('Canal autorizado: ' + ch['snippet']['title'].replace('\n', ' ').replace('\r', ' ') + ' | ID: ' + ch['id'])
+          print('Teste concluido. Nenhum video publicado.')
+          PY
