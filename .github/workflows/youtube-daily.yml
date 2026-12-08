@@ -7,6 +7,8 @@ on:
     branches: [main]
     paths:
       - 'services/youtube/multi_story.py'
+      - 'services/youtube/editorial_budget.py'
+      - 'services/youtube/test_editorial_budget.py'
       - '.github/workflows/youtube-daily.yml'
 permissions:
   contents: read
@@ -28,7 +30,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: python3 -m py_compile services/youtube/multi_story.py services/youtube/episode_pipeline.py services/youtube/daily.py
+      - run: python3 -m py_compile services/youtube/multi_story.py services/youtube/episode_pipeline.py services/youtube/daily.py services/youtube/editorial_budget.py
+      - run: python3 -m unittest discover -s services/youtube -p test_editorial_budget.py
   daily:
     if: github.event_name != 'push' || github.event.head_commit.message == 'Fix daily editorial constraints and start December 7 episode'
     runs-on: ubuntu-24.04
