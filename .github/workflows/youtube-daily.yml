@@ -18,6 +18,8 @@ on:
     paths:
       - 'services/youtube/multi_story.py'
       - 'services/youtube/daily.py'
+      - 'services/youtube/podcast.py'
+      - 'services/youtube/test_podcast.py'
       - 'services/youtube/episode_revision.py'
       - 'services/youtube/youtube_metadata.py'
       - 'services/youtube/test_youtube_metadata.py'
@@ -56,12 +58,14 @@ jobs:
       - run: python3 -m unittest discover -s services/youtube -p test_speech_normalize.py
       - run: python3 -m unittest discover -s services/youtube -p test_duration_budget.py
       - run: python3 -m unittest discover -s services/youtube -p test_youtube_metadata.py
+      - run: python3 -m unittest discover -s services/youtube -p test_podcast.py
       - run: python3 -m py_compile services/youtube/episode_revision.py services/youtube/youtube_metadata.py
   gate:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     outputs:
       proceed: ${{ steps.check.outputs.proceed }}
+      podcast_video: ${{ steps.check.outputs.podcast_video }}
     steps:
       - name: Check local date, publication state and deadline before production
         id: check
@@ -81,7 +85,7 @@ jobs:
           now=dt.datetime.now(ZoneInfo("America/Sao_Paulo"))
           if os.environ["EVENT"]!="schedule":
               finish(True,"Manual dispatch")
-          elif now.weekday()>=5 and os.environ.get("WEEKENDS","").lower()!="true":
+          elif now.weekday()>=5 and now.date().isoformat() not in ("2026-12-12","2026-12-13") and os.environ.get("WEEKENDS","").lower()!="true":
               finish(False,"Weekend production not enabled")
           elif not dt.time(0,0)<=now.time()<dt.time(6,0):
               finish(False,"Outside safe production window")
@@ -93,7 +97,15 @@ jobs:
               if edition.get("date")!=expected:
                   raise RuntimeError("Unexpected edition date")
               state=edition.get("state") or {}
-              if state.get("state") in ("scheduled","uploading","uploaded"):
+              if state.get("state")=="scheduled" and state.get("video_id"):
+                  import re
+                  video=state["video_id"]
+                  if not re.fullmatch(r"[A-Za-z0-9_-]{11}",video):
+                      raise RuntimeError("Invalid recorded YouTube video ID")
+                  with open(os.environ["GITHUB_OUTPUT"],"a") as f:
+                      f.write("podcast_video="+video+"\n")
+                  finish(False,"Edition already scheduled; check podcast membership only")
+              elif state.get("state") in ("scheduled","uploading","uploaded"):
                   finish(False,"Edition already scheduled or upload requires reconciliation; no duplicate")
               elif not edition.get("posts"):
                   finish(False,"No published articles")
@@ -210,3 +222,27 @@ jobs:
           path: out/youtube/encrypted-backup/
           if-no-files-found: ignore
           retention-days: 90
+
+  podcast:
+    needs: [gate, daily]
+    if: always() && needs.gate.result == 'success' && (needs.gate.outputs.podcast_video != '' || (needs.daily.result == 'success' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish))))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install requests==2.32.5 Pillow==12.1.1 playwright==1.56.0
+      - name: Verificar e incluir edição no podcast existente
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.LOVACADEMY_YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.LOVACADEMY_YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.LOVACADEMY_YOUTUBE_REFRESH_TOKEN }}
+          YOUTUBE_CHANNEL_ID: ${{ vars.LOVACADEMY_YOUTUBE_CHANNEL_ID }}
+          CAFE_AUTOMATION_TOKEN: ${{ secrets.CAFE_AUTOMATION_TOKEN }}
+          CAFE_PODCAST_PLAYLIST_ID: ${{ vars.LOVACADEMY_PODCAST_PLAYLIST_ID }}
+          CAFE_PODCAST_VIDEO_ID: ${{ needs.gate.outputs.podcast_video }}
+        run: python services/youtube/podcast.py
