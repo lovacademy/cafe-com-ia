@@ -1,10 +1,10 @@
 {
-  "request_id": "covers-20261209-muse-ember",
+  "request_id": "covers-20261209-claude-quickbooks",
   "mode": "upload",
   "images": [
     {
-      "slug": "meta-lanca-muse-ember-1-1-com-custo-menor-para-criar-aplicativos-com-ia",
-      "source_url": "https://muse.ai/images/landing/brand/og-image.jpg?v=3"
+      "slug": "claude-ganha-integracao-para-organizar-as-contas-de-pequenas-empresas",
+      "source_url": "https://claude.com/resources/articles/intuit-quickbooks-in-claude/opengraph-image/og"
     }
   ]
 }
