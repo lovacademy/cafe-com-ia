@@ -1,7 +1,0 @@
-# Café com IA — refinement
-- Dark first visit (#080808); explicit light preference persists. Original branding stays.
-- Shared glass tokens reuse Nimbus light optical values and a dark equivalent, with rounded selected nav, fields, buttons and modals.
-- References reviewed: https://github.com/heroui-inc/heroui/blob/main/packages/styles/components/button.css (variants, focus, disabled, scale press); https://github.com/assistant-ui/assistant-ui/blob/main/packages/ui/src/components/react/assistant-ui/elements/tooltip-icon-button.tsx (accessible tooltip icon actions). Local implementation, existing Radix; no new dependency or chat runtime.
-- Letter spacing retained: menu -0.45px, search -0.7px, feed title -1.4px desktop/-0.9px mobile, body -0.35px, article h1 -1.9px, headings -2px, author -0.8px. Compact latest title -0.45px. TwitterChirp local only; fallback Helvetica Neue/Arial.
-- Google Search Central https://developers.google.com/search/docs/crawling-indexing/url-structure : simple descriptive lowercase hyphenated paths. Existing article and topic routes kept. Admin generates initial slug, allows edits before publication, backend preserves existing slug on updates. Domain canonical and sitemap are production gates; noindex remains intentional.
-- Verify browser first fold (desktop), mobile nav, theme persistence, clipboard success and denial, keyboard dialog dismissal, published links, and original assets.

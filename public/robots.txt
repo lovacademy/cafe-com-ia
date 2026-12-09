@@ -1,7 +1,0 @@
-User-agent: *
-Allow: /
-Disallow: /backend/
-Disallow: /api/
-Disallow: /para-depois
-Disallow: /cancelar-newsletter
-Sitemap: https://cafecomia.cc/sitemap.xml
