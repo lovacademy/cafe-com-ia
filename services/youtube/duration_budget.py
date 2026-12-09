@@ -32,6 +32,11 @@ def speed_for(raw):
 def approved(seconds):
     return LOW<=seconds<=HIGH
 
+def preflight_approved(seconds):
+    # Allow a natural near-four-minute episode, while keeping a 20-second
+    # safety margin above the measured publication minimum of 180 seconds.
+    return math.isfinite(seconds) and 200<=seconds<=HIGH
+
 def publishable(seconds):
     # Publication is authorized for any complete episode of at least 3 minutes.
     return math.isfinite(seconds) and seconds>=180

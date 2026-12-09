@@ -57,7 +57,7 @@ jobs:
       - run: python3 -m unittest discover -s services/youtube -p test_youtube_metadata.py
       - run: python3 -m py_compile services/youtube/episode_revision.py services/youtube/youtube_metadata.py
   daily:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.event.head_commit.message == 'Prepare December 09 edition and switch publishing to LovAcademy credentials')
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.event.head_commit.message == 'Recover December 09 bulletin and verify LovAcademy publishing')
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
@@ -73,14 +73,30 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-roboto fonts-liberation
       - name: Confirmar canal YouTube antes de gastar créditos
-        if: vars.LOVACADEMY_YOUTUBE_CHANNEL_ID != '' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish))
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && github.event.head_commit.message == 'Recover December 09 bulletin and verify LovAcademy publishing')
         env:
           CAFE_AUTOMATION_TOKEN: ${{ secrets.CAFE_AUTOMATION_TOKEN }}
           YOUTUBE_CLIENT_ID: ${{ secrets.LOVACADEMY_YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.LOVACADEMY_YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.LOVACADEMY_YOUTUBE_REFRESH_TOKEN }}
           YOUTUBE_CHANNEL_ID: ${{ vars.LOVACADEMY_YOUTUBE_CHANNEL_ID }}
-        run: python -c 'import sys; sys.path.insert(0,"services/youtube"); from daily import oauth; import os; assert os.environ["YOUTUBE_CHANNEL_ID"] != "UCveb44IWl0rD0L39FqEDPOA", "Old channel blocked"; oauth(); print("LovAcademy channel verified")'
+        run: |
+          python - <<'PY'
+          import os,sys,requests
+          sys.path.insert(0,"services/youtube")
+          from daily import oauth
+          expected=os.environ.get("YOUTUBE_CHANNEL_ID","")
+          if not expected or expected=="UCveb44IWl0rD0L39FqEDPOA":
+              raise SystemExit("LovAcademy channel ID missing or old channel selected")
+          headers=oauth()
+          response=requests.get("https://www.googleapis.com/youtube/v3/channels",params={"part":"id,snippet","mine":"true"},headers=headers,timeout=30)
+          response.raise_for_status()
+          channel=response.json()["items"][0]
+          handle=channel["snippet"].get("customUrl","")
+          if handle.startswith("@") and handle.lower()!="@lovacademybr":
+              raise SystemExit("Authorized channel handle does not match LovAcademy")
+          print("LOVACADEMY VERIFIED:",channel["id"],channel["snippet"]["title"],handle,flush=True)
+          PY
       - name: Preparar roteiro e artes de todas as notícias
         env:
           CAFE_FONT_01: ${{ secrets.CAFE_FONT_01 }}
@@ -130,7 +146,7 @@ jobs:
         if: vars.LOVACADEMY_YOUTUBE_CHANNEL_ID == ''
         run: echo 'Video preparado sem upload. Configure os secrets LovAcademy e o ID do canal.'
       - name: Enviar vídeo e agendar publicação às 07h de Brasília
-        if: vars.LOVACADEMY_YOUTUBE_CHANNEL_ID != '' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish))
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && github.event.head_commit.message == 'Recover December 09 bulletin and verify LovAcademy publishing')
         env:
           CAFE_AUTOMATION_TOKEN: ${{ secrets.CAFE_AUTOMATION_TOKEN }}
           CAFE_EPISODE_ARCHIVE_KEY: ${{ secrets.CAFE_EPISODE_ARCHIVE_KEY }}

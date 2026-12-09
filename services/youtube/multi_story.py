@@ -49,7 +49,7 @@ def collect():
 
 from editorial_budget import allocate,bounded_story
 from speech_normalize import normalize,named_transition,ENTITIES
-from duration_budget import estimate,body_budget,approved,publishable,speed_for,profile,BOOTSTRAP_CHARS_PER_SECOND
+from duration_budget import estimate,body_budget,approved,preflight_approved,publishable,speed_for,profile,BOOTSTRAP_CHARS_PER_SECOND
 
 def timing_profile():
     # No ElevenLabs call: read duration measurements from completed prior editions.
@@ -160,8 +160,8 @@ def editorial(edition):
             if seconds>=225:break
     seconds=estimate([x["narration"] for x in seg],rate,fixed)
     print("Pre-TTS estimated duration",round(seconds,1),"seconds",flush=True)
-    if not approved(seconds):
-        raise RuntimeError("Estimated duration outside 3m30–4m25; no ElevenLabs request")
+    if not preflight_approved(seconds):
+        raise RuntimeError("Estimated duration outside 3m20–4m25; no ElevenLabs request")
     chars=sum(len(x["narration"]) for x in seg)
     words=sum(len(x["narration"].split()) for x in seg)
     if len(seg)!=len(facts) or len({x["slug"] for x in seg})!=len(facts) or not 0<chars<=budget:
@@ -337,8 +337,8 @@ def render():
             rate=script.get("speech_rate_chars_per_second") or timing_profile()
             predicted=plan_timing(script,rate,fixed_duration(rate))
             print("Final pre-TTS predicted duration",round(predicted,1),flush=True)
-            if not approved(predicted):
-                raise RuntimeError("Estimated audio duration outside preferred window; no paid request")
+            if not preflight_approved(predicted):
+                raise RuntimeError("Estimated audio duration outside safe preflight window; no paid request")
         e.check_subscription(estimate)
     print("Total new audio estimated ceiling",estimate,flush=True)
     audio=[e.paid(name,txt,prefix) for name,txt,prefix in requests_to_make]

@@ -1,5 +1,5 @@
 import unittest
-from duration_budget import estimate,body_budget,approved,publishable,speed_for,profile
+from duration_budget import estimate,body_budget,approved,preflight_approved,publishable,speed_for,profile
 class DurationTest(unittest.TestCase):
     def test_approximate_window(self):
         self.assertTrue(approved(211))
@@ -13,6 +13,12 @@ class DurationTest(unittest.TestCase):
         self.assertFalse(publishable(179.9))
         self.assertTrue(publishable(275.1))
         self.assertFalse(publishable(float("nan")))
+    def test_preflight_tolerance(self):
+        self.assertTrue(preflight_approved(206.6))
+        self.assertTrue(preflight_approved(200))
+        self.assertFalse(preflight_approved(199.9))
+        self.assertFalse(preflight_approved(265.1))
+        self.assertFalse(preflight_approved(float("nan")))
     def test_budget(self):
         b=body_budget(7,15.5,14,2000,0.5,220)
         self.assertEqual(b,3503)

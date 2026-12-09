@@ -73,6 +73,6 @@ def bounded_story(call,article,index,count,limit,previous_title):
         choices=[fit_sentences(x,limit) for x in choices]
         choices=[x for x in choices if complete(x) and min(40,limit//2)<=len(x)<=limit]
         if not choices:raise RuntimeError("No complete bounded story: "+article["slug"])
-        text=choices[0]
+        text=max(choices,key=len)
         print("Local bounded fallback:",article["slug"],flush=True)
     return {"slug":article["slug"],"narration":text,"title":meta.get("title"),"thumbnail_lines":meta.get("thumbnail_lines"),"thumbnail_title":meta.get("thumbnail_title"),"maximum_characters":limit,"actual_characters":len(text),"repair_calls":attempts}
