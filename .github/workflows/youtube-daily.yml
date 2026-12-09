@@ -1,7 +1,8 @@
-name: YouTube — Dose Diária 00h / publicação 07h
+name: YouTube — Café com IA / publicação 07h
 on:
   schedule:
-    - cron: '0 3 * * *'
+    # Primary 00:17 BRT; redundant retries outside the top of the hour.
+    - cron: '17 3,4,5,6,7,8 * * *'
   workflow_dispatch:
     inputs:
       edition_date:
@@ -56,12 +57,56 @@ jobs:
       - run: python3 -m unittest discover -s services/youtube -p test_duration_budget.py
       - run: python3 -m unittest discover -s services/youtube -p test_youtube_metadata.py
       - run: python3 -m py_compile services/youtube/episode_revision.py services/youtube/youtube_metadata.py
+  gate:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    outputs:
+      proceed: ${{ steps.check.outputs.proceed }}
+    steps:
+      - name: Check local date, publication state and deadline before production
+        id: check
+        env:
+          CAFE_AUTOMATION_TOKEN: ${{ secrets.CAFE_AUTOMATION_TOKEN }}
+          WEEKENDS: ${{ vars.CAFE_YOUTUBE_WEEKENDS }}
+          EVENT: ${{ github.event_name }}
+          REQUESTED_DAY: ${{ inputs.edition_date || '' }}
+        run: |
+          python3 - <<'PY'
+          import os,json,datetime as dt,urllib.request
+          from zoneinfo import ZoneInfo
+          def finish(proceed,reason):
+              print(reason,flush=True)
+              with open(os.environ["GITHUB_OUTPUT"],"a") as f:
+                  f.write("proceed="+("true" if proceed else "false")+"\n")
+          now=dt.datetime.now(ZoneInfo("America/Sao_Paulo"))
+          if os.environ["EVENT"]!="schedule":
+              finish(True,"Manual dispatch")
+          elif now.weekday()>=5 and os.environ.get("WEEKENDS","").lower()!="true":
+              finish(False,"Weekend production not enabled")
+          elif not dt.time(0,0)<=now.time()<dt.time(6,0):
+              finish(False,"Outside safe production window")
+          else:
+              req=urllib.request.Request("https://cafecomia.cc/api/cafe/automation-youtube-edition",data=b"{}",headers={"Content-Type":"application/json","Authorization":"Bearer "+os.environ["CAFE_AUTOMATION_TOKEN"]},method="POST")
+              with urllib.request.urlopen(req,timeout=30) as r:
+                  edition=json.load(r)
+              expected=(now.date()-dt.timedelta(days=1)).isoformat()
+              if edition.get("date")!=expected:
+                  raise RuntimeError("Unexpected edition date")
+              state=edition.get("state") or {}
+              if state.get("state") in ("scheduled","uploading","uploaded"):
+                  finish(False,"Edition already scheduled or upload requires reconciliation; no duplicate")
+              elif not edition.get("posts"):
+                  finish(False,"No published articles")
+              else:
+                  finish(True,"Closed edition ready: "+expected)
+          PY
   daily:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.event.head_commit.message == 'Recover December 09 bulletin and verify LovAcademy publishing')
+    needs: gate
+    if: needs.gate.outputs.proceed == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
-      CAFE_PREPRODUCE_DATE: ${{ (github.event_name == 'push' && '2026-12-08') || inputs.edition_date || '' }}
+      CAFE_PREPRODUCE_DATE: ${{ inputs.edition_date || '' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -73,7 +118,7 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-roboto fonts-liberation
       - name: Confirmar canal YouTube antes de gastar créditos
-        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && github.event.head_commit.message == 'Recover December 09 bulletin and verify LovAcademy publishing')
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish)
         env:
           CAFE_AUTOMATION_TOKEN: ${{ secrets.CAFE_AUTOMATION_TOKEN }}
           YOUTUBE_CLIENT_ID: ${{ secrets.LOVACADEMY_YOUTUBE_CLIENT_ID }}
@@ -146,7 +191,7 @@ jobs:
         if: vars.LOVACADEMY_YOUTUBE_CHANNEL_ID == ''
         run: echo 'Video preparado sem upload. Configure os secrets LovAcademy e o ID do canal.'
       - name: Enviar vídeo e agendar publicação às 07h de Brasília
-        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && github.event.head_commit.message == 'Recover December 09 bulletin and verify LovAcademy publishing')
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish)
         env:
           CAFE_AUTOMATION_TOKEN: ${{ secrets.CAFE_AUTOMATION_TOKEN }}
           CAFE_EPISODE_ARCHIVE_KEY: ${{ secrets.CAFE_EPISODE_ARCHIVE_KEY }}

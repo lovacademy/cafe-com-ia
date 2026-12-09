@@ -1,0 +1,30 @@
+name: ElevenLabs — saldo de créditos (somente leitura)
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/elevenlabs-credit-report.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  balance:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Consultar saldo da assinatura sem gerar áudio
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import os,json,urllib.request,datetime
+          req=urllib.request.Request("https://api.elevenlabs.io/v1/user/subscription",headers={"xi-api-key":os.environ["ELEVENLABS_API_KEY"]})
+          with urllib.request.urlopen(req,timeout=30) as r:
+              j=json.load(r)
+          count=int(j["character_count"]);limit=int(j["character_limit"])
+          reset=j.get("next_character_count_reset_unix")
+          print("CREDITS_USED",count)
+          print("CREDITS_LIMIT",limit)
+          print("CREDITS_REMAINING",limit-count)
+          print("RESET_UTC",datetime.datetime.fromtimestamp(reset,datetime.timezone.utc).isoformat() if reset else "unknown")
+          print("TIER",j.get("tier"))
+          PY
