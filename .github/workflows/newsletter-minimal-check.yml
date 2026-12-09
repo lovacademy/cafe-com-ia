@@ -1,0 +1,22 @@
+name: Newsletter - validação minimalista
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/send_daily.py'
+      - 'scripts/test_newsletter_minimal.py'
+      - '.github/workflows/newsletter-minimal-check.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install Pillow
+      - run: python -m unittest discover -s scripts -p test_newsletter_minimal.py

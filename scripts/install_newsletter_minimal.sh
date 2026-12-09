@@ -14,7 +14,9 @@ exec 9>"$DEST/daily.lock"
 flock -w 120 9
 STAGE="$(mktemp -d "$DEST/.newsletter-update-XXXXXXXX")"
 trap 'rm -rf -- "$STAGE"' EXIT
-BASE="https://raw.githubusercontent.com/lovacademy/cafe-com-ia/79d75a1d65c83f2ad661b10ce6b52e483137e394/scripts"
+REV="${1:?Informe o SHA da revisão}"
+[[ "$REV" =~ ^[a-f0-9]{40}$ ]] || { echo "SHA inválido"; exit 1; }
+BASE="https://raw.githubusercontent.com/lovacademy/cafe-com-ia/$REV/scripts"
 for name in send_daily.py edition_images.py test_newsletter_minimal.py; do curl -fsSL "$BASE/$name" -o "$STAGE/$name"; done
 cp "$DEST/send_contacts.py" "$STAGE/"
 (cd "$STAGE"; "$PY" -m unittest discover -p test_newsletter_minimal.py)

@@ -11,7 +11,8 @@ import ssl
 import uuid
 import re
 from html import escape
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timezone, timedelta, date, time as clock_time
+from zoneinfo import ZoneInfo
 from email.message import EmailMessage
 from email.utils import formataddr, formatdate
 from urllib.parse import quote
@@ -20,7 +21,6 @@ from edition_images import prepare_cover
 from send_contacts import rest, address
 
 SITE = 'https://cafecomia.cc'
-BG = 'https://extensaoo.lovable.app/email/figma-background.png'
 SENDER = 'newsletter@cafecomia.cc'
 BANNER = Path(__file__).resolve().with_name('dose-banner.jpg')
 APPROVED_TEST = {'cafecomia.cc@gmail.com', 'lovacademyoficial@gmail.com', 'guilhermeodsgn@gmail.com'}
@@ -50,20 +50,37 @@ def full_paragraphs(post):
     return paragraphs
 
 
+def previous_day_posts(day):
+    """All live posts in the closed previous Brazilian calendar day, paginated."""
+    edition_day = date.fromisoformat(day)
+    tz = ZoneInfo('America/Sao_Paulo')
+    start = datetime.combine(edition_day - timedelta(days=1), clock_time.min, tzinfo=tz)
+    end = datetime.combine(edition_day, clock_time.min, tzinfo=tz)
+    query = ('cafe_posts?select=id,slug,title,summary,topic,paragraphs,image_url,image_alt,published_at'
+             '&status=eq.published&published_at=gte.' + quote(start.isoformat(), safe='')
+             + '&published_at=lt.' + quote(end.isoformat(), safe='')
+             + '&order=published_at.asc,id.asc&limit=100')
+    rows, seen, offset = [], set(), 0
+    while True:
+        page = rest(query + '&offset=' + str(offset)) or []
+        for post in page:
+            if post['id'] in seen:
+                raise RuntimeError('Duplicate article in paginated result; retry before sending')
+            seen.add(post['id'])
+            full_paragraphs(post)
+            rows.append(post)
+        if len(page) < 100:
+            break
+        offset += len(page)
+    return rows
+
+
 def with_publications(edition):
-    # Read the current full body and cover of every live article in the edition.
-    # Never send a summary as a silent substitute or include an unpublished article.
-    items = []
-    for item in edition['items']:
-        rows = rest('cafe_posts?select=slug,title,paragraphs,image_url,image_alt&status=eq.published&published_at=lte.' + quote(now(), safe='') + '&slug=eq.' + quote(item['slug'], safe='') + '&limit=1') or []
-        if not rows:
-            print('Artigo indisponível na edição: ' + item['slug'], flush=True)
-            continue
-        post = rows[0]
-        full_paragraphs(post)
-        items.append(dict(item, **post))
+    # Never trust a historical, truncated selection of edition items.
+    items = previous_day_posts(edition['edition_date'])
     if not items:
-        raise ValueError('Edição sem artigos disponíveis')
+        raise ValueError('Nenhuma matéria publicada no dia anterior')
+    print('Dose do Dia: {} matérias do dia anterior'.format(len(items)), flush=True)
     return dict(edition, items=items)
 
 
@@ -98,12 +115,10 @@ def render(edition, token=None, test=False):
     """Return text, HTML and CID image parts. All editorial text is escaped."""
     unsubscribe = cancel_url(token)
     plain = '☕ Dose Do Dia\nCafezinho com IA servido\n\n'
-    if test:
-        plain = 'TESTE INTERNO — prévia da edição real.\n\n' + plain
     listen = ''
     if edition.get('video_url'):
         url = escape(edition['video_url'], quote=True)
-        listen = '<table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 0 24px;"><tr><td bgcolor="#FD2683" style="border-radius:8px;"><a href="{}" style="display:inline-block;padding:12px 20px;color:#ffffff;font-size:15px;font-weight:700;text-decoration:none;">&#9654; Ouvir Dose Do Dia</a></td></tr></table>'.format(url)
+        listen = '<table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 0 24px;"><tr><td class="listen-cell" bgcolor="#c61b6b" style="border-radius:16px;border:1px solid #aa1256;border-bottom:2px solid #99104c;background-color:#c61b6b;background-image:radial-gradient(ellipse at top,#fb6eb2 0%,#ed2683 34%,#c51a69 70%,#a31151 100%);box-shadow:inset 0 1px 0 #ffadd2,0 4px 12px rgba(253,38,131,.20);"><a class="listen-link" href="{}" style="display:block;padding:13px 21px;border-radius:15px;color:#ffffff!important;font-size:15px;line-height:1.4;font-weight:700;text-decoration:none;"><span class="gmail-screen"><span class="gmail-difference" style="color:#ffffff!important;">&#9654;&#65038; Ouvir Dose Do Dia</span></span></a></td></tr></table>'.format(url)
         plain += 'Ouvir Dose Do Dia: '+edition['video_url']+'\n\n'
     blocks, images = [], [('banner@cafecomia.cc', 'dose-banner.jpg', edition['banner_bytes'])]
     for i, item in enumerate(edition['items'], 1):
@@ -120,15 +135,16 @@ def render(edition, token=None, test=False):
         blocks.append('<tr><td class="cafe-rule" style="padding:24px 0;border-top:1px solid #e6e6e6;"><h2 class="cafe-copy" style="margin:0 0 15px;font-size:22px;line-height:1.3;letter-spacing:-.3px;color:#080808;">{:02d}. {}</h2>{}{}<p style="margin:0;"><a class="cafe-copy" href="{}" style="font-size:14px;font-weight:700;color:#080808;text-decoration:underline;">Ler no site &#8599;</a></p></td></tr>'.format(i, title, cover, body, url))
         plain += '{}. {}\n{}\nLer no site: {}\n\n'.format(i, item['title'], '\n\n'.join(paragraphs), href)
     plain += 'Até a próxima dose.\n' + SITE + '/dose-do-dia\nCancelar assinatura: ' + unsubscribe
-    notice = '<p style="color:#a81757;font-size:12px;font-weight:bold;">TESTE INTERNO — prévia da edição real</p>' if test else ''
     rich = '''<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><style>
-.cafe-paper{background-color:#fff;color:#080808}.cafe-copy,.cafe-copy a{color:#080808}
-@media(prefers-color-scheme:dark){.cafe-paper{background-color:#131313!important;color:#fff!important}.cafe-copy,.cafe-copy a{color:#fff!important}.cafe-rule{border-top-color:#414141!important}}
-[data-ogsc] .cafe-paper,[data-ogsb] .cafe-paper{background-color:#131313!important;color:#fff!important}[data-ogsc] .cafe-copy,[data-ogsc] .cafe-copy a{color:#fff!important}
-@media only screen and (max-width:480px){.edge{padding:12px!important}.content{padding:24px 22px!important}.dose-title{font-size:26px!important}}
-</style></head><body style="margin:0;padding:0;background:#131313;font-family:Arial,Helvetica,sans-serif;-webkit-text-size-adjust:100%;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#131313"><tr><td class="edge" align="center" background="{bg}" style="padding:25px 20px;background-color:#131313;background-image:url('{bg}');background-size:cover;background-position:center;"><table role="presentation" class="cafe-paper" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#ffffff" style="width:100%;max-width:640px;background-color:#fff;color:#080808;"><tr><td style="padding:0;"><a href="{site}"><img src="cid:banner@cafecomia.cc" width="640" alt="Café com IA" style="display:block;width:100%;max-width:640px;height:auto;border:0;"></a></td></tr><tr><td class="content cafe-paper" bgcolor="#ffffff" style="padding:30px 40px 40px;font-size:15px;line-height:1.6;background-color:#fff;color:#080808;text-align:left;">{notice}<h1 class="dose-title cafe-copy" style="margin:0 0 8px;font-size:30px;line-height:1.25;color:#080808;font-weight:700;">☕ Dose Do Dia</h1><p class="cafe-copy" style="margin:0 0 24px;color:#080808;">Cafezinho com IA servido</p>{listen}<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">{blocks}</table><p class="cafe-copy" style="margin:24px 0;color:#080808;">Até a próxima dose.</p><p style="margin:0 0 28px;"><a class="cafe-copy" href="{site}/dose-do-dia" style="font-weight:bold;color:#080808;">Ver Dose do Dia no site &#8599;</a></p><p class="cafe-copy cafe-rule" style="border-top:1px solid #e6e6e6;padding-top:16px;font-size:12px;line-height:1.6;color:#080808;">Café com IA · Uma iniciativa LovAcademy.<br>Você recebeu este e-mail por ter solicitado a newsletter.<br><a class="cafe-copy" href="{cancel}" style="color:#080808;">Cancelar assinatura</a></p></td></tr></table></td></tr></table></body></html>'''
-    values = dict(bg=BG, site=SITE, notice=notice, listen=listen, blocks=''.join(blocks), cancel=escape(unsubscribe, quote=True))
-    rich = re.sub(r'\{(bg|site|notice|listen|blocks|cancel)\}', lambda m: values[m.group(1)], rich)
+.cafe-paper{color:#080808}.cafe-copy,.cafe-copy a{color:#080808}
+.listen-link,.listen-link span{color:#ffffff!important}
+u + .cafe-body .gmail-screen{display:inline-block;background:#000;mix-blend-mode:screen}u + .cafe-body .gmail-difference{display:inline-block;background:#000;mix-blend-mode:difference}
+@media(prefers-color-scheme:dark){.cafe-paper{color:#fff!important}.cafe-copy,.cafe-copy a{color:#fff!important}.cafe-rule{border-top-color:#414141!important}}
+[data-ogsc] .cafe-paper,[data-ogsb] .cafe-paper{color:#fff!important}[data-ogsc] .cafe-copy,[data-ogsc] .cafe-copy a{color:#fff!important}
+@media only screen and (max-width:480px){.content{padding:24px 16px 32px!important}.dose-title{font-size:26px!important}}
+</style></head><body class="cafe-body" style="margin:0;padding:0;font-family:Arial,Helvetica,sans-serif;-webkit-text-size-adjust:100%;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0;padding:0;width:100%;"><tr><td align="center" style="padding:0;"><table role="presentation" class="cafe-paper" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;max-width:640px;color:#080808;"><tr><td style="padding:0;"><a href="{site}"><img src="cid:banner@cafecomia.cc" width="640" alt="Café com IA" style="display:block;width:100%;max-width:640px;height:auto;border:0;"></a></td></tr><tr><td class="content cafe-paper" style="padding:28px 32px 36px;font-size:15px;line-height:1.6;color:#080808;text-align:left;"><h1 class="dose-title cafe-copy" style="margin:0 0 8px;font-size:30px;line-height:1.25;color:#080808;font-weight:700;">☕ Dose Do Dia</h1><p class="cafe-copy" style="margin:0 0 24px;color:#080808;">Cafezinho com IA servido</p>{listen}<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">{blocks}</table><p class="cafe-copy" style="margin:24px 0;color:#080808;">Até a próxima dose.</p><p style="margin:0 0 28px;"><a class="cafe-copy" href="{site}/dose-do-dia" style="font-weight:bold;color:#080808;">Ver Dose do Dia no site &#8599;</a></p><p class="cafe-copy cafe-rule" style="border-top:1px solid #e6e6e6;padding-top:16px;font-size:12px;line-height:1.6;color:#080808;">Café com IA · Uma iniciativa LovAcademy.<br>Você recebeu este e-mail por ter solicitado a newsletter.<br><a class="cafe-copy" href="{cancel}" style="color:#080808;">Cancelar assinatura</a></p></td></tr></table></td></tr></table></body></html>'''
+    values = dict(site=SITE, listen=listen, blocks=''.join(blocks), cancel=escape(unsubscribe, quote=True))
+    rich = re.sub(r'\{(site|listen|blocks|cancel)\}', lambda m: values[m.group(1)], rich)
     return plain, rich, images
 
 
@@ -136,7 +152,7 @@ def message_for(edition, email, token=None, test=False):
     msg = EmailMessage()
     msg['From'] = formataddr(('Café com IA', SENDER))
     msg['To'] = address(email)
-    msg['Subject'] = '☕ Dose Do Dia' + (' [TESTE ' + uuid.uuid4().hex[:10] + ']' if test else '')
+    msg['Subject'] = '☕ Dose Do Dia' + (' [TESTE]' if test else '')
     msg['Date'] = formatdate(localtime=False)
     if token:
         msg['List-Unsubscribe'] = '<' + cancel_url(token) + '>'
@@ -175,7 +191,7 @@ def smtp_connection():
 
 def get_edition(day):
     editions = rest('cafe_editions?edition_date=eq.' + day + '&published_at=lte.' + quote(now(), safe='')) or []
-    return editions[0] if editions and editions[0]['items'] else None
+    return editions[0] if editions else None
 
 
 def test_send(email, day=None):
