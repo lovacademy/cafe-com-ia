@@ -1,10 +1,10 @@
 {
-  "request_id": "covers-20261208-nano-banana-3",
+  "request_id": "covers-20261209-gemini-notebook-quadrinhos",
   "mode": "upload",
   "images": [
     {
-      "slug": "google-lanca-nano-banana-3-edite-objetos-sem-refazer-a-imagem-inteira",
-      "source_url": "https://storage.googleapis.com/gweb-uniblog-publish-prod/images/yt_thumbnail_blur3.width-1300.png"
+      "slug": "gemini-notebook-transforma-suas-anotacoes-em-historias-em-quadrinhos",
+      "source_url": "https://storage.googleapis.com/gweb-uniblog-publish-prod/images/blog_hero_comics_2784x1566.max-1440x810.png"
     }
   ]
 }
