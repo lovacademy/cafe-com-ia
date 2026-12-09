@@ -1,0 +1,37 @@
+name: YouTube — corrigir metadados edição 09/12
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/youtube-metadata-0912.yml'
+permissions:
+  contents: read
+jobs:
+  update:
+    if: github.event.head_commit.message == 'Use Cafe com IA titles and update December 09 video metadata'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install requests==2.32.5 Pillow==12.1.1 playwright==1.56.0
+      - run: python -m unittest discover -s services/youtube -p test_youtube_metadata.py
+      - name: Atualizar somente título e descrição do vídeo existente
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.LOVACADEMY_YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.LOVACADEMY_YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.LOVACADEMY_YOUTUBE_REFRESH_TOKEN }}
+          YOUTUBE_CHANNEL_ID: ${{ vars.LOVACADEMY_YOUTUBE_CHANNEL_ID }}
+          CAFE_EPISODE_ARCHIVE_KEY: ${{ secrets.CAFE_EPISODE_ARCHIVE_KEY }}
+          CAFE_AUTOMATION_TOKEN: ${{ secrets.CAFE_AUTOMATION_TOKEN }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.CAFE_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.CAFE_R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ vars.CAFE_R2_ENDPOINT }}
+          AWS_DEFAULT_REGION: auto
+          AWS_EC2_METADATA_DISABLED: 'true'
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+        run: python services/youtube/update_metadata_0912.py
