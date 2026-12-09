@@ -1,10 +1,10 @@
 {
-  "request_id": "covers-20261209-claude-quickbooks",
+  "request_id": "covers-20261209-grok-bot-voos-manual",
   "mode": "upload",
   "images": [
     {
-      "slug": "claude-ganha-integracao-para-organizar-as-contas-de-pequenas-empresas",
-      "source_url": "https://claude.com/resources/articles/intuit-quickbooks-in-claude/opengraph-image/og"
+      "slug": "grok-bot-agora-mostra-regras-de-bagagem-e-alteracoes-ao-pesquisar-voos",
+      "source_url": "https://raw.githubusercontent.com/lovacademy/cafe-com-ia/f6287c529c2d3b903a02ca3b8cf7c6e5330f3a1c/editorial-media/2026-12/grok-bot-voos-xai.webp"
     }
   ]
 }
