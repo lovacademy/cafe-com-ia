@@ -1,0 +1,22 @@
+name: Newsletter — validar template minimalista
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/send_daily.py'
+      - 'scripts/edition_images.py'
+      - 'scripts/test_newsletter_minimal.py'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install Pillow==12.1.1
+      - run: python -m unittest discover -s scripts -p test_newsletter_minimal.py

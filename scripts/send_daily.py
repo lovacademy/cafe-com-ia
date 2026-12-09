@@ -1,6 +1,6 @@
-"""Private newsletter runner, Python 3.6+, standard library only.
-Test is explicit and never reads or writes subscribers or delivery records.
-Production requires both local opt-in and database enabled flag.
+"""Private Café com IA newsletter. Python 3.10+ and Pillow.
+Tests send only to approved internal addresses and never claim deliveries.
+Production preserves the existing two opt-ins, schedule, quota and deduplication.
 """
 import argparse
 import hashlib
@@ -9,186 +9,278 @@ import time
 import smtplib
 import ssl
 import uuid
+import re
 from html import escape
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from email.message import EmailMessage
 from email.utils import formataddr, formatdate
 from urllib.parse import quote
-from edition_images import publication_image
+from pathlib import Path
+from edition_images import prepare_cover
 from send_contacts import rest, address
 
-SITE = "https://cafecomia.cc"
-LOGO = "https://assets.cafecomia.cc/email/Logo.png"
-BG = "https://extensaoo.lovable.app/email/figma-background.png"
-SENDER = "newsletter@cafecomia.cc"
+SITE = 'https://cafecomia.cc'
+BG = 'https://extensaoo.lovable.app/email/figma-background.png'
+SENDER = 'newsletter@cafecomia.cc'
+BANNER = Path(__file__).resolve().with_name('dose-banner.jpg')
+APPROVED_TEST = {'cafecomia.cc@gmail.com', 'lovacademyoficial@gmail.com', 'guilhermeodsgn@gmail.com'}
+
 
 def now():
     return datetime.now(timezone.utc).isoformat()
 
+
 def local_clock():
-    os.environ["TZ"] = "America/Sao_Paulo"
+    os.environ['TZ'] = 'America/Sao_Paulo'
     time.tzset()
     return datetime.now()
 
+
 def cancel_url(token):
-    return SITE + "/cancelar-newsletter" + ("#token=" + str(uuid.UUID(token)) if token else "")
+    return SITE + '/cancelar-newsletter' + ('#token=' + str(uuid.UUID(token)) if token else '')
+
+
+def full_paragraphs(post):
+    paragraphs = post.get('paragraphs')
+    if not isinstance(paragraphs, list) or not all(isinstance(p, str) for p in paragraphs):
+        raise ValueError('Corpo do artigo inválido')
+    paragraphs = [p.strip() for p in paragraphs if p.strip()]
+    if not paragraphs:
+        raise ValueError('Artigo sem texto completo')
+    return paragraphs
+
+
+def with_publications(edition):
+    # Read the current full body and cover of every live article in the edition.
+    # Never send a summary as a silent substitute or include an unpublished article.
+    items = []
+    for item in edition['items']:
+        rows = rest('cafe_posts?select=slug,title,paragraphs,image_url,image_alt&status=eq.published&published_at=lte.' + quote(now(), safe='') + '&slug=eq.' + quote(item['slug'], safe='') + '&limit=1') or []
+        if not rows:
+            print('Artigo indisponível na edição: ' + item['slug'], flush=True)
+            continue
+        post = rows[0]
+        full_paragraphs(post)
+        items.append(dict(item, **post))
+    if not items:
+        raise ValueError('Edição sem artigos disponíveis')
+    return dict(edition, items=items)
+
+
+def prepare_edition(edition):
+    banner = BANNER.read_bytes()
+    if not banner.startswith(b'\xff\xd8') or len(banner) > 512 * 1024:
+        raise ValueError('Banner JPEG inválido')
+    prepared = []
+    for item in edition['items']:
+        paragraphs = full_paragraphs(item)
+        try:
+            image, alt = prepare_cover(item, SITE)
+        except Exception as exc:
+            # No unprocessed image or unrelated fallback: maintain schedule and report failure.
+            print('Capa indisponível: {} ({})'.format(item['slug'], type(exc).__name__), flush=True)
+            image, alt = None, None
+        if image is None:
+            print('Matéria será enviada sem imagem: ' + item['slug'], flush=True)
+        prepared.append(dict(item, paragraphs=paragraphs, cover_bytes=image, cover_alt=alt))
+    return dict(edition, items=prepared, banner_bytes=banner, video_url=video_link(edition))
+
+
+def video_link(edition):
+    # Exact daily edition only, never a stale video or a guessed YouTube ID.
+    from datetime import date
+    previous = (date.fromisoformat(edition['edition_date']) - timedelta(days=1)).isoformat()
+    rows = rest('cafe_youtube_editions?edition_date=eq.'+previous+'&state=eq.scheduled&select=video_id&limit=1') or []
+    video = rows[0].get('video_id') if rows else None
+    return 'https://www.youtube.com/watch?v='+video if isinstance(video,str) and re.fullmatch(r'[A-Za-z0-9_-]{11}',video) else None
 
 def render(edition, token=None, test=False):
+    """Return text, HTML and CID image parts. All editorial text is escaped."""
     unsubscribe = cancel_url(token)
-    plain = "☀️ Booooom diaaa!\nCafézinho com IA servido\n\n"
-    blocks = []
-    for i, item in enumerate(edition["items"], 1):
-        href = SITE + "/noticia/" + quote(item["slug"], safe="")
-        image, alt = publication_image(item, SITE)
-        cover = ''
-        if image:
-            cover = '<a href="{}"><img width="560" src="{}" alt="{}" style="display:block;width:100%;max-width:560px;height:auto;border:0;border-radius:12px;"></a>'.format(escape(href,quote=True),escape(image,quote=True),escape(alt,quote=True))
-        plain += "{}. {}\n{}\n{}\n\n".format(i, item["title"], item["summary"], href)
-        blocks.append('<tr><td style="padding:24px 0;border-top:1px solid #e6e6e6;"><h2 class="cafe-copy" style="margin:0 0 12px;font-size:22px;line-height:1.25;letter-spacing:-.3px;font-weight:700;color:#080808;">{}. {}</h2><p class="cafe-copy" style="color:#080808;margin:0 0 14px;line-height:1.6;font-size:15px;">{}</p><p class="cafe-copy" style="color:#080808;margin:0 0 {};"><a class="cafe-copy" style="color:#080808;font-weight:bold;" href="{}">Ler mais &#8599;</a></p>{}</td></tr>'.format(str(i).zfill(2),escape(item["title"]),escape(item["summary"]),"18px" if cover else "0",escape(href,quote=True),cover))
+    plain = '☕ Dose Do Dia\nCafezinho com IA servido\n\n'
     if test:
-        plain = "TESTE INTERNO — conteúdo demonstrativo.\n\n" + plain
-    plain += "Até a próxima dose.\n" + SITE + "/dose-do-dia\nCancelar assinatura: " + unsubscribe
-    notice = '<p class="cafe-accent" style="color:#a81757;font-size:12px;font-weight:bold;">TESTE INTERNO — conteúdo demonstrativo</p>' if test else ""
-    rich = """<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><style>.cafe-paper{background-color:#ffffff;color:#080808;text-align:left}.cafe-copy,.cafe-copy a,.cafe-copy strong{color:#080808}.cafe-accent{color:#FD2683} .cafe-logo-light,.cafe-logo-dark{display:none;max-height:0;overflow:hidden;mso-hide:all;}@media(prefers-color-scheme:light){.cafe-logo-fallback{display:none!important;max-height:0!important;overflow:hidden!important}.cafe-logo-light{display:block!important;max-height:none!important;overflow:visible!important}}@media(prefers-color-scheme:dark){.cafe-paper{background-color:#131313!important;color:#ffffff!important}.cafe-copy,.cafe-copy a,.cafe-copy strong{color:#ffffff!important}.cafe-accent{color:#FD2683!important}.cafe-paper hr{border-top-color:#414141!important}.cafe-logo-light,.cafe-logo-fallback{display:none!important;max-height:0!important;overflow:hidden!important}.cafe-logo-dark{display:block!important;max-height:none!important;overflow:visible!important}}[data-ogsc] .cafe-paper,[data-ogsb] .cafe-paper{background-color:#131313!important;color:#ffffff!important}[data-ogsc] .cafe-copy,[data-ogsc] .cafe-copy a,[data-ogsc] .cafe-copy strong{color:#ffffff!important}[data-ogsc] .cafe-logo-light,[data-ogsc] .cafe-logo-fallback,[data-ogsb] .cafe-logo-light,[data-ogsb] .cafe-logo-fallback{display:none!important;max-height:0!important;overflow:hidden!important}[data-ogsc] .cafe-logo-dark,[data-ogsb] .cafe-logo-dark{display:block!important;max-height:none!important;overflow:visible!important}@media only screen and (max-width:480px){.edge{padding:12px!important}.content{padding:32px 22px!important}}</style></head><body class="cafe-mail" style="margin:0;padding:0;font-family:Arial,Helvetica,sans-serif;color:#080808;background:#131313;-webkit-text-size-adjust:100%;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#131313"><tr><td class="edge" align="center" background="{bg}" style="padding:25px 20px;background-color:#131313;background-image:url('{bg}');background-size:cover;background-position:center;"><table role="presentation" class="cafe-paper" width="100%" cellspacing="0" cellpadding="0" bgcolor="#ffffff" style="width:100%;max-width:640px;background:#fff;background-color:#ffffff;color:#080808;"><tr><td class="content cafe-paper" bgcolor="#ffffff" style="padding:44px 40px;font-size:15px;line-height:1.6;background-color:#ffffff;color:#080808;text-align:left;"><a href="{site}"><span class="cafe-logo-wrap" style="display:block;text-align:center;margin:0 auto 30px;padding:1px;overflow:visible;"><span class="cafe-logo-fallback" style="display:block;overflow:visible;"><img src="https://cafecomia.cc/cafe/daily-logo-safe.png" width="79" alt="Café com IA" style="display:block;width:79px;height:auto;max-width:100%;margin:0 auto;border:0;outline:none;"></span><span class="cafe-logo-light" style="display:none;max-height:0;overflow:hidden;mso-hide:all;"><img src="https://cafecomia.cc/cafe/daily-logo-light.png" width="79" alt="Café com IA" style="display:block;width:79px;height:auto;max-width:100%;margin:0 auto;border:0;outline:none;"></span><span class="cafe-logo-dark" style="display:none;max-height:0;overflow:hidden;mso-hide:all;"><img src="https://cafecomia.cc/cafe/daily-logo-dark.png" width="79" alt="Café com IA" style="display:block;width:79px;height:auto;max-width:100%;margin:0 auto;border:0;outline:none;"></span></span></a>{notice}<h1 class="cafe-copy" style="color:#080808;font-size:30px;line-height:1.25;letter-spacing:0.001em;text-align:left;font-weight:700;margin:0 0 8px;">☀️ Booooom diaaa!</h1><p class="cafe-copy" style="color:#080808;font-size:15px;line-height:1.6;font-weight:400;margin:0 0 24px;">Cafézinho com IA servido</p><table role="presentation" width="100%" cellspacing="0" cellpadding="0">{blocks}</table><p class="cafe-copy" style="color:#080808;margin:24px 0;">Até a próxima dose.</p><p class="cafe-copy" style="color:#080808;margin:0 0 28px;"><a class="cafe-copy" href="{site}/dose-do-dia" style="color:#080808;font-weight:bold;">Ver Dose do Dia no site &#8599;</a></p><hr style="border:0;border-top:1px solid #e6e6e6;"><p class="cafe-copy" style="font-size:12px;line-height:1.6;color:#080808;">Café com IA · Uma iniciativa LovAcademy.<br>Você recebeu este e-mail por ter solicitado a newsletter.<br><a class="cafe-copy" style="color:#080808;" href="{cancel}">Cancelar assinatura</a></p></td></tr></table></td></tr></table></body></html>"""
-    values = dict(bg=BG,site=SITE,logo=LOGO,notice=notice,blocks="".join(blocks),cancel=escape(unsubscribe,quote=True))
-    # Replace placeholders in a single pass; editorial text never becomes a template.
-    import re
-    rich = re.sub(r"\{(bg|site|logo|notice|blocks|cancel)\}", lambda m: values[m.group(1)], rich)
-    return plain, rich
+        plain = 'TESTE INTERNO — prévia da edição real.\n\n' + plain
+    listen = ''
+    if edition.get('video_url'):
+        url = escape(edition['video_url'], quote=True)
+        listen = '<table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 0 24px;"><tr><td bgcolor="#FD2683" style="border-radius:8px;"><a href="{}" style="display:inline-block;padding:12px 20px;color:#ffffff;font-size:15px;font-weight:700;text-decoration:none;">&#9654; Ouvir Dose Do Dia</a></td></tr></table>'.format(url)
+        plain += 'Ouvir Dose Do Dia: '+edition['video_url']+'\n\n'
+    blocks, images = [], [('banner@cafecomia.cc', 'dose-banner.jpg', edition['banner_bytes'])]
+    for i, item in enumerate(edition['items'], 1):
+        href = SITE + '/noticia/' + quote(item['slug'], safe='')
+        title = escape(item['title'])
+        url = escape(href, quote=True)
+        paragraphs = full_paragraphs(item)
+        cover = ''
+        if item.get('cover_bytes'):
+            cid = 'cover-{}@cafecomia.cc'.format(i)
+            images.append((cid, 'capa-{:02d}.jpg'.format(i), item['cover_bytes']))
+            cover = '<a href="{}" style="display:block;margin:0 0 18px;"><img src="cid:{}" width="560" alt="{}" style="display:block;width:100%;max-width:560px;height:auto;border:0;border-radius:12px;"></a>'.format(url, cid, escape(item.get('cover_alt') or item['title'], quote=True))
+        body = ''.join('<p class="cafe-copy" style="margin:0 0 14px;color:#080808;font-size:15px;line-height:1.65;">{}</p>'.format(escape(p).replace('\n', '<br>')) for p in paragraphs)
+        blocks.append('<tr><td class="cafe-rule" style="padding:24px 0;border-top:1px solid #e6e6e6;"><h2 class="cafe-copy" style="margin:0 0 15px;font-size:22px;line-height:1.3;letter-spacing:-.3px;color:#080808;">{:02d}. {}</h2>{}{}<p style="margin:0;"><a class="cafe-copy" href="{}" style="font-size:14px;font-weight:700;color:#080808;text-decoration:underline;">Ler no site &#8599;</a></p></td></tr>'.format(i, title, cover, body, url))
+        plain += '{}. {}\n{}\nLer no site: {}\n\n'.format(i, item['title'], '\n\n'.join(paragraphs), href)
+    plain += 'Até a próxima dose.\n' + SITE + '/dose-do-dia\nCancelar assinatura: ' + unsubscribe
+    notice = '<p style="color:#a81757;font-size:12px;font-weight:bold;">TESTE INTERNO — prévia da edição real</p>' if test else ''
+    rich = '''<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><style>
+.cafe-paper{background-color:#fff;color:#080808}.cafe-copy,.cafe-copy a{color:#080808}
+@media(prefers-color-scheme:dark){.cafe-paper{background-color:#131313!important;color:#fff!important}.cafe-copy,.cafe-copy a{color:#fff!important}.cafe-rule{border-top-color:#414141!important}}
+[data-ogsc] .cafe-paper,[data-ogsb] .cafe-paper{background-color:#131313!important;color:#fff!important}[data-ogsc] .cafe-copy,[data-ogsc] .cafe-copy a{color:#fff!important}
+@media only screen and (max-width:480px){.edge{padding:12px!important}.content{padding:24px 22px!important}.dose-title{font-size:26px!important}}
+</style></head><body style="margin:0;padding:0;background:#131313;font-family:Arial,Helvetica,sans-serif;-webkit-text-size-adjust:100%;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#131313"><tr><td class="edge" align="center" background="{bg}" style="padding:25px 20px;background-color:#131313;background-image:url('{bg}');background-size:cover;background-position:center;"><table role="presentation" class="cafe-paper" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#ffffff" style="width:100%;max-width:640px;background-color:#fff;color:#080808;"><tr><td style="padding:0;"><a href="{site}"><img src="cid:banner@cafecomia.cc" width="640" alt="Café com IA" style="display:block;width:100%;max-width:640px;height:auto;border:0;"></a></td></tr><tr><td class="content cafe-paper" bgcolor="#ffffff" style="padding:30px 40px 40px;font-size:15px;line-height:1.6;background-color:#fff;color:#080808;text-align:left;">{notice}<h1 class="dose-title cafe-copy" style="margin:0 0 8px;font-size:30px;line-height:1.25;color:#080808;font-weight:700;">☕ Dose Do Dia</h1><p class="cafe-copy" style="margin:0 0 24px;color:#080808;">Cafezinho com IA servido</p>{listen}<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">{blocks}</table><p class="cafe-copy" style="margin:24px 0;color:#080808;">Até a próxima dose.</p><p style="margin:0 0 28px;"><a class="cafe-copy" href="{site}/dose-do-dia" style="font-weight:bold;color:#080808;">Ver Dose do Dia no site &#8599;</a></p><p class="cafe-copy cafe-rule" style="border-top:1px solid #e6e6e6;padding-top:16px;font-size:12px;line-height:1.6;color:#080808;">Café com IA · Uma iniciativa LovAcademy.<br>Você recebeu este e-mail por ter solicitado a newsletter.<br><a class="cafe-copy" href="{cancel}" style="color:#080808;">Cancelar assinatura</a></p></td></tr></table></td></tr></table></body></html>'''
+    values = dict(bg=BG, site=SITE, notice=notice, listen=listen, blocks=''.join(blocks), cancel=escape(unsubscribe, quote=True))
+    rich = re.sub(r'\{(bg|site|notice|listen|blocks|cancel)\}', lambda m: values[m.group(1)], rich)
+    return plain, rich, images
+
 
 def message_for(edition, email, token=None, test=False):
     msg = EmailMessage()
-    msg["From"] = formataddr(("Café com IA", SENDER))
-    msg["To"] = address(email)
-    msg["Subject"] = "☕ Dose Do Dia" + (" [TESTE " + uuid.uuid4().hex[:10] + "]" if test else "")
-    msg["Date"] = formatdate(localtime=False)
+    msg['From'] = formataddr(('Café com IA', SENDER))
+    msg['To'] = address(email)
+    msg['Subject'] = '☕ Dose Do Dia' + (' [TESTE ' + uuid.uuid4().hex[:10] + ']' if test else '')
+    msg['Date'] = formatdate(localtime=False)
     if token:
-        msg["List-Unsubscribe"] = "<" + cancel_url(token) + ">"
-        msg["Message-ID"] = "<dose-{}-{}@cafecomia.cc>".format(edition["edition_date"], hashlib.sha256(str(uuid.UUID(token)).encode("ascii")).hexdigest()[:32])
-    plain, rich = render(edition, token, test)
+        msg['List-Unsubscribe'] = '<' + cancel_url(token) + '>'
+        msg['Message-ID'] = '<dose-{}-{}@cafecomia.cc>'.format(edition['edition_date'], hashlib.sha256(str(uuid.UUID(token)).encode('ascii')).hexdigest()[:32])
+    plain, rich, images = render(edition, token, test)
     msg.set_content(plain)
-    msg.add_alternative(rich, subtype="html")
+    msg.add_alternative(rich, subtype='html')
+    html_part = msg.get_payload()[-1]
+    for cid, filename, content in images:
+        html_part.add_related(content, maintype='image', subtype='jpeg', cid='<'+cid+'>', disposition='inline', filename=filename)
     return msg
 
+
 def smtp_connection():
-    if address(os.environ["SMTP_USER"]).lower() != SENDER:
-        raise ValueError("Unexpected sender")
-    port = int(os.environ.get("SMTP_PORT", "465"))
+    user = os.environ['SMTP_USER'].strip()
+    if user.lower() not in (SENDER, 'cafecomia'):
+        raise ValueError('Usuário SMTP inesperado')
+    port = int(os.environ.get('SMTP_PORT', '465'))
     context = ssl.create_default_context()
     if port == 465:
-        smtp = smtplib.SMTP_SSL(os.environ["SMTP_HOST"], port, context=context, timeout=30)
+        smtp = smtplib.SMTP_SSL(os.environ['SMTP_HOST'], port, context=context, timeout=30)
     elif port == 587:
-        smtp = smtplib.SMTP(os.environ["SMTP_HOST"], port, timeout=30)
+        smtp = smtplib.SMTP(os.environ['SMTP_HOST'], port, timeout=30)
         smtp.ehlo()
         smtp.starttls(context=context)
         smtp.ehlo()
     else:
-        raise ValueError("Use SMTP TLS port 465 or 587")
-    smtp.login(SENDER, os.environ["SMTP_PASSWORD"])
+        raise ValueError('Use SMTP TLS porta 465 ou 587')
+    try:
+        smtp.login(user, os.environ['SMTP_PASSWORD'])
+    except Exception:
+        smtp.close()
+        raise
     return smtp
 
-def sample():
-    return {"edition_date":local_clock().date().isoformat(),"title":"Bom dia! Seu café está servido.","items":[
-        {"slug":"teste-chatgpt","topic":"chatgpt","image_url":"/news/dose-chatgpt.png","image_alt":"Capa demonstrativa do ChatGPT","title":"Organize seus projetos de IA","summary":"Exemplo de conteúdo para validar a apresentação da newsletter. Não é uma notícia publicada."},
-        {"slug":"teste-claude","topic":"claude","title":"Revise suas instruções antes de enviar","summary":"Exemplo editorial de como uma dica curta será apresentada na Dose do Dia."},
-        {"slug":"teste-lovable","topic":"lovable","image_url":"/news/dose-lovable.png","image_alt":"Capa demonstrativa do Lovable","title":"Comece pelo fluxo do usuário","summary":"Terceiro exemplo visual para conferir título, resumo, capa e espaçamento."}]}
 
-def test_send(email):
-    allowed = {"cafecomia.cc@gmail.com","lovacademyoficial@gmail.com","guilhermeodsgn@gmail.com"}
-    if address(email).lower() not in allowed:
-        raise ValueError("Use an approved internal test address")
+def get_edition(day):
+    editions = rest('cafe_editions?edition_date=eq.' + day + '&published_at=lte.' + quote(now(), safe='')) or []
+    return editions[0] if editions and editions[0]['items'] else None
+
+
+def test_send(email, day=None):
+    if address(email).lower() not in APPROVED_TEST:
+        raise ValueError('Use um endereço interno aprovado')
+    day = day or local_clock().date().isoformat()
+    edition = get_edition(day)
+    if not edition:
+        raise ValueError('Não há edição publicada para o teste')
+    edition = prepare_edition(with_publications(edition))
+    message = message_for(edition, email, test=True)
     with smtp_connection() as smtp:
-        if smtp.send_message(message_for(sample(), email, test=True)):
-            raise RuntimeError("SMTP refused test")
-    print("Teste aceito pelo SMTP. Confirme a caixa de entrada.")
+        if smtp.send_message(message):
+            raise RuntimeError('SMTP recusou teste')
+    print('Teste aceito pelo SMTP. Confira a caixa de entrada. Nenhuma entrega de produção foi registrada.')
 
-def with_publication_covers(edition):
-    # Old editions may contain generic topic illustrations. Read the real post
-    # before any delivery is claimed, rather than treating the fallback as a cover.
-    items=[]
-    for item in edition["items"]:
-        rows=rest("cafe_posts?select=image_url,image_alt&status=eq.published&slug=eq."+quote(item["slug"],safe="")+"&limit=1") or []
-        source=rows[0] if rows else {}
-        items.append(dict(item,image_url=source.get("image_url"),image_alt=source.get("image_alt")))
-    return dict(edition,items=items)
-
-def edition_has_original_covers(edition):
-    from urllib.parse import urlsplit
-    items = edition.get("items") or []
-    return bool(items) and all(publication_image(item, SITE)[0] and not urlsplit(publication_image(item, SITE)[0]).path.startswith("/news/dose-") for item in items)
 
 def production():
-    if os.environ.get("CAFE_NEWSLETTER_SMTP_ENABLED") != "true":
+    if os.environ.get('CAFE_NEWSLETTER_SMTP_ENABLED') != 'true':
         return
     clock = local_clock()
     day = clock.date().isoformat()
-    cfg = rest("cafe_settings?id=eq.1&select=enabled,send_hour,sender_email")[0]
-    if not cfg["enabled"] or cfg["sender_email"].lower() != SENDER:
+    cfg = rest('cafe_settings?id=eq.1&select=enabled,send_hour,sender_email')[0]
+    if not cfg['enabled'] or cfg['sender_email'].lower() != SENDER:
         return
-    hh, mm = map(int, cfg["send_hour"][:5].split(":"))
-    minutes = clock.hour * 60 + clock.minute - (hh*60+mm)
-    if minutes < 0:
+    hh, mm = map(int, cfg['send_hour'][:5].split(':'))
+    if clock.hour * 60 + clock.minute < hh * 60 + mm:
         return
-    editions = rest("cafe_editions?edition_date=eq."+day+"&published_at=lte."+quote(now(),safe="")) or []
-    if not editions or not editions[0]["items"]:
+    edition = get_edition(day)
+    if not edition:
         return
-    edition = with_publication_covers(editions[0])
-    if not edition_has_original_covers(edition):
-        print("Dose do Dia blocked: at least one article lacks its original cover.")
+    # Wait for the correct scheduled video instead of sending an obsolete link.
+    if not video_link(edition):
+        print('Dose do Dia: vídeo da edição ainda não confirmado; envio aguardando.', flush=True)
         return
-    limit = int(os.environ.get("CAFE_NEWSLETTER_BATCH_SIZE","400"))
-    if not 1 <= limit <= 400:
-        raise ValueError("Batch must be 1–400")
-    # Existing claims, including failed/uncertain, are never replayed automatically.
-    claimed = set()
-    offset = 0
+    limit = int(os.environ.get('CAFE_NEWSLETTER_BATCH_SIZE', '10'))
+    if not 1 <= limit <= 100:
+        raise ValueError('Lote deve ter 1–100 destinatários')
+    claimed, offset = set(), 0
     while True:
-        rows = rest("cafe_newsletter_deliveries?edition_date=eq."+day+"&select=subscriber_id&order=subscriber_id&limit=500&offset="+str(offset)) or []
-        claimed.update(r["subscriber_id"] for r in rows)
-        if len(rows)<500:
+        rows = rest('cafe_newsletter_deliveries?edition_date=eq.'+day+'&select=subscriber_id&order=subscriber_id&limit=500&offset='+str(offset)) or []
+        claimed.update(r['subscriber_id'] for r in rows)
+        if len(rows) < 500:
             break
         offset += len(rows)
-    pending = []
-    cursor = ""
-    while len(pending)<limit:
-        path = "cafe_newsletter_subscriptions?active=eq.true&confirmed_at=not.is.null&cancelled_at=is.null&select=id,email,unsubscribe_token&order=id&limit=100"
+    # Conservative cap during reputation recovery, independent of the cron frequency.
+    daily_cap = int(os.environ.get('CAFE_NEWSLETTER_DAILY_CAP','20'))
+    if not 1 <= daily_cap <= 450:
+        raise ValueError('Limite diário inválido')
+    limit = min(limit, max(0, daily_cap-len(claimed)))
+    if not limit:
+        return
+    pending, cursor = [], ''
+    while len(pending) < limit:
+        path = 'cafe_newsletter_subscriptions?active=eq.true&confirmed_at=not.is.null&cancelled_at=is.null&or=(source.eq.site,confirmation_method.eq.verified_account)&select=id,email,unsubscribe_token&order=id&limit=100'
         if cursor:
-            path += "&id=gt."+cursor
+            path += '&id=gt.' + cursor
         rows = rest(path) or []
-        pending.extend(r for r in rows if r["id"] not in claimed)
-        if len(rows)<100:
+        pending.extend(r for r in rows if r['id'] not in claimed)
+        if len(rows) < 100:
             break
-        cursor = str(uuid.UUID(rows[-1]["id"]))
+        cursor = str(uuid.UUID(rows[-1]['id']))
     if not pending:
+        return
+    # Prepare before claiming any recipients; reuse cropped images across the batch.
+    edition = prepare_edition(with_publications(edition))
+    if not edition.get('video_url'):
         return
     with smtp_connection() as smtp:
         for sub in pending[:limit]:
-            uid = str(uuid.UUID(sub["id"]))
-            target = "cafe_newsletter_deliveries?edition_date=eq."+day+"&subscriber_id=eq."+uid
-            claim = rest("cafe_newsletter_deliveries?on_conflict=edition_date,subscriber_id","POST",{"edition_date":day,"subscriber_id":uid,"status":"claimed"},"resolution=ignore-duplicates,return=representation")
+            uid = str(uuid.UUID(sub['id']))
+            target = 'cafe_newsletter_deliveries?edition_date=eq.' + day + '&subscriber_id=eq.' + uid
+            current = rest('cafe_newsletter_subscriptions?id=eq.'+uid+'&active=eq.true&confirmed_at=not.is.null&cancelled_at=is.null&or=(source.eq.site,confirmation_method.eq.verified_account)&select=email,unsubscribe_token') or []
+            if not current:
+                continue
+            row = current[0]
+            message = message_for(edition, row['email'], row['unsubscribe_token'])
+            claim = rest('cafe_newsletter_deliveries?on_conflict=edition_date,subscriber_id', 'POST', {'edition_date':day,'subscriber_id':uid,'status':'claimed'}, 'resolution=ignore-duplicates,return=representation')
             if not claim:
                 continue
-            status = "failed"
+            status = 'failed'
             try:
-                current = rest("cafe_newsletter_subscriptions?id=eq."+uid+"&active=eq.true&confirmed_at=not.is.null&cancelled_at=is.null&select=email,unsubscribe_token") or []
-                if current:
-                    row = current[0]
-                    if not smtp.send_message(message_for(edition,row["email"],row["unsubscribe_token"])):
-                        status = "sent"
-            except Exception:
-                pass
-            rest(target+"&status=eq.claimed","PATCH",{"status":status,"updated_at":now()},"return=minimal")
-            print("Newsletter delivery status: "+status)
+                if not smtp.send_message(message):
+                    status = 'sent'
+            except Exception as exc:
+                print('SMTP: ' + type(exc).__name__, flush=True)
+            # Never automatically retry failed or uncertain claims.
+            rest(target+'&status=eq.claimed', 'PATCH', {'status':status,'updated_at':now()}, 'return=minimal')
+            print('Newsletter delivery status: '+status, flush=True)
 
-if __name__ == "__main__":
+
+if __name__ == '__main__':
     parser = argparse.ArgumentParser()
-    parser.add_argument("--test", metavar="EMAIL")
+    parser.add_argument('--test', metavar='EMAIL')
+    parser.add_argument('--date', metavar='YYYY-MM-DD', help='Data da edição real (somente teste)')
     args = parser.parse_args()
+    if args.date and not args.test:
+        parser.error('--date exige --test')
     try:
         if args.test:
-            test_send(args.test)
+            if args.date:
+                datetime.strptime(args.date, '%Y-%m-%d')
+            test_send(args.test, args.date)
         else:
             production()
-    except Exception:
-        print("Newsletter runner failed. Review private configuration or delivery records.")
+    except Exception as exc:
+        print('Newsletter runner failed: '+type(exc).__name__+'. Confira a configuração privada e os registros de envio.', flush=True)
         raise SystemExit(1)
