@@ -1,10 +1,10 @@
 {
-  "request_id": "covers-20261209-gemini-notebook-quadrinhos",
+  "request_id": "covers-20261209-dots-email",
   "mode": "upload",
   "images": [
     {
-      "slug": "gemini-notebook-transforma-suas-anotacoes-em-historias-em-quadrinhos",
-      "source_url": "https://storage.googleapis.com/gweb-uniblog-publish-prod/images/blog_hero_comics_2784x1566.max-1440x810.png"
+      "slug": "dots-do-chatgpt-agora-recebem-tarefas-por-e-mail-sem-conectar-sua-caixa-de-entrada",
+      "source_url": "https://images.ctfassets.net/kftzwdyauwt9/5Nf5FAzYqmj5rzIShrUEd0/2f12133e0414e412e9894da98bc095bb/SEO_card.png?w=1600&h=900&fit=fill"
     }
   ]
 }
