@@ -1,5 +1,5 @@
 import unittest
-from youtube_metadata import build_metadata,stamp,EPISODE_002_LINES
+from youtube_metadata import build_metadata,stamp,EPISODE_002_LINES,PROMOTION_BLOCK
 class MetadataTest(unittest.TestCase):
     def test_chapters(self):
         edition={"date":"2026-12-08","publish_at":"2026-12-09T07:00:00-03:00","posts":[{"slug":"a","title":"Claude atualiza app"},{"slug":"b","title":"Codex ganha função"}]}
@@ -10,6 +10,15 @@ class MetadataTest(unittest.TestCase):
         self.assertIn("01:05 Codex",out["description"])
         self.assertIn("Encerramento",out["description"])
         self.assertIn("#Claude",out["description"])
+        description=out["description"]
+        self.assertTrue(description.startswith("Claude atualiza app. Codex ganha função."))
+        self.assertIn("\n\n----------\n\n"+PROMOTION_BLOCK+"\n\n--------------------------\n\n",description)
+        self.assertEqual(description.count(PROMOTION_BLOCK),1)
+        self.assertIn("Código: 3QGUDX\nhttps://muse.ai/joi",description)
+        self.assertNotIn("Leia as notícias completas:",description)
+        self.assertTrue(description.endswith(out["hashtags"].strip()))
+        self.assertLess(description.index("Capítulos:"),description.index("🇧🇷 GRUPO LOVABLE BRASIL"))
+        self.assertLess(len(description.encode()),4900)
         self.assertEqual(stamp(65.9),"01:05")
         self.assertEqual(len(EPISODE_002_LINES),3)
 if __name__=="__main__":unittest.main()

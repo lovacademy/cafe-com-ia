@@ -19,6 +19,31 @@ EPISODE_002_CHAPTERS={
  "crie-jogos-com-a-nova-ia-do-google-pillowfort":"Google Pillowfort",
 }
 
+PROMOTION_BLOCK = """🇧🇷 GRUPO LOVABLE BRASIL
+Grupo de Networking sobre Lovable
+https://link.lovacademy.com.br/grupo-lovable-brasil
+
+Ⓜ️ GANHE 1 BILHÃO DE CRÉDITOS NO MUSE IA
+Resgate o código nas Configurações dentro de 48 horas
+Código: 3QGUDX
+https://muse.ai/joi
+
+☕️ CAFÉ COM IA
+Seu café da manhã com uma dose de IA.
+https://cafecomia.cc/
+
+➡️ QUER DESENVOLVER UM SISTEMA OU APP?
+Solicite seu orçamento:
+https://orcamento.lovacademy.com.br
+
+🩷 CRIE SUA CONTA NA LOVABLE:
+Ganhe 10 créditos extras criando sua conta no link abaixo
+https://link.lovacademy.com.br/lovablee
+
+📷 SIGA A LOVACADEMY NO INSTAGRAM
+Conteúdos, dicas, projetos e novidades sobre Lovable e IA
+https://link.lovacademy.com.br/vmx2"""
+
 def stamp(seconds):
     n=int(math.floor(seconds))
     return f"{n//60:02d}:{n%60:02d}"
@@ -50,16 +75,17 @@ def build_metadata(edition,script,timeline,duration):
     if special:
         intro="O Lovable mudou o login com Apple para novos apps, o Codex ganhou novidades no terminal e na revisão de código, e a ElevenLabs trouxe edição de vídeo ao Flows. Conheça também o Muse Charm e o Pillowfort do Google."
     else:
-        intro="Confira as principais novidades de inteligência artificial do Café com IA: "+posts[script["cover_slug"]]["title"]+"."
+        # Use the actual headlines in narration order; do not invent facts.
+        headlines=[" ".join(posts[s["slug"]]["title"].split()).rstrip(".!?") for s in script["segments"]]
+        intro=". ".join(headlines[:4])+"."
+        if len(headlines)>4:
+            intro+=" Confira também as outras novidades desta edição."
     corpus=" ".join(p["title"] for p in posts.values()).casefold()
-    terms=["Lovable","Codex","ElevenLabs","Muse","Pillowfort","ChatGPT","Claude","Gemini","OpenAI","Google","Meta"]
-    tags=["Café com IA","inteligência artificial","IA","notícias de IA"]+[x for x in terms if x.casefold() in corpus]
+    terms=["Lovable","Codex","ElevenLabs","Muse","Pillowfort","ChatGPT","Claude","Gemini","Grok","Antigravity","NanoBanana","OpenAI","Google","Meta","xAI","Anthropic","Copilot","Microsoft","Perplexity","DeepSeek","Runway","Sora","Veo"]
+    tags=["Café com IA","inteligência artificial","IA","notícias de IA"]+[x for x in terms if x.casefold() in corpus or (x=="NanoBanana" and "nano banana" in corpus)]
     hashtags="#CafeComIA #InteligenciaArtificial #IA "+" ".join("#"+x for x in tags[4:])
-    links="\n\n".join(p["title"]+"\nhttps://cafecomia.cc/noticia/"+p["slug"] for p in posts.values())
     head=intro+"\n\nInscreva-se e acompanhe as novidades de IA todos os dias.\n☕ https://cafecomia.cc"
     if chapters:head+="\n\nCapítulos:\n"+chapters
-    description=head+"\n\nLeia as notícias completas:\n"+links+"\n\n"+hashtags
-    if len(description.encode())>4900:
-        description=head+"\n\nLeia as notícias em https://cafecomia.cc\n\n"+hashtags
-    if len(description.encode())>4900:raise ValueError("Metadata too long; do not truncate chapter timestamps")
+    description=head+"\n\n----------\n\n"+PROMOTION_BLOCK+"\n\n--------------------------\n\n"+hashtags.strip()
+    if len(description.encode())>4900:raise ValueError("Metadata too long; do not truncate chapters or promotional block")
     return {"title":title,"description":description,"tags":tags,"chapters":points,"hashtags":hashtags}
