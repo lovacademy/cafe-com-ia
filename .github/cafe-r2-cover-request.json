@@ -1,10 +1,10 @@
 {
-  "request_id": "covers-20261209-giro-24h-orbitas",
+  "request_id": "covers-20261209-giro-24h-capa-guilherme",
   "mode": "upload",
   "images": [
     {
       "slug": "giro-de-ia-chaveiro-da-meta-ipo-do-claude-e-openai",
-      "source_url": "https://images.unsplash.com/photo-1780951920009-82cb60abcbdf?w=1600&fm=jpg&q=82"
+      "source_url": "https://raw.githubusercontent.com/lovacademy/cafe-com-ia/f4845678068e67968be2f21ad49027e9ffaee776/editorial-media/2026-12/giro-ia-24h-capa-enviada.webp"
     }
   ]
 }
