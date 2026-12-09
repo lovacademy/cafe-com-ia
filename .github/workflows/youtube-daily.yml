@@ -57,11 +57,11 @@ jobs:
       - run: python3 -m unittest discover -s services/youtube -p test_youtube_metadata.py
       - run: python3 -m py_compile services/youtube/episode_revision.py services/youtube/youtube_metadata.py
   daily:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.event.head_commit.message == 'Prepare December 09 edition and switch publishing to LovAcademy credentials')
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
-      CAFE_PREPRODUCE_DATE: ${{ inputs.edition_date || '' }}
+      CAFE_PREPRODUCE_DATE: ${{ (github.event_name == 'push' && '2026-12-08') || inputs.edition_date || '' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -73,14 +73,14 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-roboto fonts-liberation
       - name: Confirmar canal YouTube antes de gastar créditos
-        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish)
+        if: vars.LOVACADEMY_YOUTUBE_CHANNEL_ID != '' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish))
         env:
           CAFE_AUTOMATION_TOKEN: ${{ secrets.CAFE_AUTOMATION_TOKEN }}
-          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
-          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
-          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
-          YOUTUBE_CHANNEL_ID: UCveb44IWl0rD0L39FqEDPOA
-        run: python -c 'import sys; sys.path.insert(0,"services/youtube"); from daily import oauth; oauth(); print("YouTube channel verified")'
+          YOUTUBE_CLIENT_ID: ${{ secrets.LOVACADEMY_YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.LOVACADEMY_YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.LOVACADEMY_YOUTUBE_REFRESH_TOKEN }}
+          YOUTUBE_CHANNEL_ID: ${{ vars.LOVACADEMY_YOUTUBE_CHANNEL_ID }}
+        run: python -c 'import sys; sys.path.insert(0,"services/youtube"); from daily import oauth; import os; assert os.environ["YOUTUBE_CHANNEL_ID"] != "UCveb44IWl0rD0L39FqEDPOA", "Old channel blocked"; oauth(); print("LovAcademy channel verified")'
       - name: Preparar roteiro e artes de todas as notícias
         env:
           CAFE_FONT_01: ${{ secrets.CAFE_FONT_01 }}
@@ -126,18 +126,21 @@ jobs:
             out/youtube/youtube-metadata.json
           if-no-files-found: error
           retention-days: 90
+      - name: Publicação temporariamente bloqueada até configurar LovAcademy
+        if: vars.LOVACADEMY_YOUTUBE_CHANNEL_ID == ''
+        run: echo 'Video preparado sem upload. Configure os secrets LovAcademy e o ID do canal.'
       - name: Enviar vídeo e agendar publicação às 07h de Brasília
-        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish)
+        if: vars.LOVACADEMY_YOUTUBE_CHANNEL_ID != '' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish))
         env:
           CAFE_AUTOMATION_TOKEN: ${{ secrets.CAFE_AUTOMATION_TOKEN }}
           CAFE_EPISODE_ARCHIVE_KEY: ${{ secrets.CAFE_EPISODE_ARCHIVE_KEY }}
           AWS_ACCESS_KEY_ID: ${{ secrets.CAFE_R2_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.CAFE_R2_SECRET_ACCESS_KEY }}
           R2_ENDPOINT: ${{ vars.CAFE_R2_ENDPOINT }}
-          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
-          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
-          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
-          YOUTUBE_CHANNEL_ID: UCveb44IWl0rD0L39FqEDPOA
+          YOUTUBE_CLIENT_ID: ${{ secrets.LOVACADEMY_YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.LOVACADEMY_YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.LOVACADEMY_YOUTUBE_REFRESH_TOKEN }}
+          YOUTUBE_CHANNEL_ID: ${{ vars.LOVACADEMY_YOUTUBE_CHANNEL_ID }}
         run: python services/youtube/multi_story.py publish
       - uses: actions/upload-artifact@v4
         if: always()

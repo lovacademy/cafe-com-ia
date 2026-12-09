@@ -94,6 +94,13 @@ def upload(edition,script,headers):
     date=edition["date"];target=dt.datetime.fromisoformat(edition["publish_at"])
     if target<=dt.datetime.now(dt.timezone.utc):raise ValueError("07:00 already passed; no surprise public upload")
     claim=api("claim",{"date":date})
+    if claim.get("video_id"):
+        # Never modify or silently reuse a video owned by another channel.
+        r=requests.get("https://www.googleapis.com/youtube/v3/videos",params={"part":"snippet","id":claim["video_id"]},headers=headers,timeout=30)
+        r.raise_for_status()
+        items=r.json().get("items",[])
+        if len(items)!=1 or items[0]["id"]!=claim["video_id"] or items[0]["snippet"]["channelId"]!=env("YOUTUBE_CHANNEL_ID"):
+            raise RuntimeError("Existing edition belongs to a different or unavailable channel; no reupload")
     if claim["state"]=="scheduled":print("Already scheduled",claim["video_id"]);return
     if not claim["claimed"] and not claim.get("video_id"):raise ValueError("Prior upload uncertain: reconcile YouTube Studio, no duplicate")
     video=claim.get("video_id")
