@@ -2,7 +2,7 @@ name: YouTube — Café com IA / publicação 07h
 on:
   schedule:
     # Primary 00:17 BRT; redundant retries outside the top of the hour.
-    - cron: '17 3,4,5,6,7,8 * * *'
+    - cron: '19 3,4,5,6,7,8 * * *'
   workflow_dispatch:
     inputs:
       edition_date:
@@ -20,6 +20,8 @@ on:
       - 'services/youtube/daily.py'
       - 'services/youtube/podcast.py'
       - 'services/youtube/test_podcast.py'
+      - 'scripts/youtube_watchdog.py'
+      - 'scripts/test_youtube_watchdog.py'
       - 'services/youtube/episode_revision.py'
       - 'services/youtube/youtube_metadata.py'
       - 'services/youtube/test_youtube_metadata.py'
@@ -59,13 +61,15 @@ jobs:
       - run: python3 -m unittest discover -s services/youtube -p test_duration_budget.py
       - run: python3 -m unittest discover -s services/youtube -p test_youtube_metadata.py
       - run: python3 -m unittest discover -s services/youtube -p test_podcast.py
+      - run: python3 -m unittest discover -s scripts -p test_youtube_watchdog.py
       - run: python3 -m py_compile services/youtube/episode_revision.py services/youtube/youtube_metadata.py
   gate:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.event.head_commit.message == 'Audit daily production and recover December 10 edition')
     runs-on: ubuntu-24.04
     outputs:
       proceed: ${{ steps.check.outputs.proceed }}
       podcast_video: ${{ steps.check.outputs.podcast_video }}
+      edition_date: ${{ steps.check.outputs.edition_date }}
     steps:
       - name: Check local date, publication state and deadline before production
         id: check
@@ -74,6 +78,7 @@ jobs:
           WEEKENDS: ${{ vars.CAFE_YOUTUBE_WEEKENDS }}
           EVENT: ${{ github.event_name }}
           REQUESTED_DAY: ${{ inputs.edition_date || '' }}
+          AUTO_PUBLISH: ${{ inputs.publish || false }}
         run: |
           python3 - <<'PY'
           import os,json,datetime as dt,urllib.request
@@ -83,8 +88,13 @@ jobs:
               with open(os.environ["GITHUB_OUTPUT"],"a") as f:
                   f.write("proceed="+("true" if proceed else "false")+"\n")
           now=dt.datetime.now(ZoneInfo("America/Sao_Paulo"))
-          if os.environ["EVENT"]!="schedule":
-              finish(True,"Manual dispatch")
+          expected=(now.date()-dt.timedelta(days=1)).isoformat()
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f:
+              f.write("edition_date="+expected+"\n")
+          if os.environ["EVENT"]=="workflow_dispatch" and os.environ["AUTO_PUBLISH"]!="true":
+              finish(True,"Manual preview")
+          elif os.environ.get("REQUESTED_DAY") and os.environ["REQUESTED_DAY"]!=expected:
+              finish(False,"Requested publication date is not the closed daily edition")
           elif now.weekday()>=5 and now.date().isoformat() not in ("2026-12-12","2026-12-13") and os.environ.get("WEEKENDS","").lower()!="true":
               finish(False,"Weekend production not enabled")
           elif not dt.time(0,0)<=now.time()<dt.time(6,0):
@@ -105,8 +115,13 @@ jobs:
                   with open(os.environ["GITHUB_OUTPUT"],"a") as f:
                       f.write("podcast_video="+video+"\n")
                   finish(False,"Edition already scheduled; check podcast membership only")
+              elif state.get("state")=="uploaded" and state.get("video_id"):
+                  import re
+                  if not re.fullmatch(r"[A-Za-z0-9_-]{11}",state["video_id"]):
+                      raise RuntimeError("Invalid recorded upload ID")
+                  finish(True,"Resume known upload without a second upload")
               elif state.get("state") in ("scheduled","uploading","uploaded"):
-                  finish(False,"Edition already scheduled or upload requires reconciliation; no duplicate")
+                  finish(False,"Uncertain upload requires reconciliation; no duplicate")
               elif not edition.get("posts"):
                   finish(False,"No published articles")
               else:
@@ -118,7 +133,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
-      CAFE_PREPRODUCE_DATE: ${{ inputs.edition_date || '' }}
+      CAFE_PREPRODUCE_DATE: ${{ inputs.edition_date || needs.gate.outputs.edition_date }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -130,7 +145,7 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-roboto fonts-liberation
       - name: Confirmar canal YouTube antes de gastar créditos
-        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish)
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && github.event.head_commit.message == 'Audit daily production and recover December 10 edition')
         env:
           CAFE_AUTOMATION_TOKEN: ${{ secrets.CAFE_AUTOMATION_TOKEN }}
           YOUTUBE_CLIENT_ID: ${{ secrets.LOVACADEMY_YOUTUBE_CLIENT_ID }}
@@ -143,7 +158,7 @@ jobs:
           sys.path.insert(0,"services/youtube")
           from daily import oauth
           expected=os.environ.get("YOUTUBE_CHANNEL_ID","")
-          if not expected or expected=="UCveb44IWl0rD0L39FqEDPOA":
+          if expected!="UCgAXuYNjB7C9ltsLMChcROg":
               raise SystemExit("LovAcademy channel ID missing or old channel selected")
           headers=oauth()
           response=requests.get("https://www.googleapis.com/youtube/v3/channels",params={"part":"id,snippet","mine":"true"},headers=headers,timeout=30)
@@ -205,7 +220,7 @@ jobs:
         if: vars.LOVACADEMY_YOUTUBE_CHANNEL_ID == ''
         run: echo 'Video preparado sem upload. Configure os secrets LovAcademy e o ID do canal.'
       - name: Enviar vídeo e agendar publicação às 07h de Brasília
-        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish)
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && github.event.head_commit.message == 'Audit daily production and recover December 10 edition')
         env:
           CAFE_AUTOMATION_TOKEN: ${{ secrets.CAFE_AUTOMATION_TOKEN }}
           CAFE_EPISODE_ARCHIVE_KEY: ${{ secrets.CAFE_EPISODE_ARCHIVE_KEY }}
@@ -227,7 +242,7 @@ jobs:
 
   podcast:
     needs: [gate, daily]
-    if: always() && needs.gate.result == 'success' && (needs.gate.outputs.podcast_video != '' || (needs.daily.result == 'success' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish))))
+    if: always() && needs.gate.result == 'success' && (needs.gate.outputs.podcast_video != '' || (needs.daily.result == 'success' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && github.event.head_commit.message == 'Audit daily production and recover December 10 edition'))))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:

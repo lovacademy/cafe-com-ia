@@ -14,7 +14,7 @@ e.DATE=DATE
 e.NUMBER=NUMBER
 e.RATE=0.5
 e.CAP=2000
-e.RESERVE=0
+e.RESERVE=2000
 OUT=e.OUT
 ROOT=e.ROOT
 def stage(name,fn,prefix=PREFIX):
@@ -41,7 +41,7 @@ def collect():
         timestamp=dt.datetime.fromisoformat(p["published_at"].replace("Z","+00:00"))
         if timestamp.astimezone(e.TZ).date().isoformat()!=DATE:
             raise RuntimeError("Article date mismatch")
-    if (live.get("state") or {}).get("state") in ("scheduled","uploading","uploaded"):
+    if (live.get("state") or {}).get("state") in ("scheduled","uploading","uploaded") and not ((live.get("state") or {}).get("state")=="uploaded" and (live.get("state") or {}).get("video_id")):
         raise RuntimeError("Edition already scheduled or upload needs reconciliation")
     live["publish_at"]=dt.datetime.combine(EDITION_DAY+dt.timedelta(days=1),dt.time(7),e.TZ).isoformat()
     print("Closed daily edition:",DATE,"articles:",len(posts),flush=True)

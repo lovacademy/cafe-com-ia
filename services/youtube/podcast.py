@@ -7,6 +7,10 @@ BASE="https://www.googleapis.com/youtube/v3/"
 def normalized(title):
     title=unicodedata.normalize("NFKD",title.casefold())
     return " ".join(re.findall(r"[a-z0-9]+","".join(c for c in title if not unicodedata.combining(c))))
+def is_cafe_title(title):
+    value=normalized(title)
+    return "cafe com ia" in value or "dose diaria" in value or value.startswith("mundo ia ") or value.startswith("mundo da ia ")
+
 def select_podcast(playlists,configured=""):
     podcasts=[p for p in playlists if p.get("snippet",{}).get("channelId")==CHANNEL and p.get("status",{}).get("podcastStatus")=="enabled"]
     if configured:
@@ -39,7 +43,7 @@ def attach(http,headers,video,configured=""):
     if len(items)!=1 or items[0]["id"]!=video or items[0]["snippet"]["channelId"]!=CHANNEL:
         raise RuntimeError("Video ownership mismatch")
     title=items[0]["snippet"]["title"]
-    if "cafe com ia" not in normalized(title) and "dose diaria" not in normalized(title):
+    if not is_cafe_title(title):
         raise RuntimeError("Video is not identified as Cafe com IA")
     podcast=select_podcast(list(pages(http,headers,"playlists",{"part":"snippet,status","mine":"true","maxResults":50})),configured)
     pid=podcast["id"]
