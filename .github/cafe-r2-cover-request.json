@@ -1,10 +1,10 @@
 {
-  "request_id": "covers-20261210-google-minis",
+  "request_id": "covers-20261210-canva-cora",
   "mode": "upload",
   "images": [
     {
-      "slug": "google-lanca-minis-assistentes-de-ia-para-assumir-tarefas-repetitivas-no-trabalho",
-      "source_url": "https://storage.googleapis.com/gweb-uniblog-publish-prod/images/GeminiEnterprise_social.max-1440x810.png"
+      "slug": "canva-lanca-cora-ia-que-cria-apresentacoes-sites-e-campanhas-completas",
+      "source_url": "https://images.unsplash.com/photo-1729860649094-12000c94f4b0?w=1440&fm=jpg&q=82"
     }
   ]
 }
