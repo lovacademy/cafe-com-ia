@@ -1,10 +1,10 @@
 {
-  "request_id": "covers-20261210-gemini-notebook-fontes",
+  "request_id": "covers-20261210-gemini-chrome-skills",
   "mode": "upload",
   "images": [
     {
-      "slug": "gemini-notebook-ganha-respostas-mais-precisas-e-permite-limitar-pesquisas-aos-seus-arquivos",
-      "source_url": "https://storage.googleapis.com/gweb-uniblog-publish-prod/images/01_Hero_Agentic_RAG_Four_Stage_T.width-1600.format-webp.webp"
+      "slug": "gemini-no-chrome-aprende-suas-rotinas-e-usa-arquivos-como-referencia",
+      "source_url": "https://storage.googleapis.com/gweb-uniblog-publish-prod/images/chrome_rollercoaster.width-1300.png"
     }
   ]
 }
