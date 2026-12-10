@@ -1,22 +1,10 @@
 {
-  "request_id": "covers-20261209-giro-ia-quatro-imagens-internas",
+  "request_id": "covers-20261210-google-minis",
   "mode": "upload",
   "images": [
     {
-      "slug": "giro-ia-gemini-agent",
-      "source_url": "https://raw.githubusercontent.com/lovacademy/cafe-com-ia/da34e900ab6bb64ea41f104da9d19a5ce60e4b9f/editorial-media/2026-12/giro-ia-gemini-agent.webp"
-    },
-    {
-      "slug": "giro-ia-mazda-cx5",
-      "source_url": "https://images.unsplash.com/photo-1687292626125-e3917a887935?w=1280&fm=jpg&q=80"
-    },
-    {
-      "slug": "giro-ia-claude-microsoft-365",
-      "source_url": "https://claude.com/resources/articles/collaborate-with-claude-across-excel-powerpoint-word-and-outlook/opengraph-image/og"
-    },
-    {
-      "slug": "giro-ia-ibm-aws",
-      "source_url": "https://images.unsplash.com/photo-1562705121-e624542c7b9b?w=1280&fm=jpg&q=80"
+      "slug": "google-lanca-minis-assistentes-de-ia-para-assumir-tarefas-repetitivas-no-trabalho",
+      "source_url": "https://storage.googleapis.com/gweb-uniblog-publish-prod/images/GeminiEnterprise_social.max-1440x810.png"
     }
   ]
 }
