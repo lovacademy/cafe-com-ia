@@ -1,10 +1,10 @@
 {
-  "request_id": "covers-20261210-roblox-build",
+  "request_id": "covers-20261210-gemini-notebook-fontes",
   "mode": "upload",
   "images": [
     {
-      "slug": "roblox-amplia-ia-que-permite-criar-jogos-sem-saber-programar",
-      "source_url": "https://images.unsplash.com/photo-1656639969809-ebc544c96955?w=1440&fm=jpg&q=82"
+      "slug": "gemini-notebook-ganha-respostas-mais-precisas-e-permite-limitar-pesquisas-aos-seus-arquivos",
+      "source_url": "https://storage.googleapis.com/gweb-uniblog-publish-prod/images/01_Hero_Agentic_RAG_Four_Stage_T.width-1600.format-webp.webp"
     }
   ]
 }
