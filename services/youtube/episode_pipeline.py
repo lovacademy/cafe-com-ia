@@ -193,7 +193,8 @@ def thumbnail(edition,script):
     if explicit and (not 2<=len(explicit)<=4 or " ".join(explicit)!=title_text):
         raise RuntimeError("Invalid manual title breaks")
     title="<div></div>"
-    title_payload=json.dumps({"text":title_text,"lines":explicit},ensure_ascii=False)
+    generic=bool(script.get("daily_publication_cover"))
+    title_payload=json.dumps({"text":title_text,"lines":explicit,"generic":generic},ensure_ascii=False)
     voice_uri=uri(ROOT/"assets"/"voice-approved.svg","image/svg+xml")
     pub_date=(dt.date.fromisoformat(DATE)+dt.timedelta(days=1)).strftime("%d/%m")
     doc='''<!doctype html><html lang="pt-BR"><meta charset="utf-8"><style>
@@ -209,6 +210,8 @@ def thumbnail(edition,script):
 .card-header{height:74px;display:flex;align-items:center;justify-content:center;padding-bottom:10px}
 .card-header{gap:18px}.card-header .head-logo{width:54px;height:43px;object-fit:contain}.card-header .head-wave{width:600px;height:43px;object-fit:contain}.cover{width:738px;height:664px;display:block;object-fit:cover;object-position:center}
 </style><body><img class="bg" src="BG"><div class="brand"><img src="LOGO">Café com IA</div><div class="title">TITLE</div><div class="episode">EPISODE<img src="WAVE"></div><div class="card"><div class="card-header"><img class="head-logo" src="LOGO"><img class="head-wave" src="WAVE"></div><img class="cover" src="COVER"></div></body></html>'''
+    if generic:
+        doc=doc.replace(".episode{position:absolute;left:125px;top:827px", ".episode{position:absolute;left:125px;top:823px").replace("gap:31px;font-size:66px;letter-spacing:-4px", "gap:31px;font-size:84px;letter-spacing:-4px")
     doc=doc.replace("FONT_URI",font_uri)
     for k,v in {"BG":files["background.png"],"LOGO":files["logo.svg"],"TITLE":title,"EPISODE":pub_date,"WAVE":voice_uri,"COVER":uri(cover,"image/jpeg")}.items():doc=doc.replace('src="'+k+'"','src="'+v+'"') if k not in ("TITLE","EPISODE") else doc.replace(k,v)
     with sync_playwright() as p:
@@ -216,7 +219,7 @@ def thumbnail(edition,script):
         page.route("**/*",lambda route:route.abort() if route.request.url.startswith(("http:","https:")) else route.continue_())
         page.set_content(doc,wait_until="load")
         page.evaluate("document.fonts.load(\"700 100px ABC Camera\").then(()=>document.fonts.ready)")
-        info=page.evaluate("""({text,lines}) => {
+        info=page.evaluate("""({text,lines,generic}) => {
           const t=document.querySelector('.title');const d=t.firstElementChild;
           d.style.whiteSpace='nowrap';d.style.width='100%';
           const words=text.split(/\s+/);
@@ -238,7 +241,7 @@ def thumbnail(edition,script):
             if(words.length===1)candidates=[[text]];
           }
           for(const c of candidates){
-            const base=c.length===4?106:122;
+            const base=generic?144:(c.length===4?106:122);
             const widths=measure(c,base);
             const size=Math.min(base,Math.floor(base*840/Math.max(...widths)),Math.floor(440/(1.03*c.length)));
             if(size<75)continue;
@@ -252,6 +255,7 @@ def thumbnail(edition,script):
           let colored=false;
           for(const line of best.lines){
             const row=document.createElement('div');row.style.cssText='white-space:nowrap;width:max-content';
+            if(generic){row.textContent=line;if(line==="Últimas 24h")row.style.color="#fd2683";d.append(row);continue;}
             const ix=colored?-1:line.toLowerCase().indexOf(keyword.toLowerCase());
             if(ix>=0){row.append(document.createTextNode(line.slice(0,ix)));const span=document.createElement('span');span.textContent=line.slice(ix,ix+keyword.length);row.append(span,document.createTextNode(line.slice(ix+keyword.length)));colored=true;}
             else row.textContent=line;

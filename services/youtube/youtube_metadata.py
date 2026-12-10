@@ -44,37 +44,8 @@ https://link.lovacademy.com.br/lovablee
 Conteúdos, dicas, projetos e novidades sobre Lovable e IA
 https://link.lovacademy.com.br/vmx2"""
 
-def compact_headline(text, limit):
-    text=" ".join(str(text).split()).rstrip(".!?")
-    if len(text)<=limit:
-        return text
-    words=text.split()
-    while len(" ".join(words))>limit and len(words)>1:
-        words.pop()
-    while len(words)>1 and words[-1].casefold() in {"de","do","da","dos","das","com","para","em","e","o","a","os","as","no","na","um","uma","ao","à","por"}:
-        words.pop()
-    return " ".join(words)[:limit].rstrip()
-
 def edition_title(edition,script,pub):
-    posts={p["slug"]:p for p in edition["posts"]}
-    # Editorial order is ranked upstream; use the two highest-ranked stories.
-    segments=script["segments"]
-    suffix=" | Café com IA | "+pub
-    if edition["date"]=="2026-12-08" and {
-        "google-fotos-usa-gemini-para-transformar-suas-memorias-de-2026-em-historias",
-        "muse-da-meta-chega-a-uniao-europeia-e-amplia-acesso-ao-assistente-pessoal"
-    }.issubset(posts):
-        return "Google Fotos ganha IA do Gemini, Muse chega à UE e mais"+suffix
-    labels=[" ".join((s.get("thumbnail_title") or posts[s["slug"]]["title"]).split()).rstrip(".!?") for s in segments[:2]]
-    tail=" e mais" if len(segments)>2 else ""
-    available=100-len(suffix)-len(tail)
-    if len(labels)==1:
-        return compact_headline(labels[0],available)+suffix
-    budget=available-2
-    first=min(len(labels[0]),budget//2)
-    second=min(len(labels[1]),budget-first)
-    first=budget-second
-    return compact_headline(labels[0],first)+", "+compact_headline(labels[1],second)+tail+suffix
+    return "MUNDO IA: O que aconteceu nas últimas 24 horas | "+pub
 
 def stamp(seconds):
     n=int(math.floor(seconds))
@@ -88,7 +59,7 @@ def build_metadata(edition,script,timeline,duration):
     if abs(float(timeline[-1]["end"])-duration)>.35:raise ValueError("Chapter timeline duration mismatch")
     pub=dt.datetime.fromisoformat(edition["publish_at"]).strftime("%d/%m")
     special=edition["date"]=="2026-12-07" and set(posts)==set(EPISODE_002_CHAPTERS)
-    title=EPISODE_002_TITLE if special else edition_title(edition,script,pub)
+    title=edition_title(edition,script,pub)
     if not 1<=len(title)<=100:raise ValueError("YouTube title length")
     points=[(0,"Abertura")]
     for scene in timeline[1:]:

@@ -190,6 +190,8 @@ jobs:
             out/youtube/audio-review.mp3
             out/youtube/thumbnail.jpg
             out/youtube/thumbnail.png
+            out/youtube/publication-thumbnail-v1.jpg
+            out/youtube/publication-thumbnail-v1.png
             out/youtube/cards/
             out/youtube/script.json
             out/youtube/narration-final.json

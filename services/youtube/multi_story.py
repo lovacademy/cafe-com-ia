@@ -191,6 +191,26 @@ def card(edition,segment,index):
         e.stage=ORIGINAL_STAGE
         e.cover_bytes=ORIGINAL_COVER
 
+# Daily YouTube thumbnail only; individual story cards and video remain intact.
+DAILY_GLOBE_URL="https://assets.cafecomia.cc/covers/f05bf9d3a742bf1682f0d4723f398b4793583b5ae62cfe943cfcbbefecdd2570.webp"
+def daily_publication_cover(edition):
+    prefix=PREFIX+"/publication-cover-v1"
+    e.stage=lambda name,fn,prefix_override=None: ORIGINAL_STAGE(name,fn,prefix_override or prefix)
+    try:
+        synthetic={"posts":[{"slug":"daily-globe","image_url":DAILY_GLOBE_URL}]}
+        lines=["Novidades","Mundo da IA","Últimas 24h"]
+        return e.thumbnail(synthetic,{"cover_slug":"daily-globe","thumbnail_lines":lines,"thumbnail_title":" ".join(lines),"explicit_lines":lines,"daily_publication_cover":True})
+    finally:
+        e.stage=ORIGINAL_STAGE
+
+def prepare_publication_cover(edition):
+    primary=stage("publication-thumbnail-v1.png",lambda:daily_publication_cover(edition)).read_bytes()
+    def jpg():
+        with Image.open(io.BytesIO(primary)) as im:
+            b=io.BytesIO();im.convert("RGB").resize((1280,720),Image.Resampling.LANCZOS).save(b,"JPEG",quality=93);return b.getvalue()
+    stage("publication-thumbnail-v1.jpg",jpg)
+    print("MUNDO IA publication thumbnail prepared",flush=True)
+
 def prepare():
     if DATE=="2026-12-07":
         import episode_revision,sys
@@ -209,6 +229,7 @@ def prepare():
         with Image.open(io.BytesIO(primary)) as im:
             b=io.BytesIO();im.convert("RGB").resize((1280,720),Image.Resampling.LANCZOS).save(b,"JPEG",quality=93);return b.getvalue()
     stage("thumbnail.jpg",jpg)
+    prepare_publication_cover(edition)
     print("All visual cards prepared:",len(script["segments"]),flush=True)
 
 def run(*args):
@@ -359,9 +380,14 @@ def render():
     desc="Dose Diária — notícias de "+DATE+"\n\n"+"\n".join(p["title"]+"\nhttps://cafecomia.cc/noticia/"+p["slug"] for p in edition["posts"])
     from youtube_metadata import build_metadata
     md=build_metadata(edition,script,e.readjson(OUT/"timeline.json"),e.duration(video))
-    save("youtube-metadata.json",e.jsonbytes(md))
+    # Do not overwrite an immutable metadata checkpoint on a resumed episode.
+    if not e.restore("youtube-metadata.json",prefix=PREFIX):
+        save("youtube-metadata.json",e.jsonbytes(md))
+    e.local(OUT/"youtube-metadata.json",e.jsonbytes(md))
     package={"episode":NUMBER,"date":DATE,"title":md["title"],"description":md["description"],"cover_slug":script["cover_slug"],"article_count":len(segments),"duration_seconds":e.duration(video),"publish_at":edition["publish_at"],"video_sha256":hashlib.sha256(video.read_bytes()).hexdigest(),"status":"ready_for_review","publication":False}
-    save("youtube-package.json",e.jsonbytes(package))
+    if not e.restore("youtube-package.json",prefix=PREFIX):
+        save("youtube-package.json",e.jsonbytes(package))
+    e.local(OUT/"youtube-package.json",e.jsonbytes(package))
     print("VIDEO READY",package["duration_seconds"],"seconds",package["article_count"],"stories; no upload",flush=True)
 
 def publish():
@@ -375,6 +401,8 @@ def publish():
         raise RuntimeError("Incomplete publication package")
     video=e.restore("video.mp4",True,selected)
     e.restore("thumbnail.jpg",True,selected)
+    if DATE!="2026-12-07":
+        e.restore("publication-thumbnail-v1.jpg",True,selected)
     from youtube_metadata import build_metadata
     timeline=read("timeline.json",selected)
     md=build_metadata(edition,script,timeline,e.duration(video))
@@ -394,7 +422,7 @@ def publish():
         raise RuntimeError("Closed edition changed; refuse incomplete publication")
     if target<=dt.datetime.now(e.TZ):
         raise RuntimeError("07:00 deadline passed; no surprise public upload")
-    shutil.copyfile(OUT/"thumbnail.jpg",OUT/"thumb.jpg")
+    shutil.copyfile(OUT/("thumbnail.jpg" if DATE=="2026-12-07" else "publication-thumbnail-v1.jpg"),OUT/"thumb.jpg")
     upload(edition,script,oauth())
 
 if __name__=="__main__":
