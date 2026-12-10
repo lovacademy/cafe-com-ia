@@ -64,13 +64,14 @@ jobs:
       - run: python3 -m unittest discover -s scripts -p test_youtube_watchdog.py
       - run: python3 -m py_compile services/youtube/episode_revision.py services/youtube/youtube_metadata.py
   gate:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.event.head_commit.message == 'Audit daily production and recover December 10 edition')
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.event.head_commit.message == 'Recover daily gate using the verified production API client')
     runs-on: ubuntu-24.04
     outputs:
       proceed: ${{ steps.check.outputs.proceed }}
       podcast_video: ${{ steps.check.outputs.podcast_video }}
       edition_date: ${{ steps.check.outputs.edition_date }}
     steps:
+      - run: python3 -m pip install --break-system-packages requests==2.32.5
       - name: Check local date, publication state and deadline before production
         id: check
         env:
@@ -81,7 +82,7 @@ jobs:
           AUTO_PUBLISH: ${{ inputs.publish || false }}
         run: |
           python3 - <<'PY'
-          import os,json,datetime as dt,urllib.request
+          import os,json,datetime as dt,requests
           from zoneinfo import ZoneInfo
           def finish(proceed,reason):
               print(reason,flush=True)
@@ -100,9 +101,11 @@ jobs:
           elif not dt.time(0,0)<=now.time()<dt.time(6,0):
               finish(False,"Outside safe production window")
           else:
-              req=urllib.request.Request("https://cafecomia.cc/api/cafe/automation-youtube-edition",data=b"{}",headers={"Content-Type":"application/json","Authorization":"Bearer "+os.environ["CAFE_AUTOMATION_TOKEN"]},method="POST")
-              with urllib.request.urlopen(req,timeout=30) as r:
-                  edition=json.load(r)
+              r=requests.post("https://cafecomia.cc/api/cafe/automation-youtube-edition",json={},headers={"Authorization":"Bearer "+os.environ["CAFE_AUTOMATION_TOKEN"]},timeout=30,allow_redirects=False)
+              if not r.ok:
+                  print("Edition API HTTP",r.status_code,"content-type",r.headers.get("Content-Type",""),"cf-mitigated",r.headers.get("cf-mitigated",""),flush=True)
+              r.raise_for_status()
+              edition=r.json()
               expected=(now.date()-dt.timedelta(days=1)).isoformat()
               if edition.get("date")!=expected:
                   raise RuntimeError("Unexpected edition date")
@@ -145,7 +148,7 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-roboto fonts-liberation
       - name: Confirmar canal YouTube antes de gastar créditos
-        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && github.event.head_commit.message == 'Audit daily production and recover December 10 edition')
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && github.event.head_commit.message == 'Recover daily gate using the verified production API client')
         env:
           CAFE_AUTOMATION_TOKEN: ${{ secrets.CAFE_AUTOMATION_TOKEN }}
           YOUTUBE_CLIENT_ID: ${{ secrets.LOVACADEMY_YOUTUBE_CLIENT_ID }}
@@ -220,7 +223,7 @@ jobs:
         if: vars.LOVACADEMY_YOUTUBE_CHANNEL_ID == ''
         run: echo 'Video preparado sem upload. Configure os secrets LovAcademy e o ID do canal.'
       - name: Enviar vídeo e agendar publicação às 07h de Brasília
-        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && github.event.head_commit.message == 'Audit daily production and recover December 10 edition')
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && github.event.head_commit.message == 'Recover daily gate using the verified production API client')
         env:
           CAFE_AUTOMATION_TOKEN: ${{ secrets.CAFE_AUTOMATION_TOKEN }}
           CAFE_EPISODE_ARCHIVE_KEY: ${{ secrets.CAFE_EPISODE_ARCHIVE_KEY }}
@@ -242,7 +245,7 @@ jobs:
 
   podcast:
     needs: [gate, daily]
-    if: always() && needs.gate.result == 'success' && (needs.gate.outputs.podcast_video != '' || (needs.daily.result == 'success' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && github.event.head_commit.message == 'Audit daily production and recover December 10 edition'))))
+    if: always() && needs.gate.result == 'success' && (needs.gate.outputs.podcast_video != '' || (needs.daily.result == 'success' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && github.event.head_commit.message == 'Recover daily gate using the verified production API client'))))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
