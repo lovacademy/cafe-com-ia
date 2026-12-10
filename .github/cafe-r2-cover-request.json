@@ -1,10 +1,10 @@
 {
-  "request_id": "covers-20261210-gemini-chrome-skills",
+  "request_id": "covers-20261210-gemini-connected-apps",
   "mode": "upload",
   "images": [
     {
-      "slug": "gemini-no-chrome-aprende-suas-rotinas-e-usa-arquivos-como-referencia",
-      "source_url": "https://storage.googleapis.com/gweb-uniblog-publish-prod/images/chrome_rollercoaster.width-1300.png"
+      "slug": "gemini-ganha-integracao-com-apps-de-tarefas-e-resumos-de-reunioes",
+      "source_url": "https://storage.googleapis.com/gweb-uniblog-publish-prod/images/Hero_2784_x_1566_1.width-1300.png"
     }
   ]
 }
