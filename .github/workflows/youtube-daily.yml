@@ -64,7 +64,7 @@ jobs:
       - run: python3 -m unittest discover -s scripts -p test_youtube_watchdog.py
       - run: python3 -m py_compile services/youtube/episode_revision.py services/youtube/youtube_metadata.py
   gate:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.event.head_commit.message == 'Recover daily gate using the verified production API client')
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.event.head_commit.message == 'Recover December 11 closed daily edition')
     runs-on: ubuntu-24.04
     outputs:
       proceed: ${{ steps.check.outputs.proceed }}
@@ -78,7 +78,7 @@ jobs:
           CAFE_AUTOMATION_TOKEN: ${{ secrets.CAFE_AUTOMATION_TOKEN }}
           WEEKENDS: ${{ vars.CAFE_YOUTUBE_WEEKENDS }}
           EVENT: ${{ github.event_name }}
-          REQUESTED_DAY: ${{ inputs.edition_date || '' }}
+          REQUESTED_DAY: ${{ (github.event_name == 'push' && '2026-12-10') || inputs.edition_date || '' }}
           AUTO_PUBLISH: ${{ inputs.publish || false }}
         run: |
           python3 - <<'PY'
@@ -148,7 +148,7 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-roboto fonts-liberation
       - name: Confirmar canal YouTube antes de gastar créditos
-        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && github.event.head_commit.message == 'Recover daily gate using the verified production API client')
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && github.event.head_commit.message == 'Recover December 11 closed daily edition')
         env:
           CAFE_AUTOMATION_TOKEN: ${{ secrets.CAFE_AUTOMATION_TOKEN }}
           YOUTUBE_CLIENT_ID: ${{ secrets.LOVACADEMY_YOUTUBE_CLIENT_ID }}
@@ -223,7 +223,7 @@ jobs:
         if: vars.LOVACADEMY_YOUTUBE_CHANNEL_ID == ''
         run: echo 'Video preparado sem upload. Configure os secrets LovAcademy e o ID do canal.'
       - name: Enviar vídeo e agendar publicação às 07h de Brasília
-        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && github.event.head_commit.message == 'Recover daily gate using the verified production API client')
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && github.event.head_commit.message == 'Recover December 11 closed daily edition')
         env:
           CAFE_AUTOMATION_TOKEN: ${{ secrets.CAFE_AUTOMATION_TOKEN }}
           CAFE_EPISODE_ARCHIVE_KEY: ${{ secrets.CAFE_EPISODE_ARCHIVE_KEY }}
@@ -245,7 +245,7 @@ jobs:
 
   podcast:
     needs: [gate, daily]
-    if: always() && needs.gate.result == 'success' && (needs.gate.outputs.podcast_video != '' || (needs.daily.result == 'success' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && github.event.head_commit.message == 'Recover daily gate using the verified production API client'))))
+    if: always() && needs.gate.result == 'success' && (needs.gate.outputs.podcast_video != '' || (needs.daily.result == 'success' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && github.event.head_commit.message == 'Recover December 11 closed daily edition'))))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
