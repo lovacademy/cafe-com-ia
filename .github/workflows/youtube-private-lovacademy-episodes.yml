@@ -1,0 +1,32 @@
+name: YouTube — tornar privados os episódios na LovAcademy
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/youtube-private-lovacademy-episodes.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cafe-youtube-daily
+  cancel-in-progress: false
+jobs:
+  privacy:
+    if: github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Set three Cafe com IA episodes private on LovAcademy'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install requests==2.32.5 Pillow==12.1.1 playwright==1.56.0
+      - name: Alterar visibilidade e verificar os três episódios
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.LOVACADEMY_YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.LOVACADEMY_YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.LOVACADEMY_YOUTUBE_REFRESH_TOKEN }}
+          YOUTUBE_CHANNEL_ID: UCgAXuYNjB7C9ltsLMChcROg
+        run: python services/youtube/private_lovacademy_episodes.py
