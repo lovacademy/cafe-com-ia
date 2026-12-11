@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   privacy:
-    if: github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Set three Cafe com IA episodes private on LovAcademy'
+    if: github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Verify private visibility after YouTube propagation'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:

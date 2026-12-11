@@ -1,7 +1,7 @@
 """Explicitly authorized privacy change for the three migrated-series originals.
 No deletion, upload, billing, or changes to any other video.
 """
-import requests
+import requests,time
 from daily import oauth, env
 CHANNEL="UCgAXuYNjB7C9ltsLMChcROg"
 IDS=["Xn3Qpx3m7wg","vKHEszvALU8","-Uyd5bSwt9M"]
@@ -29,9 +29,12 @@ def main():
                 if k in status:body[k]=status[k]
             r=requests.put(URL,params={"part":"status"},headers=h,json={"id":vid,"status":body},timeout=30)
             r.raise_for_status()
-        check=read(h)[vid]["status"]
-        if check["privacyStatus"]!="private" or check.get("publishAt"):
-            raise RuntimeError("Privacy readback failed: "+vid)
+        for attempt in range(12):
+            check=read(h)[vid]["status"]
+            print("Privacy readback",vid,check.get("privacyStatus"),"scheduled:",bool(check.get("publishAt")),flush=True)
+            if check["privacyStatus"]=="private" and not check.get("publishAt"):break
+            time.sleep(5)
+        else:raise RuntimeError("Privacy readback failed: "+vid)
         print("PRIVATE VERIFIED",vid,flush=True)
     print("ALL THREE PRIVATE VERIFIED",flush=True)
 if __name__=="__main__":main()
