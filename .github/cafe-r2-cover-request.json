@@ -1,10 +1,10 @@
 {
-  "request_id": "covers-20261211-google-synthid-detector",
+  "request_id": "covers-20261211-gemini-transcribe",
   "mode": "upload",
   "images": [
     {
-      "slug": "google-amplia-ferramenta-para-verificar-a-origem-de-fotos-videos-e-audios",
-      "source_url": "https://storage.googleapis.com/gweb-uniblog-publish-prod/images/IO25_Gemini_MOD_HEADER.width-1300.jpg"
+      "slug": "gemini-ganha-modelo-que-transcreve-gravacoes-de-ate-oito-horas",
+      "source_url": "https://storage.googleapis.com/gweb-uniblog-publish-prod/images/gemini_transcribe_bundle__blog-header.width-1300.jpg"
     }
   ]
 }
