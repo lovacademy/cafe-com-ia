@@ -32,15 +32,53 @@ class NewsletterTest(unittest.TestCase):
         self.assertNotIn('TESTE INTERNO',html)
         self.assertIn('radial-gradient',html)
         self.assertIn('color:#ffffff!important',html)
-        self.assertIn('padding:0;',html)
-        self.assertIn('padding:28px 32px 8px;',html)
-        self.assertIn('padding:24px 16px 8px!important',html)
+        self.assertIn('margin:0 auto;padding:0;',html)
+        self.assertIn('padding:28px 32px 0;height:auto;',html)
+        self.assertIn('padding:24px 16px 0!important',html)
         self.assertIn('margin:0;border-top:1px solid #e6e6e6;padding:16px 0 0',html)
         self.assertNotIn('padding:28px 32px 36px',html)
         self.assertEqual(html,d.render(edition,test=False)[1])
         self.assertEqual(plain,d.render(edition,test=False)[0])
         self.assertEqual(d.message_for(edition,'guilhermeodsgn@gmail.com',test=True)['Subject'],'☕ Dose Do Dia [TESTE]')
         self.assertNotIn('Ouvir Dose Do Dia',d.render(dict(edition,video_url=None))[1])
+    def test_mobile_footer_structure(self):
+        from html.parser import HTMLParser
+        class Structure(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.tables=0
+                self.depth=0
+                self.footer_depth=None
+                self.article_depths=[]
+                self.closed=False
+            def handle_starttag(self,tag,attrs):
+                attrs=dict(attrs)
+                if tag=='table':
+                    self.tables+=1
+                    self.depth+=1
+                if tag=='td':
+                    if 'footer-cell' in attrs.get('class',''):
+                        self.footer_depth=self.depth
+                    if 'article-cell' in attrs.get('class',''):
+                        self.article_depths.append(self.depth)
+            def handle_endtag(self,tag):
+                if tag=='table':
+                    self.depth-=1
+                if tag=='html':
+                    self.closed=True
+        edition={'edition_date':'2026-12-10','banner_bytes':b'abc','video_url':None,'items':[{'title':'Notícia '+str(i),'slug':str(i),'paragraphs':['Texto completo']} for i in range(8)]}
+        _,html,_=d.render(edition)
+        p=Structure()
+        p.feed(html)
+        self.assertEqual(p.tables,1)
+        self.assertEqual(p.depth,0)
+        self.assertEqual(p.footer_depth,1)
+        self.assertEqual(p.article_depths,[1]*8)
+        self.assertTrue(p.closed)
+        self.assertTrue(html.endswith('</p></td></tr></table></body></html>'))
+        self.assertNotIn('min-height',html)
+        self.assertNotIn('height:100%',html)
+        self.assertIn('.footer-cell{padding:0 16px 0!important}',html)
     def test_production_eligibility(self):
         import inspect
         code=inspect.getsource(d.production)
