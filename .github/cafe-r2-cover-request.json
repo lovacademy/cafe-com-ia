@@ -1,10 +1,10 @@
 {
-  "request_id": "covers-20261211-gemini-transcribe",
+  "request_id": "covers-20261211-whatsapp-scam-alert",
   "mode": "upload",
   "images": [
     {
-      "slug": "gemini-ganha-modelo-que-transcreve-gravacoes-de-ate-oito-horas",
-      "source_url": "https://storage.googleapis.com/gweb-uniblog-publish-prod/images/gemini_transcribe_bundle__blog-header.width-1300.jpg"
+      "slug": "whatsapp-comeca-a-usar-ia-para-alertar-sobre-possiveis-golpes-de-desconhecidos",
+      "source_url": "https://about.fb.com/wp-content/uploads/2026/12/WA-Scam-Alert__Header.jpg?w=1200"
     }
   ]
 }
