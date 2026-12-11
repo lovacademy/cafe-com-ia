@@ -45,7 +45,20 @@ Conteúdos, dicas, projetos e novidades sobre Lovable e IA
 https://link.lovacademy.com.br/vmx2"""
 
 def edition_title(edition,script,pub):
-    return "MUNDO IA: O que aconteceu nas últimas 24 horas | "+pub
+    posts={p["slug"]:p for p in edition["posts"]}
+    slug=script.get("cover_slug") or script["segments"][0]["slug"]
+    segment=next(s for s in script["segments"] if s["slug"]==slug)
+    suffix=" | Café com IA | "+pub
+    # Prefer a complete editorial headline; fall back to the approved thumbnail headline.
+    choices=[posts[slug]["title"],segment.get("thumbnail_title","")]
+    for candidate in choices:
+        candidate=" ".join(candidate.split()).rstrip(".!?")
+        if candidate and len(candidate)+len(suffix)<=100:
+            return candidate+suffix
+    # Keep the full headline when the date/brand suffix would make it too long.
+    headline=" ".join(posts[slug]["title"].split()).rstrip(".!?")
+    if len(headline)<=100:return headline
+    raise ValueError("Featured headline requires a shorter complete editorial title")
 
 def stamp(seconds):
     n=int(math.floor(seconds))

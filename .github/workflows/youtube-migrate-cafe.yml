@@ -1,0 +1,53 @@
+name: YouTube — migrar episódios para Café com IA
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/youtube-migrate-cafe.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cafe-youtube-daily
+  cancel-in-progress: false
+jobs:
+  migrate:
+    if: github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Return daily publishing to Cafe com IA and migrate three episodes'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      CAFE_FIRST_EPISODE: 'true'
+      AWS_DEFAULT_REGION: auto
+      AWS_EC2_METADATA_DISABLED: 'true'
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install requests==2.32.5 Pillow==12.1.1 playwright==1.56.0
+      - run: python -m unittest discover -s services/youtube -p test_youtube_metadata.py
+      - name: Recuperar e publicar os três episódios em sequência
+        env:
+          SOURCE_CLIENT_ID: ${{ secrets.LOVACADEMY_YOUTUBE_CLIENT_ID }}
+          SOURCE_CLIENT_SECRET: ${{ secrets.LOVACADEMY_YOUTUBE_CLIENT_SECRET }}
+          SOURCE_REFRESH_TOKEN: ${{ secrets.LOVACADEMY_YOUTUBE_REFRESH_TOKEN }}
+          DEST_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          DEST_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          DEST_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          CAFE_EPISODE_ARCHIVE_KEY: ${{ secrets.CAFE_EPISODE_ARCHIVE_KEY }}
+          CAFE_AUTOMATION_TOKEN: ${{ secrets.CAFE_AUTOMATION_TOKEN }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.CAFE_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.CAFE_R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ vars.CAFE_R2_ENDPOINT }}
+        run: python services/youtube/migrate_to_cafe.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cafe-migration-manifest
+          path: out/youtube/migration-manifest.json
+          if-no-files-found: ignore

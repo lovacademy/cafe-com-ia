@@ -6,7 +6,7 @@ class MetadataTest(unittest.TestCase):
         script={"title":"Novidades do dia","cover_slug":"a","segments":[{"slug":"a"},{"slug":"b"}]}
         timeline=[{"slug":"opening","start":0,"end":12.2},{"slug":"a","start":12.2,"end":65.6},{"slug":"b","start":65.6,"end":180.5},{"slug":"closing","start":180.5,"end":187}]
         out=build_metadata(edition,script,timeline,187)
-        self.assertEqual(out["title"],"MUNDO IA: O que aconteceu nas últimas 24 horas | 09/12")
+        self.assertEqual(out["title"],"Claude atualiza app | Café com IA | 09/12")
         self.assertNotIn("Dose Diária",out["title"])
         self.assertIn("00:12 Claude",out["description"])
         self.assertIn("01:05 Codex",out["description"])
@@ -29,6 +29,6 @@ class MetadataTest(unittest.TestCase):
         edition={"date":"2026-12-10","posts":[{"slug":"a","title":"Gemini cria novos recursos de edição de imagens e vídeo"},{"slug":"b","title":"Grok recebe novas funções de pesquisa avançada e compras"},{"slug":"c","title":"Claude lança novidades"}]}
         script={"segments":[{"slug":"b"},{"slug":"a"},{"slug":"c"}]}
         title=edition_title(edition,script,"11/12")
-        self.assertEqual(title,"MUNDO IA: O que aconteceu nas últimas 24 horas | 11/12")
+        self.assertEqual(title,"Grok recebe novas funções de pesquisa avançada e compras | Café com IA | 11/12")
         self.assertLessEqual(len(title),100)
 if __name__=="__main__":unittest.main()

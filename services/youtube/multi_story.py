@@ -229,7 +229,6 @@ def prepare():
         with Image.open(io.BytesIO(primary)) as im:
             b=io.BytesIO();im.convert("RGB").resize((1280,720),Image.Resampling.LANCZOS).save(b,"JPEG",quality=93);return b.getvalue()
     stage("thumbnail.jpg",jpg)
-    prepare_publication_cover(edition)
     print("All visual cards prepared:",len(script["segments"]),flush=True)
 
 def run(*args):
@@ -401,8 +400,6 @@ def publish():
         raise RuntimeError("Incomplete publication package")
     video=e.restore("video.mp4",True,selected)
     e.restore("thumbnail.jpg",True,selected)
-    if DATE!="2026-12-07":
-        e.restore("publication-thumbnail-v1.jpg",True,selected)
     from youtube_metadata import build_metadata
     timeline=read("timeline.json",selected)
     md=build_metadata(edition,script,timeline,e.duration(video))
@@ -422,7 +419,7 @@ def publish():
         raise RuntimeError("Closed edition changed; refuse incomplete publication")
     if target<=dt.datetime.now(e.TZ):
         raise RuntimeError("07:00 deadline passed; no surprise public upload")
-    shutil.copyfile(OUT/("thumbnail.jpg" if DATE=="2026-12-07" else "publication-thumbnail-v1.jpg"),OUT/"thumb.jpg")
+    shutil.copyfile(OUT/"thumbnail.jpg",OUT/"thumb.jpg")
     upload(edition,script,oauth())
 
 if __name__=="__main__":

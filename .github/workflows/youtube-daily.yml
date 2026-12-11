@@ -64,11 +64,10 @@ jobs:
       - run: python3 -m unittest discover -s scripts -p test_youtube_watchdog.py
       - run: python3 -m py_compile services/youtube/episode_revision.py services/youtube/youtube_metadata.py
   gate:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.event.head_commit.message == 'Recover December 11 closed daily edition')
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     outputs:
       proceed: ${{ steps.check.outputs.proceed }}
-      podcast_video: ${{ steps.check.outputs.podcast_video }}
       edition_date: ${{ steps.check.outputs.edition_date }}
     steps:
       - run: python3 -m pip install --break-system-packages requests==2.32.5
@@ -78,7 +77,7 @@ jobs:
           CAFE_AUTOMATION_TOKEN: ${{ secrets.CAFE_AUTOMATION_TOKEN }}
           WEEKENDS: ${{ vars.CAFE_YOUTUBE_WEEKENDS }}
           EVENT: ${{ github.event_name }}
-          REQUESTED_DAY: ${{ (github.event_name == 'push' && '2026-12-10') || inputs.edition_date || '' }}
+          REQUESTED_DAY: ${{ inputs.edition_date || '' }}
           AUTO_PUBLISH: ${{ inputs.publish || false }}
         run: |
           python3 - <<'PY'
@@ -115,9 +114,7 @@ jobs:
                   video=state["video_id"]
                   if not re.fullmatch(r"[A-Za-z0-9_-]{11}",video):
                       raise RuntimeError("Invalid recorded YouTube video ID")
-                  with open(os.environ["GITHUB_OUTPUT"],"a") as f:
-                      f.write("podcast_video="+video+"\n")
-                  finish(False,"Edition already scheduled; check podcast membership only")
+                  finish(False,"Edition already scheduled; no duplicate")
               elif state.get("state")=="uploaded" and state.get("video_id"):
                   import re
                   if not re.fullmatch(r"[A-Za-z0-9_-]{11}",state["video_id"]):
@@ -148,29 +145,27 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-roboto fonts-liberation
       - name: Confirmar canal YouTube antes de gastar créditos
-        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && github.event.head_commit.message == 'Recover December 11 closed daily edition')
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish)
         env:
           CAFE_AUTOMATION_TOKEN: ${{ secrets.CAFE_AUTOMATION_TOKEN }}
-          YOUTUBE_CLIENT_ID: ${{ secrets.LOVACADEMY_YOUTUBE_CLIENT_ID }}
-          YOUTUBE_CLIENT_SECRET: ${{ secrets.LOVACADEMY_YOUTUBE_CLIENT_SECRET }}
-          YOUTUBE_REFRESH_TOKEN: ${{ secrets.LOVACADEMY_YOUTUBE_REFRESH_TOKEN }}
-          YOUTUBE_CHANNEL_ID: ${{ vars.LOVACADEMY_YOUTUBE_CHANNEL_ID }}
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          YOUTUBE_CHANNEL_ID: UCveb44IWl0rD0L39FqEDPOA
         run: |
           python - <<'PY'
           import os,sys,requests
           sys.path.insert(0,"services/youtube")
           from daily import oauth
           expected=os.environ.get("YOUTUBE_CHANNEL_ID","")
-          if expected!="UCgAXuYNjB7C9ltsLMChcROg":
-              raise SystemExit("LovAcademy channel ID missing or old channel selected")
+          if expected!="UCveb44IWl0rD0L39FqEDPOA":
+              raise SystemExit("Café com IA channel ID mismatch")
           headers=oauth()
           response=requests.get("https://www.googleapis.com/youtube/v3/channels",params={"part":"id,snippet","mine":"true"},headers=headers,timeout=30)
           response.raise_for_status()
           channel=response.json()["items"][0]
           handle=channel["snippet"].get("customUrl","")
-          if handle.startswith("@") and handle.lower()!="@lovacademybr":
-              raise SystemExit("Authorized channel handle does not match LovAcademy")
-          print("LOVACADEMY VERIFIED:",channel["id"],channel["snippet"]["title"],handle,flush=True)
+          print("CAFE COM IA VERIFIED:",channel["id"],channel["snippet"]["title"],handle,flush=True)
           PY
       - name: Preparar roteiro e artes de todas as notícias
         env:
@@ -208,8 +203,6 @@ jobs:
             out/youtube/audio-review.mp3
             out/youtube/thumbnail.jpg
             out/youtube/thumbnail.png
-            out/youtube/publication-thumbnail-v1.jpg
-            out/youtube/publication-thumbnail-v1.png
             out/youtube/cards/
             out/youtube/script.json
             out/youtube/narration-final.json
@@ -219,21 +212,18 @@ jobs:
             out/youtube/youtube-metadata.json
           if-no-files-found: error
           retention-days: 90
-      - name: Publicação temporariamente bloqueada até configurar LovAcademy
-        if: vars.LOVACADEMY_YOUTUBE_CHANNEL_ID == ''
-        run: echo 'Video preparado sem upload. Configure os secrets LovAcademy e o ID do canal.'
       - name: Enviar vídeo e agendar publicação às 07h de Brasília
-        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && github.event.head_commit.message == 'Recover December 11 closed daily edition')
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish)
         env:
           CAFE_AUTOMATION_TOKEN: ${{ secrets.CAFE_AUTOMATION_TOKEN }}
           CAFE_EPISODE_ARCHIVE_KEY: ${{ secrets.CAFE_EPISODE_ARCHIVE_KEY }}
           AWS_ACCESS_KEY_ID: ${{ secrets.CAFE_R2_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.CAFE_R2_SECRET_ACCESS_KEY }}
           R2_ENDPOINT: ${{ vars.CAFE_R2_ENDPOINT }}
-          YOUTUBE_CLIENT_ID: ${{ secrets.LOVACADEMY_YOUTUBE_CLIENT_ID }}
-          YOUTUBE_CLIENT_SECRET: ${{ secrets.LOVACADEMY_YOUTUBE_CLIENT_SECRET }}
-          YOUTUBE_REFRESH_TOKEN: ${{ secrets.LOVACADEMY_YOUTUBE_REFRESH_TOKEN }}
-          YOUTUBE_CHANNEL_ID: ${{ vars.LOVACADEMY_YOUTUBE_CHANNEL_ID }}
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          YOUTUBE_CHANNEL_ID: UCveb44IWl0rD0L39FqEDPOA
         run: python services/youtube/multi_story.py publish
       - uses: actions/upload-artifact@v4
         if: always()
@@ -242,27 +232,3 @@ jobs:
           path: out/youtube/encrypted-backup/
           if-no-files-found: ignore
           retention-days: 90
-
-  podcast:
-    needs: [gate, daily]
-    if: always() && needs.gate.result == 'success' && (needs.gate.outputs.podcast_video != '' || (needs.daily.result == 'success' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && github.event.head_commit.message == 'Recover December 11 closed daily edition'))))
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-      - run: pip install requests==2.32.5 Pillow==12.1.1 playwright==1.56.0
-      - name: Verificar e incluir edição no podcast existente
-        env:
-          YOUTUBE_CLIENT_ID: ${{ secrets.LOVACADEMY_YOUTUBE_CLIENT_ID }}
-          YOUTUBE_CLIENT_SECRET: ${{ secrets.LOVACADEMY_YOUTUBE_CLIENT_SECRET }}
-          YOUTUBE_REFRESH_TOKEN: ${{ secrets.LOVACADEMY_YOUTUBE_REFRESH_TOKEN }}
-          YOUTUBE_CHANNEL_ID: ${{ vars.LOVACADEMY_YOUTUBE_CHANNEL_ID }}
-          CAFE_AUTOMATION_TOKEN: ${{ secrets.CAFE_AUTOMATION_TOKEN }}
-          CAFE_PODCAST_PLAYLIST_ID: ${{ vars.LOVACADEMY_PODCAST_PLAYLIST_ID }}
-          CAFE_PODCAST_VIDEO_ID: ${{ needs.gate.outputs.podcast_video }}
-        run: python services/youtube/podcast.py
