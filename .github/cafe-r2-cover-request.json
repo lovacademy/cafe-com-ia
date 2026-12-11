@@ -1,10 +1,10 @@
 {
-  "request_id": "covers-20261211-chatgpt-health-exames",
+  "request_id": "covers-20261211-google-synthid-detector",
   "mode": "upload",
   "images": [
     {
-      "slug": "chatgpt-passa-a-conectar-exames-laboratoriais-e-ajudar-a-encontrar-consultas",
-      "source_url": "https://images.ctfassets.net/kftzwdyauwt9/2zlj1v5fup8IPQFeD0HI8j/908a1aafec67c13ee67a62163e3c3c35/OAI_ChatGPT_Health_SEO.png?w=1600&h=900&fit=fill"
+      "slug": "google-amplia-ferramenta-para-verificar-a-origem-de-fotos-videos-e-audios",
+      "source_url": "https://storage.googleapis.com/gweb-uniblog-publish-prod/images/IO25_Gemini_MOD_HEADER.width-1300.jpg"
     }
   ]
 }
