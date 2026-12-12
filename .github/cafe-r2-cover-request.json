@@ -1,10 +1,10 @@
 {
-  "request_id": "covers-20261212-muse-adobe",
+  "request_id": "covers-20261212-claude-adobe",
   "mode": "upload",
   "images": [
     {
-      "slug": "muse-ganha-ferramentas-da-adobe-para-editar-fotos-e-criar-pdfs",
-      "source_url": "https://about.fb.com/br/wp-content/uploads/sites/11/2026/12/Muse_Connectors_16_9_International.jpg?w=1200"
+      "slug": "claude-ganha-editor-de-imagens-da-adobe-com-ajustes-manuais",
+      "source_url": "https://assets.claude.com/98d2cbf9c0392a81da0d53ea7666bf08528db80e.png"
     }
   ]
 }
