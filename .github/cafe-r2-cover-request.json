@@ -1,10 +1,10 @@
 {
-  "request_id": "covers-20261212-gpt-63-astra",
+  "request_id": "covers-20261212-muse-adobe",
   "mode": "upload",
   "images": [
     {
-      "slug": "gpt-6-3-astra-chega-ao-chatgpt-e-entende-audio-e-video-diretamente",
-      "source_url": "https://images.ctfassets.net/kftzwdyauwt9/6iFRMxhUWyxFR6zpThf2Am/1f826b5095ca8854064989ecec465049/SEO_Banner_2400x1350_04.png?w=1200&h=675&fit=fill"
+      "slug": "muse-ganha-ferramentas-da-adobe-para-editar-fotos-e-criar-pdfs",
+      "source_url": "https://about.fb.com/br/wp-content/uploads/sites/11/2026/12/Muse_Connectors_16_9_International.jpg?w=1200"
     }
   ]
 }
