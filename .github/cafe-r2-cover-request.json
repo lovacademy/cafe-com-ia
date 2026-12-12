@@ -1,10 +1,10 @@
 {
-  "request_id": "covers-20261212-claude-adobe",
+  "request_id": "covers-20261212-claude-duet",
   "mode": "upload",
   "images": [
     {
-      "slug": "claude-ganha-editor-de-imagens-da-adobe-com-ajustes-manuais",
-      "source_url": "https://assets.claude.com/98d2cbf9c0392a81da0d53ea7666bf08528db80e.png"
+      "slug": "claude-duet-sai-da-lista-de-espera-ia-ajuda-a-organizar-seu-trabalho",
+      "source_url": "https://assets.claude.com/fc85f6bedfcf8916dc82ae0ec0863577381db6bc.png"
     }
   ]
 }
