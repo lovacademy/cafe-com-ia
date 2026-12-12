@@ -1,10 +1,10 @@
 {
-  "request_id": "covers-20261211-lovable-agent-browser",
+  "request_id": "covers-20261212-gpt-63-astra",
   "mode": "upload",
   "images": [
     {
-      "slug": "lovable-agora-pode-navegar-em-sites-e-consultar-suas-contas-por-voce",
-      "source_url": "https://assets.lovable.dev/content/news/covers/default-cover-rebrand.png"
+      "slug": "gpt-6-3-astra-chega-ao-chatgpt-e-entende-audio-e-video-diretamente",
+      "source_url": "https://images.ctfassets.net/kftzwdyauwt9/6iFRMxhUWyxFR6zpThf2Am/1f826b5095ca8854064989ecec465049/SEO_Banner_2400x1350_04.png?w=1200&h=675&fit=fill"
     }
   ]
 }
