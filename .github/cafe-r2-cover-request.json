@@ -1,10 +1,10 @@
 {
-  "request_id": "covers-20261212-claude-duet",
+  "request_id": "covers-20261212-claude-explore",
   "mode": "upload",
   "images": [
     {
-      "slug": "claude-duet-sai-da-lista-de-espera-ia-ajuda-a-organizar-seu-trabalho",
-      "source_url": "https://assets.claude.com/fc85f6bedfcf8916dc82ae0ec0863577381db6bc.png"
+      "slug": "claude-ganha-espaco-para-descobrir-e-reaproveitar-projetos-criados-com-ia",
+      "source_url": "https://assets.claude.com/956f982a4f47ddefb1f3bafac5d7b3b545625ed4.png"
     }
   ]
 }
