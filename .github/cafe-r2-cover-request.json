@@ -1,10 +1,10 @@
 {
-  "request_id": "covers-20261212-claude-explore",
+  "request_id": "covers-20261213-astra-metro",
   "mode": "upload",
   "images": [
     {
-      "slug": "claude-ganha-espaco-para-descobrir-e-reaproveitar-projetos-criados-com-ia",
-      "source_url": "https://assets.claude.com/956f982a4f47ddefb1f3bafac5d7b3b545625ed4.png"
+      "slug": "criaram-um-jogo-do-metro-de-paris-com-o-gpt-6-3-astra-e-da-para-jogar",
+      "source_url": "https://images.unsplash.com/photo-1793300858323-6e8514c833ca?w=1440&q=85&fit=max"
     }
   ]
 }
