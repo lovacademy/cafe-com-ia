@@ -1,10 +1,10 @@
 {
-  "request_id": "covers-20261213-astra-metro",
+  "request_id": "covers-20261213-astra-podcast",
   "mode": "upload",
   "images": [
     {
-      "slug": "criaram-um-jogo-do-metro-de-paris-com-o-gpt-6-3-astra-e-da-para-jogar",
-      "source_url": "https://images.unsplash.com/photo-1793300858323-6e8514c833ca?w=1440&q=85&fit=max"
+      "slug": "o-gpt-6-3-astra-pode-indicar-onde-o-audio-do-seu-podcast-ficou-ruim",
+      "source_url": "https://images.unsplash.com/photo-1478737270239-2f02b77fc618?w=1440&q=85&fit=max"
     }
   ]
 }
