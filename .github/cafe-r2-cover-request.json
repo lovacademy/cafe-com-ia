@@ -1,10 +1,10 @@
 {
-  "request_id": "covers-20261214-gemini-live-agent",
+  "request_id": "covers-20261214-openai-skydive",
   "mode": "upload",
   "images": [
     {
-      "slug": "gemini-live-continua-trabalhando-mesmo-depois-que-voce-encerra-a-conversa",
-      "source_url": "https://storage.googleapis.com/gweb-uniblog-publish-prod/images/ss_gel-4_copy.width-1300.png"
+      "slug": "chatgpt-agora-pode-controlar-seu-mac-em-tempo-real-enquanto-voce-fala",
+      "source_url": "https://images.ctfassets.net/kftzwdyauwt9/6y5aYY5EyCijGgcWMLBTyH/741474c664d176a852c575a1244b08ef/meet-skydive-open-graph.png?w=1600&h=900&fit=fill"
     }
   ]
 }
