@@ -1,10 +1,10 @@
 {
-  "request_id": "covers-20261214-lovable-performance",
+  "request_id": "covers-20261214-gemini-live-agent",
   "mode": "upload",
   "images": [
     {
-      "slug": "lovable-mostra-onde-seu-site-esta-lento-para-visitantes-reais",
-      "source_url": "https://assets.lovable.dev/content/news/covers/Lovable-blog.png"
+      "slug": "gemini-live-continua-trabalhando-mesmo-depois-que-voce-encerra-a-conversa",
+      "source_url": "https://storage.googleapis.com/gweb-uniblog-publish-prod/images/ss_gel-4_copy.width-1300.png"
     }
   ]
 }
