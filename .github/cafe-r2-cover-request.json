@@ -1,10 +1,10 @@
 {
-  "request_id": "covers-20261214-nano-banana-miniatura",
+  "request_id": "covers-20261214-lovable-lembretes",
   "mode": "upload",
   "images": [
     {
-      "slug": "3-ideias-para-transformar-suas-fotos-e-produtos-com-o-nano-banana",
-      "source_url": "https://storage.googleapis.com/gweb-uniblog-publish-prod/embeds/nb3-miniature-worlds-zoom/v8/images/m3_1_out.webp"
+      "slug": "lovable-permite-criar-aplicativos-que-enviam-lembretes-por-e-mail-na-hora-certa",
+      "source_url": "https://assets.lovable.dev/content/news/covers/blog-thumbnail.png"
     }
   ]
 }
