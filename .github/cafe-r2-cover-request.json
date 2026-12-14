@@ -1,10 +1,10 @@
 {
-  "request_id": "covers-20261214-lovable-lembretes",
+  "request_id": "covers-20261214-lovable-performance",
   "mode": "upload",
   "images": [
     {
-      "slug": "lovable-permite-criar-aplicativos-que-enviam-lembretes-por-e-mail-na-hora-certa",
-      "source_url": "https://assets.lovable.dev/content/news/covers/blog-thumbnail.png"
+      "slug": "lovable-mostra-onde-seu-site-esta-lento-para-visitantes-reais",
+      "source_url": "https://assets.lovable.dev/content/news/covers/Lovable-blog.png"
     }
   ]
 }
