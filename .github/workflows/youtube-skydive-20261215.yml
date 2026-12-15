@@ -24,6 +24,7 @@ jobs:
       - run: sudo apt-get install -y -qq ffmpeg
       - name: Produzir e publicar o especial sem alterar a edição diária
         env:
+          CAFE_AUTOMATION_TOKEN: ${{ secrets.CAFE_AUTOMATION_TOKEN }}
           CAFE_EPISODE_ARCHIVE_KEY: ${{ secrets.CAFE_EPISODE_ARCHIVE_KEY }}
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
