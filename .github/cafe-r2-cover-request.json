@@ -1,10 +1,10 @@
 {
-  "request_id": "covers-20261215-claude-home-widgets",
+  "request_id": "covers-20261215-claude-design-in-chat",
   "mode": "upload",
   "images": [
     {
-      "slug": "claude-agora-cria-widgets-personalizados-para-a-tela-inicial-do-celular",
-      "source_url": "https://assets.claude.com/93434662a47d12f8b6b07c07d7fc98f1f927b103.png?w=1600"
+      "slug": "claude-reune-criacao-de-designs-e-prototipos-no-proprio-chat",
+      "source_url": "https://assets.claude.com/4f7db8392a5fd92dd4b67cebf1f274ec2808221a.png?w=1600"
     }
   ]
 }
