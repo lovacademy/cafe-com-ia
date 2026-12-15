@@ -1,0 +1,99 @@
+name: "YouTube — Corrigir capa do Astra de 14/12"
+on:
+  push:
+    branches: [production/skydive-special-20261215]
+    paths: [.github/workflows/youtube-astra-thumbnail-20261215.yml]
+permissions:
+  contents: read
+concurrency: cafe-astra-thumbnail-20261215
+jobs:
+  thumbnail:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install requests==2.32.5 Pillow==12.1.1 playwright==1.56.0
+      - run: python -m playwright install --with-deps chromium
+      - name: Atualizar somente a thumbnail do vídeo de 14/12
+        env:
+          CAFE_AUTOMATION_TOKEN: ${{ secrets.CAFE_AUTOMATION_TOKEN }}
+          CAFE_EPISODE_ARCHIVE_KEY: ${{ secrets.CAFE_EPISODE_ARCHIVE_KEY }}
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          CAFE_FONT_01: ${{ secrets.CAFE_FONT_01 }}
+          CAFE_FONT_02: ${{ secrets.CAFE_FONT_02 }}
+          CAFE_FONT_03: ${{ secrets.CAFE_FONT_03 }}
+          CAFE_FONT_04: ${{ secrets.CAFE_FONT_04 }}
+          CAFE_FONT_05: ${{ secrets.CAFE_FONT_05 }}
+          CAFE_FONT_06: ${{ secrets.CAFE_FONT_06 }}
+          CAFE_FONT_07: ${{ secrets.CAFE_FONT_07 }}
+          CAFE_FONT_08: ${{ secrets.CAFE_FONT_08 }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.CAFE_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.CAFE_R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ vars.CAFE_R2_ENDPOINT }}
+          YOUTUBE_CHANNEL_ID: UCveb44IWl0rD0L39FqEDPOA
+        run: |
+          PYTHONPATH=services/youtube python - <<'PY'
+          import hashlib,io
+          import requests
+          from PIL import Image,ImageStat
+          import episode_pipeline as e
+          from daily import oauth
+          vid="-a6pfdaIi7Q"
+          channel="UCveb44IWl0rD0L39FqEDPOA"
+          api="https://www.googleapis.com/youtube/v3"
+          h=oauth()
+          def video():
+              r=requests.get(api+"/videos",params={"id":vid,"part":"snippet,status"},headers=h,timeout=30);r.raise_for_status()
+              x,=r.json()["items"]
+              assert x["id"]==vid and x["snippet"]["channelId"]==channel
+              assert x["snippet"]["title"]=="O que o Astra já construiu no Codex | Café com IA | 14/12"
+              assert x["status"]["privacyStatus"]=="public"
+              return x
+          initial=video()
+          before=requests.get("https://i.ytimg.com/vi/"+vid+"/maxresdefault.jpg",timeout=20)
+          before.raise_for_status()
+          e.DATE="2026-12-13"
+          e.preflight()
+          url="https://assets.cafecomia.cc/covers/06aea2e09ba2b651b7c5c5d5a2238c91489dd8107d1fae387380be8cbab50d94.webp"
+          r=requests.get(url,timeout=25,allow_redirects=False);r.raise_for_status()
+          assert hashlib.sha256(r.content).hexdigest()=="06aea2e09ba2b651b7c5c5d5a2238c91489dd8107d1fae387380be8cbab50d94"
+          art=Image.open(io.BytesIO(r.content)).convert("RGB")
+          # Preserve the central artwork rather than cutting through the logo.
+          factor=min(1,900/art.width,900/art.height)
+          art=art.resize((round(art.width*factor),round(art.height*factor)),Image.Resampling.LANCZOS)
+          bg=Image.new("RGB",(900,810),"white")
+          bg.paste(art,((bg.width-art.width)//2,(bg.height-art.height)//2))
+          buf=io.BytesIO();bg.save(buf,"JPEG",quality=95)
+          prefix=e.ROOTKEY+"/specials/2026-12-15/astra-14dec-thumbnail-v1"
+          stage=e.stage
+          e.cover_bytes=lambda edition,script:buf.getvalue()
+          e.stage=lambda n,fn,prefix_override=None:stage(n,fn,prefix_override or prefix)
+          lines=["O que o Astra","já construiu","no Codex"]
+          png=e.thumbnail({"posts":[{"slug":"astra","image_url":url}]},{"cover_slug":"astra","thumbnail_lines":lines,"thumbnail_title":" ".join(lines),"explicit_lines":lines})
+          with Image.open(io.BytesIO(png)) as im:
+              rgb=im.convert("RGB")
+              assert max(ImageStat.Stat(rgb.crop((1130,285,1730,856))).stddev)>14
+              thumb=e.OUT/"astra-corrected-thumbnail.jpg"
+              rgb.resize((1280,720),Image.Resampling.LANCZOS).save(thumb,"JPEG",quality=94)
+          assert thumb.stat().st_size<2_000_000
+          resp=requests.post("https://www.googleapis.com/upload/youtube/v3/thumbnails/set",params={"videoId":vid,"uploadType":"media"},headers={**h,"Content-Type":"image/jpeg"},data=thumb.read_bytes(),timeout=60,allow_redirects=False)
+          resp.raise_for_status()
+          assert resp.json()["items"]
+          current=video()
+          assert current["snippet"]["title"]==initial["snippet"]["title"] and current["snippet"]["description"]==initial["snippet"]["description"]
+          print("ASTRA_THUMBNAIL_UPDATED",vid,flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: astra-corrected-thumbnail
+          path: out/youtube/astra-corrected-thumbnail.jpg
+          if-no-files-found: ignore
+          retention-days: 7
