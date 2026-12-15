@@ -1,0 +1,169 @@
+name: "YouTube — Especial Skydive 15/12"
+on:
+  push:
+    branches: [production/skydive-special-20261215]
+    paths: [.github/workflows/youtube-skydive-20261215.yml]
+concurrency:
+  group: cafe-skydive-special-20261215
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  special:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install requests==2.32.5 Pillow==12.1.1 playwright==1.56.0 num2words==0.5.14
+      - run: python -m playwright install --with-deps chromium
+      - run: sudo apt-get install -y -qq ffmpeg
+      - name: Produzir e publicar o especial sem alterar a edição diária
+        env:
+          CAFE_EPISODE_ARCHIVE_KEY: ${{ secrets.CAFE_EPISODE_ARCHIVE_KEY }}
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          CAFE_FONT_01: ${{ secrets.CAFE_FONT_01 }}
+          CAFE_FONT_02: ${{ secrets.CAFE_FONT_02 }}
+          CAFE_FONT_03: ${{ secrets.CAFE_FONT_03 }}
+          CAFE_FONT_04: ${{ secrets.CAFE_FONT_04 }}
+          CAFE_FONT_05: ${{ secrets.CAFE_FONT_05 }}
+          CAFE_FONT_06: ${{ secrets.CAFE_FONT_06 }}
+          CAFE_FONT_07: ${{ secrets.CAFE_FONT_07 }}
+          CAFE_FONT_08: ${{ secrets.CAFE_FONT_08 }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.CAFE_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.CAFE_R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ vars.CAFE_R2_ENDPOINT }}
+          YOUTUBE_CHANNEL_ID: UCveb44IWl0rD0L39FqEDPOA
+        run: |
+          PYTHONPATH=services/youtube python - <<'PY'
+          import datetime as dt, hashlib, io, json, math, os, pathlib, re, time
+          from urllib.parse import urlparse
+          import requests
+          from PIL import Image, ImageStat
+          import episode_pipeline as e
+          import multi_story as m
+          from daily import oauth
+          from speech_normalize import normalize
+          from duration_budget import preflight_approved
+          
+          assert dt.datetime.now(e.TZ).date().isoformat()=="2026-12-15", "One-off special expired"
+          assert os.environ["YOUTUBE_CHANNEL_ID"]=="UCveb44IWl0rD0L39FqEDPOA"
+          HEADERS=oauth()
+          PREFIX=e.ROOTKEY+"/specials/2026-12-15/skydive-v1"
+          m.PREFIX=PREFIX
+          e.DATE="2026-12-14"
+          e.preflight()
+          OUT=e.OUT
+          def key(n): return PREFIX+"/"+n+".enc"
+          COVER="https://assets.cafecomia.cc/covers/3d7e6788d7894b4f858bc21cde17a55c5927064cca37e90cb37869bd8d877474.webp"
+          data=requests.get(COVER,timeout=30,allow_redirects=False)
+          data.raise_for_status()
+          assert hashlib.sha256(data.content).hexdigest()==pathlib.Path(COVER).stem, "R2 image integrity mismatch"
+          edition={"posts":[{"slug":"skydive","image_url":COVER}]}
+          sections=json.loads(r'''[["abertura",["O ChatGPT agora","mexe no seu Mac"],"Imagine pedir para mudar um gráfico numa apresentação e ver o cursor se mover enquanto você ainda está falando. Essa é a proposta do Skydive, a novidade do ChatGPT para Mac. Hoje a gente vai ver o que ele faz na prática, por que parece diferente de um chat comum e o que você precisa saber antes de dar acesso à sua tela."],["como-funciona",["Da conversa","para a ação"],"Num chat comum, você pergunta e recebe uma resposta. No Skydive, o ChatGPT pode enxergar o que está na tela e usar os controles do aplicativo que você abriu. Ele pode clicar, digitar e navegar enquanto você acompanha. Você fala ou escreve, corrige a direção na hora e pode parar a sessão quando quiser. A OpenAI explica que a tela é transmitida continuamente durante o uso, em vez de o modelo depender apenas de capturas isoladas entre uma ação e outra. É isso que deixa a interação mais parecida com trabalhar ao lado de alguém."],["exemplos",["Slides e fotos","na prática"],"Um dos exemplos da OpenAI é um slide com um gráfico editável. Você pode pedir para trocar o gráfico para barras e, quando vir o resultado, mandar manter a legenda e mudar só a cor. Se o gráfico for uma imagem colada, os dados não ficam editáveis por mágica. Outro exemplo é um editor de fotos. Em vez de pedir que a inteligência artificial mexa no arquivo, você pode pedir que ela aponte onde adicionar uma máscara à camada. Ela marca o controle na própria tela. Uma boa primeira experiência é usar uma cópia de um arquivo e pedir uma mudança simples, com um resultado fácil de conferir."],["velocidade",["O que o teste","realmente mediu"],"Os números chamaram atenção, mas medem coisas diferentes. No teste de tarefas em aplicativos de computador, a OpenAI relata que o tempo médio caiu de cerca de onze para dois minutos, usando o mesmo modelo na comparação. Já os números de dezessete e vinte e seis vezes se referem à velocidade de resposta entre perceber algo na tela e agir, dependendo do modo. Isso não quer dizer que todo trabalho vai ficar vinte e seis vezes mais rápido. Se o site demora para abrir ou o aplicativo precisa renderizar uma prévia, o Skydive também tem que esperar."],["disponibilidade",["Quem consegue","usar no Brasil?"],"Aqui no Brasil, o Skydive começou a chegar para assinantes do ChatGPT Pro e para quem tem um assento Premium no ChatGPT Business. O Plus não inclui a ferramenta. Por enquanto, ela está no aplicativo de desktop para Mac, não no Windows. Se o seu plano tiver acesso, atualize o aplicativo e procure o ícone do Skydive ao lado do perfil. Você pode começar por texto e deixar o microfone desativado. O uso compartilha a franquia com o Codex e o ChatGPT Work. E um detalhe fácil de esquecer: deixar o Skydive ouvindo, mesmo sem falar, também conta."],["privacidade",["O que ele vê","na sua tela?"],"Para acompanhar a tarefa, o Skydive precisa de acesso à tela. O Mac pede uma autorização separada para permitir cliques e digitação. A OpenAI diz que não guarda o vídeo da tela nem o áudio da sessão. Se os sistemas de segurança sinalizarem um problema, a empresa pode reter dados em texto, como a transcrição, um resumo da tela e um registro das ações. Feche as janelas que não fazem parte do trabalho e use o botão de parar quando quiser interromper. Se eu fosse testar pela primeira vez, começaria com uma tarefa reversível: pedir indicações num aplicativo ou editar uma cópia de um slide. Agora conta aqui: qual tarefa você passaria para o Skydive?"]]''')
+          OUT.mkdir(parents=True,exist_ok=True)
+          def thumb(lines):
+              stage=e.stage
+              e.stage=lambda n,f,prefix=None: stage(n,f,prefix or PREFIX)
+              try:
+                  return e.thumbnail(edition,{"cover_slug":"skydive","thumbnail_lines":lines,"thumbnail_title":" ".join(lines),"explicit_lines":lines})
+              finally:
+                  e.stage=stage
+          for i,(slug,lines,body) in enumerate(sections):
+              e.stage(f"cards/{i:02d}.png",lambda l=lines:thumb(l),PREFIX)
+          p=e.stage("thumbnail.png",lambda:(OUT/"cards/00.png").read_bytes(),PREFIX)
+          with Image.open(p) as im:
+              image=im.convert("RGB")
+              assert max(ImageStat.Stat(image.crop((1110,270,1760,870))).stddev)>10, "Main image panel empty"
+              b=io.BytesIO()
+              image.resize((1280,720),Image.Resampling.LANCZOS).save(b,"JPEG",quality=92)
+              jpg=b.getvalue()
+          e.stage("thumbnail.jpg",lambda:jpg,PREFIX)
+          bodies=[normalize(row[2]) for row in sections]
+          full_cost=sum(math.ceil(len(x)*e.RATE) for x in bodies)
+          assert full_cost<=1800,"Episode cost cap"
+          speech_rate=m.timing_profile()
+          predicted=sum(len(x) for x in bodies)/speech_rate
+          print("Predicted seconds",round(predicted), "credits cap",full_cost,flush=True)
+          assert 155<=predicted<=310,"Unusual predicted duration; no TTS"
+          new_cost=sum(math.ceil(len(x)*e.RATE) for i,x in enumerate(bodies) if e.get(key(f"segment-{i:02d}.mp3")) is None)
+          if new_cost:e.check_subscription(new_cost)
+          audio=[e.paid(f"segment-{i:02d}.mp3",x,PREFIX) for i,x in enumerate(bodies)]
+          # Assemble exactly six timed branded scenes, keeping native voice rate unless the full episode needs a modest adjustment.
+          import subprocess, wave
+          work=OUT/"special-timeline";work.mkdir(exist_ok=True)
+          total=sum(e.duration(a) for a in audio)
+          factor=max(0.93,min(1.07,total/240))
+          chapters=[];elapsed=0.0;lines=["ffconcat version 1.0"]
+          def run(*a): subprocess.run(a,check=True)
+          with wave.open(str(work/"master.wav"),"wb") as master:
+              master.setparams((1,2,48000,0,"NONE","not compressed"))
+              for i,path in enumerate(audio):
+                  wav=work/f"{i}.wav"
+                  run("ffmpeg","-y","-v","error","-i",str(path),"-af",f"atempo={factor:.6f},loudnorm=I=-16:TP=-1.5:LRA=7","-ac","1","-ar","48000","-c:a","pcm_s16le",str(wav))
+                  with wave.open(str(wav),"rb") as fi:
+                      n=fi.getnframes()
+                      master.writeframes(fi.readframes(n))
+                  sec=int(elapsed);chapters.append(f"{sec//60}:{sec%60:02d} "+" ".join(sections[i][1]))
+                  elapsed+=n/48000
+                  card=OUT/f"cards/{i:02d}.png"
+                  lines.extend([f"file '{card.resolve()}'",f"duration {n/48000:.6f}"])
+          lines.append(f"file '{card.resolve()}'")
+          concat=work/"scenes.ffconcat";concat.write_text("\n".join(lines)+"\n")
+          assert 155<=elapsed<=320,"Unusual recorded duration; no publication"
+          video=OUT/"video.mp4"
+          run("ffmpeg","-y","-v","error","-f","concat","-safe","0","-i",str(concat),"-i",str(work/"master.wav"),"-vf","fps=25,setsar=1","-c:v","libx264","-preset","veryfast","-tune","stillimage","-crf","19","-pix_fmt","yuv420p","-c:a","aac","-b:a","192k","-t",f"{elapsed:.6f}","-movflags","+faststart",str(video))
+          assert abs(e.duration(video)-elapsed)<0.4
+          title="O ChatGPT agora mexe no seu Mac: conheça o Skydive | Café com IA"
+          desc="O ChatGPT agora pode clicar, digitar e navegar no Mac enquanto você fala. Entenda o Skydive com exemplos, disponibilidade no Brasil e os cuidados com a sua tela.\n\n"+"\n".join(chapters)+"\n\nCafé com IA: https://cafecomia.cc/noticia/o-chatgpt-pode-mexer-nos-seus-slides-enquanto-voce-da-instrucoes\nApresentação oficial da OpenAI: https://www.youtube.com/watch?v=suIHOhNhgao\nAjuda oficial: https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac"
+          yt="https://www.googleapis.com/youtube/v3"
+          up="https://www.googleapis.com/upload/youtube/v3"
+          saved=e.get(key("video-id"))
+          if saved: vid=saved.decode()
+          else:
+              assert not e.get(key("upload-attempt")), "Prior upload uncertain; reconcile YouTube before another upload"
+              e.put(key("upload-attempt"),b"once")
+              r=requests.post(up+"/videos",params={"uploadType":"resumable","part":"snippet,status"},headers={**HEADERS,"X-Upload-Content-Type":"video/mp4","X-Upload-Content-Length":str(video.stat().st_size)},json={"snippet":{"title":title,"description":desc,"tags":["ChatGPT","Skydive","Mac","OpenAI","Café com IA"],"categoryId":"28","defaultLanguage":"pt-BR"},"status":{"privacyStatus":"private","selfDeclaredMadeForKids":False}},timeout=30,allow_redirects=False)
+              r.raise_for_status();loc=r.headers["Location"];u=urlparse(loc)
+              assert u.scheme=="https" and u.hostname in ("www.googleapis.com","youtube.googleapis.com")
+              with video.open("rb") as f:
+                  rr=requests.put(loc,headers={**HEADERS,"Content-Type":"video/mp4"},data=f,timeout=600,allow_redirects=False);rr.raise_for_status()
+              vid=rr.json()["id"]
+              assert re.fullmatch("[A-Za-z0-9_-]{11}",vid)
+              e.put(key("video-id"),vid.encode())
+          print("SKYDIVE_VIDEO_ID",vid,flush=True)
+          def info():
+              r=requests.get(yt+"/videos",params={"id":vid,"part":"snippet,status"},headers=HEADERS,timeout=30);r.raise_for_status()
+              item,=r.json()["items"]
+              assert item["id"]==vid and item["snippet"]["channelId"]==os.environ["YOUTUBE_CHANNEL_ID"] and item["snippet"]["title"]==title
+              return item["status"]
+          if info()["privacyStatus"]!="public":
+              r=requests.post(up+"/thumbnails/set",params={"videoId":vid,"uploadType":"media"},headers={**HEADERS,"Content-Type":"image/jpeg"},data=jpg,timeout=60,allow_redirects=False);r.raise_for_status()
+              assert r.json()["items"],"YouTube did not return thumbnails; keep private"
+              for _ in range(24):
+                  state=info()["uploadStatus"]
+                  if state=="processed":break
+                  assert state=="uploaded",f"YouTube upload state: {state}"
+                  time.sleep(15)
+              else:raise RuntimeError("Still processing; keeps private until verified")
+              assert dt.datetime.now(e.TZ).date().isoformat()=="2026-12-15"
+              rr=requests.put(yt+"/videos",params={"part":"status"},headers=HEADERS,json={"id":vid,"status":{"privacyStatus":"public","selfDeclaredMadeForKids":False,"embeddable":True}},timeout=30,allow_redirects=False);rr.raise_for_status()
+          assert info()["privacyStatus"]=="public"
+          print("SKYDIVE_PUBLIC",vid,"seconds",round(elapsed,1),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: skydive-special-edition
+          path: |
+            out/youtube/video.mp4
+            out/youtube/thumbnail.jpg
+          if-no-files-found: ignore
+          retention-days: 7
