@@ -1,10 +1,10 @@
 {
-  "request_id": "covers-20261214-gemini-personal-agent",
+  "request_id": "covers-20261215-google-flow-layers",
   "mode": "upload",
   "images": [
     {
-      "slug": "gemini-ganha-agente-pessoal-que-avisa-sobre-e-mails-urgentes-e-conflitos-na-agenda",
-      "source_url": "https://storage.googleapis.com/gweb-uniblog-publish-prod/images/thumbnail_2784x1566_gemini-4-accelerating-sci.width-1300.png"
+      "slug": "google-flow-ganha-editor-que-separa-textos-objetos-e-fundos-de-imagens",
+      "source_url": "https://storage.googleapis.com/gweb-uniblog-publish-prod/images/NB3Flow_Thumbnail.width-1300.png"
     }
   ]
 }
