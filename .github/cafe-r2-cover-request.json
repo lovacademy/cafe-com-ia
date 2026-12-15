@@ -1,10 +1,10 @@
 {
-  "request_id": "covers-20261215-chatgpt-unified",
+  "request_id": "covers-20261215-gemini-eyewear",
   "mode": "upload",
   "images": [
     {
-      "slug": "chatgpt-comeca-a-unir-conversas-e-tarefas-complexas-em-uma-unica-interface",
-      "source_url": "https://images.unsplash.com/photo-1760900199593-381d2716a970?auto=format&fit=crop&fm=jpg&q=85&w=1800"
+      "slug": "culos-com-gemini-chegam-as-lojas-e-traduzem-conversas-em-tempo-real",
+      "source_url": "https://storage.googleapis.com/gweb-uniblog-publish-prod/images/social_share_BKlV3It.width-1300.png"
     }
   ]
 }
