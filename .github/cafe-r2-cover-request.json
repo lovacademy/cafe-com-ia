@@ -1,14 +1,10 @@
 {
-  "request_id": "covers-20261215-skydive-guide-slides",
+  "request_id": "covers-20261215-skydive-photo-editor",
   "mode": "upload",
   "images": [
     {
-      "slug": "skydive-no-brasil-quem-pode-usar-e-onde-achar-o-botao-no-mac",
-      "source_url": "https://images.ctfassets.net/kftzwdyauwt9/2LaaQFnFdEFT1Zd8U65sKK/8fed9d66c4e8fb2bf42c392b73e89992/skydive-chatgpt-entry-point.png?w=1500&fm=jpg&fl=progressive&q=88"
-    },
-    {
-      "slug": "o-chatgpt-pode-mexer-nos-seus-slides-enquanto-voce-da-instrucoes",
-      "source_url": "https://images.ctfassets.net/kftzwdyauwt9/3nO9UUgF4wZS0OWi3bj9fo/201299a2a5acfc8df6137929aa2bcef3/Skydive_Thumbnail_16x9__1_.png?w=1500&fm=jpg&fl=progressive&q=88"
+      "slug": "travou-no-editor-de-fotos-o-chatgpt-pode-apontar-onde-clicar",
+      "source_url": "https://images.ctfassets.net/kftzwdyauwt9/5ON8TpNvUDmxxaoyZikbxL/83fc5ad49b8283ebe1a28876ed9550f6/skydive-macos-dock-hover.png?w=1500&fm=jpg&fl=progressive&q=88"
     }
   ]
 }
