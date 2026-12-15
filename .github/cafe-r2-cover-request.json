@@ -1,10 +1,10 @@
 {
-  "request_id": "covers-20261214-openai-skydive",
+  "request_id": "covers-20261214-gemini-personal-agent",
   "mode": "upload",
   "images": [
     {
-      "slug": "chatgpt-agora-pode-controlar-seu-mac-em-tempo-real-enquanto-voce-fala",
-      "source_url": "https://images.ctfassets.net/kftzwdyauwt9/6y5aYY5EyCijGgcWMLBTyH/741474c664d176a852c575a1244b08ef/meet-skydive-open-graph.png?w=1600&h=900&fit=fill"
+      "slug": "gemini-ganha-agente-pessoal-que-avisa-sobre-e-mails-urgentes-e-conflitos-na-agenda",
+      "source_url": "https://storage.googleapis.com/gweb-uniblog-publish-prod/images/thumbnail_2784x1566_gemini-4-accelerating-sci.width-1300.png"
     }
   ]
 }
