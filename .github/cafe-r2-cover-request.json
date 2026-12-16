@@ -1,10 +1,10 @@
 {
-  "request_id": "covers-20261216-lyria-4",
+  "request_id": "covers-20261216-notebook-immersive-audio",
   "mode": "upload",
   "images": [
     {
-      "slug": "google-lanca-ia-que-transforma-melodias-cantaroladas-em-musicas-de-ate-cinco-minutos",
-      "source_url": "https://storage.googleapis.com/gweb-uniblog-publish-prod/images/lyria_blog_social-share_16-9.width-1300.png"
+      "slug": "gemini-notebook-transforma-anotacoes-em-documentarios-de-audio-com-musica-e-efeitos",
+      "source_url": "https://storage.googleapis.com/gweb-uniblog-publish-prod/images/blog_hero_IAO1_2784x1566.max-1440x810.png"
     }
   ]
 }
