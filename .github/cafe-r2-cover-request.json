@@ -1,10 +1,10 @@
 {
-  "request_id": "covers-20261217-claude-sign-in",
+  "request_id": "covers-20261217-claude-quick-write",
   "mode": "upload",
   "images": [
     {
-      "slug": "claude-agora-permite-entrar-em-outros-aplicativos-com-a-mesma-conta",
-      "source_url": "https://claude.com/resources/articles/connect-plugins-with-claude-account/opengraph-image/og"
+      "slug": "claude-agora-transforma-sua-fala-em-texto-diretamente-em-outros-aplicativos",
+      "source_url": "https://claude.com/resources/articles/talk-instead-of-type/opengraph-image/og"
     }
   ]
 }
