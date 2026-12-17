@@ -1,10 +1,10 @@
 {
-  "request_id": "covers-20261216-gemini-live-duplex",
+  "request_id": "covers-20261217-muse-voz-avatar",
   "mode": "upload",
   "images": [
     {
-      "slug": "nova-ia-do-google-consegue-ouvir-falar-e-acompanhar-sua-camera-ao-mesmo-tempo",
-      "source_url": "https://storage.googleapis.com/gweb-uniblog-publish-prod/images/DuplexDemo-Thumbnail-Hero.width-1000.format-webp.webp"
+      "slug": "muse-da-meta-agora-conversa-por-voz-em-portugues-e-ganha-avatar-animado",
+      "source_url": "https://about.fb.com/wp-content/uploads/2026/11/Were-rolling-out-voice-and-expressive-avatars-in-the-Muse-app_Social-Share.jpg?w=1200"
     }
   ]
 }
