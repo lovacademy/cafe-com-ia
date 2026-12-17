@@ -1,10 +1,10 @@
 {
-  "request_id": "covers-20261216-notebook-immersive-audio",
+  "request_id": "covers-20261216-gemini-live-duplex",
   "mode": "upload",
   "images": [
     {
-      "slug": "gemini-notebook-transforma-anotacoes-em-documentarios-de-audio-com-musica-e-efeitos",
-      "source_url": "https://storage.googleapis.com/gweb-uniblog-publish-prod/images/blog_hero_IAO1_2784x1566.max-1440x810.png"
+      "slug": "nova-ia-do-google-consegue-ouvir-falar-e-acompanhar-sua-camera-ao-mesmo-tempo",
+      "source_url": "https://storage.googleapis.com/gweb-uniblog-publish-prod/images/DuplexDemo-Thumbnail-Hero.width-1000.format-webp.webp"
     }
   ]
 }
