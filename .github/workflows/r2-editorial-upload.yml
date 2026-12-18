@@ -119,7 +119,8 @@ jobs:
                       raise ValueError('origem inválida')
                   addr = urllib.parse.urlsplit(source)
                   path = addr.path
-                  if addr.scheme != 'https' or addr.netloc not in allowed or addr.fragment or not path.startswith(allowed[addr.netloc]) or re.search(r'%2f|%5c|%2e|%25|\\\\',path,re.I) or any(s in ('.','..') for s in path.split('/')):
+                  exact_ok = {"runway-transforma-fotos-e-desenhos-em-modelos-3d-para-baixar":"https://help.runwayml.com/hc/article_attachments/58517138678163"}.get(slug) == source
+                  if addr.scheme != 'https' or (not exact_ok and (addr.netloc not in allowed or not path.startswith(allowed[addr.netloc]))) or addr.fragment or re.search(r'%2f|%5c|%2e|%25|\\\\',path,re.I) or any(s in ('.','..') for s in path.split('/')):
                       raise ValueError('origem fora da lista')
                   raw = get(source, 9*1024*1024)
                   with Image.open(io.BytesIO(raw)) as source_im:
