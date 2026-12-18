@@ -1,26 +1,30 @@
 {
-  "request_id": "covers-20261218-grok-codex-lovable",
+  "request_id": "covers-20261218-backlog-ultimo-lote",
   "mode": "upload",
   "images": [
     {
-      "slug": "grok-build-ganha-agentes-para-testar-aplicativos-windows-na-nuvem",
-      "source_url": "https://grok.com/grok-marketing-site/images/news-covers/grok/grok-build-enterprise-updates-f68f7169.png"
+      "slug": "de-11-para-2-minutos-o-que-a-openai-mediu-no-skydive",
+      "source_url": "https://images.ctfassets.net/kftzwdyauwt9/3MKyP6b3ErQd54C3NSTfpJ/c8ba1e0581d800720f29c4b0d610ccce/skydive-steve-and-danny-poster-1920x1080.png"
     },
     {
-      "slug": "grok-bot-chega-ao-apple-watch-com-atalho-para-conversar-com-a-ia",
-      "source_url": "https://images.unsplash.com/photo-1654162433550-1246d952cddc?w=1400&auto=format&q=83"
+      "slug": "grok-bot-agora-pode-organizar-suas-anotacoes-no-onenote",
+      "source_url": "https://cdn-dynmedia-1.microsoft.com/is/image/microsoftcorp/h1rz79f6-1-hero-photo-568x520?fit=constrain&hei=765&op_usm=1.5%2C0.65%2C15%2C0&qlt=100&resMode=sharp2&wid=1360"
     },
     {
-      "slug": "usar-o-skydive-consome-o-mesmo-limite-do-codex",
-      "source_url": "https://images.ctfassets.net/kftzwdyauwt9/53QFGSGDJnCJxvj45fA6ev/bda24475ea40905884a9ca8c49ff3135/get-started-codex.png?w=1400"
+      "slug": "grok-bot-ganha-mapas-interativos-para-organizar-roteiros",
+      "source_url": "https://images.unsplash.com/photo-1764347923709-fc48487f2486?auto=format&fit=max&w=1500&q=88"
     },
     {
-      "slug": "grok-bot-agora-pode-baixar-anexos-de-e-mails-do-outlook",
-      "source_url": "https://media.x.ai/v1/website/introducing-outlook-addin-og-44242ed8.jpg"
+      "slug": "como-usar-o-gpt-6-3-astra-para-decidir-onde-cortar-um-video",
+      "source_url": "https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format&fit=max&w=1500&q=88"
     },
     {
-      "slug": "lovable-permite-criar-aplicativos-que-enviam-lembretes-por-e-mail-na-hora-certa",
-      "source_url": "https://docs.lovable.dev/images/changelog-images/2025-oct-6-lvbl-cloud-logo.png"
+      "slug": "grok-bot-agora-edita-apresentacoes-do-google-slides-e-usa-referencias-visuais",
+      "source_url": "https://lh3.googleusercontent.com/1Z-o5EpZNvE0oXaiP_frnwQYNrjgKxsyyyzdFLaHLi9d7zHolkDb9sIYFeUiVs4B79w3bC2HgIc4aJMAUX17P9KlCDzcn1bsRuY=e365-pa-nu-rw-w684"
+    },
+    {
+      "slug": "grok-bot-pode-avisar-quando-um-produto-esgotado-voltar-ao-estoque",
+      "source_url": "https://images.unsplash.com/photo-1749244768351-2726dc23d26c?auto=format&fit=max&w=1500&q=88"
     }
   ]
 }
