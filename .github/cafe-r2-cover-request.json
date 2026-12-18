@@ -1,18 +1,10 @@
 {
-  "request_id": "covers-20261218-tres-arquivos-aprovados",
+  "request_id": "covers-20261218-claude-google-workspace",
   "mode": "upload",
   "images": [
     {
-      "slug": "nova-ia-acompanha-sua-tela-e-orienta-voce-por-voz-enquanto-trabalha",
-      "source_url": "https://thinkingmachines.ai/news/inkling-interaction/media/hot-corners-poster.jpg"
-    },
-    {
-      "slug": "elevenlabs-agora-dubla-ate-musicas-mantendo-o-ritmo-da-gravacao",
-      "source_url": "https://eleven-public-cdn.elevenlabs.io/payloadcms/jnquqtgfu4g-Triptych.webp"
-    },
-    {
-      "slug": "assinantes-chatgpt-plus-comecam-a-receber-assistentes-com-e-mail-proprio",
-      "source_url": "https://us1.discourse-cdn.com/openai1/optimized/4X/6/0/c/60cf242e5229941e40d28cc73ee98e04b1e8ed16_2_1024x576.jpeg"
+      "slug": "claude-agora-consulta-varias-contas-do-google-na-mesma-conversa",
+      "source_url": "https://assets.claude.com/2de448df750ac57760e61a59fe8af1defc46d86e.png"
     }
   ]
 }
