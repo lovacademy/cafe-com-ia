@@ -223,8 +223,10 @@ def production():
     edition = get_edition(day)
     if not edition:
         return
-    # Wait for the correct scheduled video instead of sending an obsolete link.
-    if not video_link(edition):
+    # From 19 Dec, the scheduled newsletter may go out without a video.
+    # Do not release the skipped 18 Dec edition when this code is deployed.
+    video_optional = day >= '2026-12-19'
+    if not video_optional and not video_link(edition):
         print('Dose do Dia: vídeo da edição ainda não confirmado; envio aguardando.', flush=True)
         return
     limit = int(os.environ.get('CAFE_NEWSLETTER_BATCH_SIZE', '10'))
@@ -259,7 +261,9 @@ def production():
     # Prepare before claiming any recipients; reuse cropped images across the batch.
     edition = prepare_edition(with_publications(edition))
     if not edition.get('video_url'):
-        return
+        if not video_optional:
+            return
+        print('Dose do Dia: edição seguirá sem botão de vídeo.', flush=True)
     with smtp_connection() as smtp:
         for sub in pending[:limit]:
             uid = str(uuid.UUID(sub['id']))
