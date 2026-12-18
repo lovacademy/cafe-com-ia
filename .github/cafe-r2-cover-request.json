@@ -1,10 +1,14 @@
 {
-  "request_id": "covers-20261218-lovable-apps-nativos",
+  "request_id": "covers-20261218-claude-sheets-outlook",
   "mode": "upload",
   "images": [
     {
-      "slug": "lovable-agora-permite-criar-aplicativos-nativos-para-iphone-e-android",
-      "source_url": "https://assets.lovable.dev/content/news/covers/native-mobile-apps-in-lovable.jpg"
+      "slug": "claude-comeca-a-liberar-planilhas-editaveis-ate-no-plano-gratuito",
+      "source_url": "https://assets.claude.com/8ebe0d9b855259bc06981428976162a843695189.png"
+    },
+    {
+      "slug": "claude-no-outlook-aprende-como-voce-prefere-escrever-e-mails",
+      "source_url": "https://assets.claude.com/1ea42f09b8f561a80e752f25539d78a4cd219457.png?w=1280"
     }
   ]
 }
