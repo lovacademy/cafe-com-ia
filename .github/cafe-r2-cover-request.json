@@ -1,10 +1,10 @@
 {
-  "request_id": "covers-20261218-claude-google-workspace",
+  "request_id": "covers-20261218-canva-foto-licenciada",
   "mode": "upload",
   "images": [
     {
-      "slug": "claude-agora-consulta-varias-contas-do-google-na-mesma-conversa",
-      "source_url": "https://assets.claude.com/2de448df750ac57760e61a59fe8af1defc46d86e.png"
+      "slug": "canva-reune-mais-de-15-modelos-de-ia-para-criar-imagens-videos-e-audio",
+      "source_url": "https://images.unsplash.com/photo-1730890802243-ed276ffebb79?auto=format&fit=max&w=1600&q=85"
     }
   ]
 }
