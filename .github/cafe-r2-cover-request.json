@@ -1,10 +1,26 @@
 {
-  "request_id": "covers-20261218-runway-demonstracao-oficial",
+  "request_id": "covers-20261218-astra-openai-showcase",
   "mode": "upload",
   "images": [
     {
-      "slug": "runway-transforma-fotos-e-desenhos-em-modelos-3d-para-baixar",
-      "source_url": "https://help.runwayml.com/hc/article_attachments/58517138678163"
+      "slug": "da-para-tocar-no-navegador-o-instrumento-criado-com-gpt-6-3-astra",
+      "source_url": "https://developers.openai.com/showcase/glass-armonica/open-graph.png?v=2"
+    },
+    {
+      "slug": "gpt-6-3-astra-ajudou-a-criar-um-configurador-de-moveis-em-3d",
+      "source_url": "https://developers.openai.com/showcase/bay/open-graph.png?v=2"
+    },
+    {
+      "slug": "o-site-muda-de-sabor-quando-voce-rola-a-pagina-veja-o-que-fizeram-com-astra",
+      "source_url": "https://developers.openai.com/showcase/zupp/open-graph.png?v=2"
+    },
+    {
+      "slug": "um-peixe-pintado-ganhou-vida-em-um-curta-feito-com-gpt-6-3-astra",
+      "source_url": "https://developers.openai.com/showcase/after-the-rain/open-graph.png?v=2"
+    },
+    {
+      "slug": "o-que-ja-fizeram-com-o-gpt-6-3-astra-de-uma-estufa-interativa-a-uma-loja-virtual",
+      "source_url": "https://developers.openai.com/showcase/moon-garden/open-graph.png?v=2"
     }
   ]
 }
