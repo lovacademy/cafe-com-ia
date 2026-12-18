@@ -119,8 +119,7 @@ jobs:
                       raise ValueError('origem inválida')
                   addr = urllib.parse.urlsplit(source)
                   path = addr.path
-                  exact_ok = {"grok-bot-agora-pode-organizar-suas-anotacoes-no-onenote":"https://cdn-dynmedia-1.microsoft.com/is/image/microsoftcorp/h1rz79f6-1-hero-photo-568x520?fit=constrain&hei=765&op_usm=1.5%2C0.65%2C15%2C0&qlt=100&resMode=sharp2&wid=1360"}.get(slug) == source
-                  if addr.scheme != 'https' or (not exact_ok and (addr.netloc not in allowed or not path.startswith(allowed[addr.netloc]))) or addr.fragment or re.search(r'%2f|%5c|%2e|%25|\\\\',path,re.I) or any(s in ('.','..') for s in path.split('/')):
+                  if addr.scheme != 'https' or addr.netloc not in allowed or addr.fragment or not path.startswith(allowed[addr.netloc]) or re.search(r'%2f|%5c|%2e|%25|\\\\',path,re.I) or any(s in ('.','..') for s in path.split('/')):
                       raise ValueError('origem fora da lista')
                   raw = get(source, 9*1024*1024)
                   with Image.open(io.BytesIO(raw)) as source_im:
