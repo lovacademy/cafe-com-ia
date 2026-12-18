@@ -1,10 +1,10 @@
 {
-  "request_id": "covers-20261218-chatgpt-apple-watch",
+  "request_id": "covers-20261218-grok-mac-foto-licenciada",
   "mode": "upload",
   "images": [
     {
-      "slug": "chatgpt-chega-ao-apple-watch-para-conversar-com-seu-assistente-pessoal",
-      "source_url": "https://images.unsplash.com/photo-1434494343833-76b479733705?w=1200&auto=format&q=80"
+      "slug": "grok-bot-agora-entende-o-que-voce-aponta-na-tela-do-mac",
+      "source_url": "https://images.unsplash.com/photo-1757310998648-f8aaa5572e8e?auto=format&fit=max&w=1500&q=88"
     }
   ]
 }
