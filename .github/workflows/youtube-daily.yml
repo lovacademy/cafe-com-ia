@@ -1,8 +1,9 @@
 name: YouTube — Café com IA / publicação 07h
 on:
-  schedule:
-    # Primary 00:17 BRT; redundant retries outside the top of the hour.
-    - cron: '19 3,4,5,6,7,8 * * *'
+  # Produção de vídeos pausada por Guilherme em 18/12/2026, até nova autorização.
+  # Para retomar, restaurar o schedule abaixo E a condição original do job gate.
+  # schedule:
+  #   - cron: '19 3,4,5,6,7,8 * * *'
   workflow_dispatch:
     inputs:
       edition_date:
@@ -64,7 +65,9 @@ jobs:
       - run: python3 -m unittest discover -s scripts -p test_youtube_watchdog.py
       - run: python3 -m py_compile services/youtube/episode_revision.py services/youtube/youtube_metadata.py
   gate:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    # Bloqueia inclusive workflow_dispatch do watchdog externo (cPanel), sem consumir créditos de produção.
+    if: ${{ false }}
+    # Condição para retomada: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     outputs:
       proceed: ${{ steps.check.outputs.proceed }}
