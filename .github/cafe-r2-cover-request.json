@@ -1,10 +1,10 @@
 {
-  "request_id": "covers-20261218-canva-foto-licenciada",
+  "request_id": "covers-20261218-chatgpt-apple-watch",
   "mode": "upload",
   "images": [
     {
-      "slug": "canva-reune-mais-de-15-modelos-de-ia-para-criar-imagens-videos-e-audio",
-      "source_url": "https://images.unsplash.com/photo-1730890802243-ed276ffebb79?auto=format&fit=max&w=1600&q=85"
+      "slug": "chatgpt-chega-ao-apple-watch-para-conversar-com-seu-assistente-pessoal",
+      "source_url": "https://images.unsplash.com/photo-1434494343833-76b479733705?w=1200&auto=format&q=80"
     }
   ]
 }
