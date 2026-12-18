@@ -1,26 +1,26 @@
 {
-  "request_id": "covers-20261218-astra-openai-showcase",
+  "request_id": "covers-20261218-grok-codex-lovable",
   "mode": "upload",
   "images": [
     {
-      "slug": "da-para-tocar-no-navegador-o-instrumento-criado-com-gpt-6-3-astra",
-      "source_url": "https://developers.openai.com/showcase/glass-armonica/open-graph.png?v=2"
+      "slug": "grok-build-ganha-agentes-para-testar-aplicativos-windows-na-nuvem",
+      "source_url": "https://grok.com/grok-marketing-site/images/news-covers/grok/grok-build-enterprise-updates-f68f7169.png"
     },
     {
-      "slug": "gpt-6-3-astra-ajudou-a-criar-um-configurador-de-moveis-em-3d",
-      "source_url": "https://developers.openai.com/showcase/bay/open-graph.png?v=2"
+      "slug": "grok-bot-chega-ao-apple-watch-com-atalho-para-conversar-com-a-ia",
+      "source_url": "https://images.unsplash.com/photo-1654162433550-1246d952cddc?w=1400&auto=format&q=83"
     },
     {
-      "slug": "o-site-muda-de-sabor-quando-voce-rola-a-pagina-veja-o-que-fizeram-com-astra",
-      "source_url": "https://developers.openai.com/showcase/zupp/open-graph.png?v=2"
+      "slug": "usar-o-skydive-consome-o-mesmo-limite-do-codex",
+      "source_url": "https://images.ctfassets.net/kftzwdyauwt9/53QFGSGDJnCJxvj45fA6ev/bda24475ea40905884a9ca8c49ff3135/get-started-codex.png?w=1400"
     },
     {
-      "slug": "um-peixe-pintado-ganhou-vida-em-um-curta-feito-com-gpt-6-3-astra",
-      "source_url": "https://developers.openai.com/showcase/after-the-rain/open-graph.png?v=2"
+      "slug": "grok-bot-agora-pode-baixar-anexos-de-e-mails-do-outlook",
+      "source_url": "https://media.x.ai/v1/website/introducing-outlook-addin-og-44242ed8.jpg"
     },
     {
-      "slug": "o-que-ja-fizeram-com-o-gpt-6-3-astra-de-uma-estufa-interativa-a-uma-loja-virtual",
-      "source_url": "https://developers.openai.com/showcase/moon-garden/open-graph.png?v=2"
+      "slug": "lovable-permite-criar-aplicativos-que-enviam-lembretes-por-e-mail-na-hora-certa",
+      "source_url": "https://docs.lovable.dev/images/changelog-images/2025-oct-6-lvbl-cloud-logo.png"
     }
   ]
 }
