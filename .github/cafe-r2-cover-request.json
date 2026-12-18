@@ -1,10 +1,10 @@
 {
-  "request_id": "covers-20261218-gemini-decision-2",
+  "request_id": "covers-20261218-claude-traducao-ao-vivo",
   "mode": "upload",
   "images": [
     {
-      "slug": "google-lanca-ia-para-classificar-imagens-videos-e-documentos-em-aplicativos",
-      "source_url": "https://storage.googleapis.com/gweb-uniblog-publish-prod/images/gemini-decision-2__key-artlockup.width-1600.format-webp.webp"
+      "slug": "claude-agora-traduz-conversas-em-voz-alta-entre-duas-pessoas-pelo-celular",
+      "source_url": "https://assets.claude.com/e7322b92dc297a104c4812f4f24c6c367c4ccbf2.png"
     }
   ]
 }
