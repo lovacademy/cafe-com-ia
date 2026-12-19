@@ -1,10 +1,10 @@
 {
-  "request_id": "covers-20261219-claude-powerpoint",
+  "request_id": "covers-20261219-gemini-skills",
   "mode": "upload",
   "images": [
     {
-      "slug": "claude-agora-monta-varios-slides-do-powerpoint-ao-mesmo-tempo",
-      "source_url": "https://assets.claude.com/64fc467f059229331bce9025e993c389d5c23b60.png"
+      "slug": "google-encerra-os-gems-do-gemini-veja-o-que-entra-no-lugar",
+      "source_url": "https://storage.googleapis.com/gweb-uniblog-publish-prod/images/Skills_thumbnail.width-1300.png"
     }
   ]
 }
