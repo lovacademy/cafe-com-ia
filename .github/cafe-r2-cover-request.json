@@ -1,10 +1,10 @@
 {
-  "request_id": "covers-20261219-claude-whiteboards",
+  "request_id": "covers-20261219-mistral-5",
   "mode": "upload",
   "images": [
     {
-      "slug": "claude-libera-quadro-de-ideias-com-ia-ate-para-usuarios-gratuitos",
-      "source_url": "https://claude.com/resources/articles/sheets-whiteboards-data/opengraph-image/og"
+      "slug": "mistral-lanca-duas-ias-que-empresas-podem-executar-na-propria-infraestrutura",
+      "source_url": "https://mistral.ai/_astro/can-our-models-land-our-own-prs%201-2_Z16rfyg.webp?dpl=6b25bc2c730844bfd2e15e0a"
     }
   ]
 }
