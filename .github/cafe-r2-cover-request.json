@@ -1,10 +1,10 @@
 {
-  "request_id": "covers-20261219-skydive-plus",
+  "request_id": "covers-20261219-gemini-helium",
   "mode": "upload",
   "images": [
     {
-      "slug": "chatgpt-plus-ganha-uma-hora-semanal-para-experimentar-o-skydive",
-      "source_url": "https://images.ctfassets.net/kftzwdyauwt9/5ON8TpNvUDmxxaoyZikbxL/83fc5ad49b8283ebe1a28876ed9550f6/skydive-macos-dock-hover.png?w=1200&q=90&fm=webp"
+      "slug": "gemini-ganha-modelo-mais-rapido-para-organizar-tarefas-e-comparar-informacoes",
+      "source_url": "https://storage.googleapis.com/gweb-uniblog-publish-prod/images/gemini-helium__blog-cover.width-1300.png"
     }
   ]
 }
