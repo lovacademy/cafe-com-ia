@@ -1,10 +1,10 @@
 {
-  "request_id": "covers-20261219-grok-bot-skills",
+  "request_id": "covers-20261219-perplexity-engineering",
   "mode": "upload",
   "images": [
     {
-      "slug": "grok-bot-pode-guardar-instrucoes-e-arquivos-para-repetir-tarefas",
-      "source_url": "https://images.unsplash.com/photo-1754548930515-ac7eb978280d?auto=format&fit=max&w=1500&q=88"
+      "slug": "perplexity-lanca-ferramenta-de-programacao-que-permite-trocar-de-ia-sem-perder-o-historico",
+      "source_url": "https://images.unsplash.com/photo-1754039984985-ef607d80113a?w=1200&h=675&fit=crop&auto=format&q=85"
     }
   ]
 }
