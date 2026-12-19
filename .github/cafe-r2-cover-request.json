@@ -1,10 +1,10 @@
 {
-  "request_id": "covers-20261219-mistral-5",
+  "request_id": "covers-20261219-claude-powerpoint",
   "mode": "upload",
   "images": [
     {
-      "slug": "mistral-lanca-duas-ias-que-empresas-podem-executar-na-propria-infraestrutura",
-      "source_url": "https://mistral.ai/_astro/can-our-models-land-our-own-prs%201-2_Z16rfyg.webp?dpl=6b25bc2c730844bfd2e15e0a"
+      "slug": "claude-agora-monta-varios-slides-do-powerpoint-ao-mesmo-tempo",
+      "source_url": "https://assets.claude.com/64fc467f059229331bce9025e993c389d5c23b60.png"
     }
   ]
 }
