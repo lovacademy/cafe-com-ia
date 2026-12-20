@@ -1,10 +1,10 @@
 {
-  "request_id": "covers-20261220-claude-motion",
+  "request_id": "covers-20261220-chatgpt-live-video",
   "mode": "upload",
   "images": [
     {
-      "slug": "claude-transforma-graficos-e-imagens-em-animacoes-que-voce-pode-editar",
-      "source_url": "https://assets.claude.com/46f88e8de631c732fa245ad453262e6ef35c0e73.png"
+      "slug": "chatgpt-agora-consegue-conversar-enquanto-acompanha-o-video-da-sua-camera",
+      "source_url": "https://images.ctfassets.net/kftzwdyauwt9/6ovMGFKAgBbIuf1Mm3ScD0/1df26d1f3c8dad304b3451ec3dee6e3f/chatgpt-voice-cup-social.png?w=1600&h=900&fit=fill"
     }
   ]
 }
