@@ -1,10 +1,10 @@
 {
-  "request_id": "covers-20261220-chatgpt-marketing",
+  "request_id": "covers-20261220-claude-saved-logins",
   "mode": "upload",
   "images": [
     {
-      "slug": "chatgpt-ganha-ferramenta-para-planejar-campanhas-de-marketing-com-a-identidade-da-sua-marca",
-      "source_url": "https://images.ctfassets.net/kftzwdyauwt9/3WH0xhxTLHe9R5qTr13FMG/66c303f19f922b7b237923a75b5a2fe0/market-beyond-your-means-social.png?w=1600&h=900&fit=fill"
+      "slug": "claude-pode-guardar-seu-login-para-voltar-a-sites-sem-pedir-a-senha-novamente",
+      "source_url": "https://assets.claude.com/d3ec40517ffa65445bbbb8c60d8ff4bfe15d9ec6.png?rect=0%2C72%2C3840%2C2016&w=2400&h=1260&fit=crop"
     }
   ]
 }
