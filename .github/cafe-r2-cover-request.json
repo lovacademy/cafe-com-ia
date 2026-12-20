@@ -1,10 +1,10 @@
 {
-  "request_id": "covers-20261219-perplexity-engineering",
+  "request_id": "covers-20261220-claude-motion",
   "mode": "upload",
   "images": [
     {
-      "slug": "perplexity-lanca-ferramenta-de-programacao-que-permite-trocar-de-ia-sem-perder-o-historico",
-      "source_url": "https://images.unsplash.com/photo-1754039984985-ef607d80113a?w=1200&h=675&fit=crop&auto=format&q=85"
+      "slug": "claude-transforma-graficos-e-imagens-em-animacoes-que-voce-pode-editar",
+      "source_url": "https://assets.claude.com/46f88e8de631c732fa245ad453262e6ef35c0e73.png"
     }
   ]
 }
